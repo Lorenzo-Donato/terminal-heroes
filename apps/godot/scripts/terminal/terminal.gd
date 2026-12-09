@@ -37,6 +37,8 @@ var _tempo := 0.0
 var _cursor_aceso := true
 var _tamanho_enviado := Vector2i.ZERO
 var _aviso := ""
+## A última tentativa falhou sem abrir sessão: reabrir o terminal tenta de novo.
+var _falhou := false
 ## Seleção em (coluna, linha no histórico): acompanha o texto quando a tela rola.
 var _sel_inicio := Vector2i.ZERO
 var _sel_fim := Vector2i.ZERO
@@ -55,7 +57,7 @@ func _ready() -> void:
 		add_child(cliente)
 	cliente.mensagem_recebida.connect(_ao_receber)
 	cliente.desconectado.connect(func(motivo: String) -> void: falha.emit(motivo))
-	falha.connect(_mostrar_aviso)
+	falha.connect(_ao_falhar)
 	grab_focus()
 	if conectar_ao_abrir:
 		conectar.call_deferred()
@@ -63,6 +65,8 @@ func _ready() -> void:
 
 ## Inicia o labd e abre a sessão da missão.
 func conectar(caminho: String = ClienteLabd.caminho_padrao()) -> void:
+	_falhou = false
+	_mostrar_aviso("")
 	if cliente.iniciar(caminho):
 		var t := tamanho_em_celulas()
 		_tamanho_enviado = t
@@ -80,7 +84,9 @@ func ocultar() -> void:
 func mostrar() -> void:
 	show()
 	grab_focus()
-	if sessao > 0:
+	if _falhou and conectar_ao_abrir:
+		conectar() # a última tentativa não abriu sessão: tenta de novo
+	elif sessao > 0:
 		cliente.enviar(ProtocoloLabd.simples("mostrar", sessao))
 
 
@@ -143,6 +149,13 @@ func _ao_receber(mensagem: Dictionary) -> void:
 			sessao_encerrada.emit(int(mensagem.get("codigo", 0)))
 		"erro":
 			falha.emit(str(mensagem.get("motivo", "erro do labd")))
+
+
+func _ao_falhar(motivo: String) -> void:
+	if not cliente.conectado():
+		sessao = 0
+	_falhou = sessao == 0
+	_mostrar_aviso(motivo)
 
 
 func _mostrar_aviso(motivo: String) -> void:
@@ -260,8 +273,10 @@ func _draw() -> void:
 	_desenhar_cursor()
 	_desenhar_barra()
 	if not _aviso.is_empty():
-		var y := size.y - _celula.y + _ascendente
-		draw_string(_fonte, Vector2(0, y), "labd: " + _aviso, HORIZONTAL_ALIGNMENT_LEFT, size.x, tamanho_fonte, Color("#e07a6e"))
+		var texto := "labd: " + _aviso
+		var altura := _fonte.get_multiline_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, size.x, tamanho_fonte).y
+		var topo := maxf(0.0, size.y - altura)
+		draw_multiline_string(_fonte, Vector2(0, topo + _ascendente), texto, HORIZONTAL_ALIGNMENT_LEFT, size.x, tamanho_fonte, -1, Color("#e07a6e"))
 
 
 func _desenhar_trecho(trecho: Dictionary, linha: int) -> void:

@@ -14,6 +14,7 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido, as alternati
 | [0008](0008-sessoes-por-pty-no-labd.md) | Sessões de terminal por PTY no labd | aceito |
 | [0009](0009-protocolo-por-stdio.md) | Protocolo local pelo stdio do labd, com nlohmann/json | aceito |
 | [0010](0010-disco-e-dono-do-laboratorio.md) | Raiz só leitura com cota em tmpfs, Podman rootless conferido e rótulo antes de mexer | proposto |
+| [0011](0011-labd-no-wsl.md) | No Windows, o labd roda dentro do WSL | proposto |
 
 ## Como propor um novo
 

@@ -6,6 +6,7 @@ var _falhas := 0
 
 
 func _initialize() -> void:
+	_testar_cliente()
 	_testar_teclas()
 	_testar_mensagens()
 	_testar_grade()
@@ -34,6 +35,16 @@ func _tecla(codigo: Key, unicode: int = 0, ctrl := false, shift := false) -> Inp
 	e.ctrl_pressed = ctrl
 	e.shift_pressed = shift
 	return e
+
+
+func _testar_cliente() -> void:
+	var linux := ClienteLabd.comando("Linux", "/x/labd")
+	conferir(linux == PackedStringArray(["/x/labd", "servir"]), "no Linux, o labd roda direto")
+	var wsl := ClienteLabd.comando("Windows", ClienteLabd.LABD_NO_WSL)
+	conferir(wsl == PackedStringArray(["wsl.exe", "--cd", "~", "--exec", ClienteLabd.LABD_NO_WSL, "servir"]), "no Windows, o labd roda pelo WSL sem shell")
+	var distro := ClienteLabd.comando("Windows", "/x/labd", "Debian")
+	conferir(distro.slice(0, 3) == PackedStringArray(["wsl.exe", "--distribution", "Debian"]), "a distribuição do WSL pode ser escolhida")
+	conferir(ClienteLabd.comando("Windows", "C:/x/labd.exe")[0] == "C:/x/labd.exe", "um .exe roda direto no Windows")
 
 
 func _testar_teclas() -> void:
