@@ -12,6 +12,12 @@
 - Imagem `lab-debian:0.3`: grupo `oficina`, usuários `porta` (controlador da porta, sem login) e `visitante`, e `penguin` no grupo `oficina`.
 - O `podman exec` repassa o stdin quando há entrada (antes ela se perdia).
 - Testes: unidade do manifesto e do validador; protocolo com validar e reiniciar; integração contra Podman real com chmod 777, 644 e 660 recusados, soluções por grupo e por ACL aceitas, conteúdo alterado recusado e reinício.
+### Revisão jogável do M4
+
+- A janela inteira é usada: a estação mostra mais mapa numa janela de outra proporção (sem faixas pretas), e o texto do terminal sai nítido na resolução da tela, com a escala inteira dos sprites mantida.
+- O pinguim anda mais rápido e corre com Shift segurado.
+- Computadores (CRT e terminais) voltam aos originais de 48x48, sem redução.
+- Portão novo, com a animação de abrir; numa parede vertical ele aparece de lado (vista east).
 
 ### M4 — Context Is Everything
 

@@ -3,7 +3,8 @@ extends StaticBody2D
 ## Um objeto do mapa (alarme, câmera, terminal, CRT, portão, painel, cofre), com o sprite do
 ## PixelLab apoiado pela base no pé da célula. Objetos de chão colidem só na base; portões
 ## colidem na célula inteira; objetos de parede não colidem e ficam no alto da parede. O tamanho
-## de cada categoria já vem certo da importação (tools/sprites/importar_objetos.py, ESCALAS).
+## de cada categoria já vem certo da importação (tools/sprites/importar_objetos.py, TAMANHOS). Um portão numa parede
+## vertical usa a vista de lado..
 
 const PASTA := "res://assets/objetos/"
 const QUADRO := 48 # tamanho original dos quadros, se o manifesto não disser
@@ -36,11 +37,17 @@ static func criar(info: Dictionary) -> Objeto:
 func _ready() -> void:
 	var m := modelo(dados["id"])
 	sprite = Sprite2D.new()
-	sprite.texture = load(PASTA + str(m.get("arquivo", "")))
+	var arquivo := str(m.get("arquivo", ""))
+	var base := float(m.get("base", m.get("quadro", QUADRO)))
+	if dados.get("vertical", false) and m.has("lado"):
+		# Portão numa parede vertical: visto de lado, como a parede.
+		arquivo = str(m["lado"]["arquivo"])
+		base = float(m["lado"]["base"])
+	sprite.texture = load(PASTA + arquivo)
 	sprite.centered = false
 	var quadro := float(m.get("quadro", QUADRO))
 	var subir := ALTURA_NA_PAREDE if dados["lugar"] == "parede" else 0.0
-	sprite.offset = Vector2(-quadro / 2.0, -float(m.get("base", quadro)) - subir)
+	sprite.offset = Vector2(-quadro / 2.0, -base - subir)
 	add_child(sprite)
 	match dados["lugar"]:
 		"chao":

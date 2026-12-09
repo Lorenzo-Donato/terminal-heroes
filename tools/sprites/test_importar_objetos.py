@@ -26,11 +26,13 @@ def _png(base: int, tamanho: int = 48) -> bytes:
     return saida.getvalue()
 
 
-def _zip(caminho: Path, quadros: int = 0, tamanho: int = 48, base: int = 44) -> None:
+def _zip(caminho: Path, quadros: int = 0, tamanho: int = 48, base: int = 44, lado: bool = False) -> None:
     caminho.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(caminho, "w") as zipe:
         zipe.writestr("obj/rotations/north.png", _png(base - 10, tamanho))
         zipe.writestr("obj/rotations/south.png", _png(base, tamanho))
+        if lado:
+            zipe.writestr("obj/rotations/east.png", _png(base - 2, tamanho))
         for i in range(quadros):
             zipe.writestr(f"obj/animations/abrir/south/frame_{i:03}.png", _png(base - 4, tamanho))
             zipe.writestr(f"obj/animations/abrir/north/frame_{i:03}.png", _png(base - 20, tamanho))
@@ -42,11 +44,12 @@ class TestesObjetos(unittest.TestCase):
             origem = Path(tmp, "objects")
             _zip(origem / "a" / "Heavy_dark_gray_industrial_saf (2).zip", base=40)
             _zip(origem / "a" / "Heavy_dark_gray_industrial_saf.zip")
-            _zip(origem / "b" / "Closed_reinforced_industrial_s.zip", quadros=4)
+            _zip(origem / "b" / "Closed_reinforced_industrial_s.zip", quadros=4, tamanho=34, base=31, lado=True)
             saida = Path(tmp, "saida")
             tudo = io_.importar(origem, saida)
             ids = [o["id"] for o in tudo["objetos"]]
             self.assertEqual(ids, ["cofre-00", "cofre-01", "portao-00"])
+            self.assertNotIn("lado", tudo["objetos"][0])  # só portões têm a vista de lado
             cofre = tudo["objetos"][0]
             self.assertEqual((cofre["categoria"], cofre["lugar"]), ("cofre", "chao"))
             lado = io_.TAMANHOS["cofre"]
@@ -56,7 +59,11 @@ class TestesObjetos(unittest.TestCase):
             portao = tudo["objetos"][2]
             self.assertEqual(portao["lugar"], "porta")
             self.assertEqual(portao["abrir"]["quadros"], 4)
-            self.assertEqual(Image.open(saida / "portao-00-abrir.png").size, (lado * 4, lado))
+            porta = io_.TAMANHOS["portao"]
+            self.assertEqual((portao["quadro"], portao["ajuste"]), (porta, "original"))
+            self.assertEqual(Image.open(saida / "portao-00-abrir.png").size, (porta * 4, porta))
+            self.assertEqual(portao["lado"]["arquivo"], "portao-00-lado.png")
+            self.assertEqual(Image.open(saida / "portao-00-lado.png").size, (porta, porta))
             self.assertEqual(json.loads((saida / "objetos.json").read_text(encoding="utf-8"))["versao"], 3)
 
     def test_asset_no_tamanho_final_entra_como_veio(self):
@@ -95,8 +102,8 @@ class TestesObjetos(unittest.TestCase):
         t = io_.TAMANHOS
         self.assertEqual(set(t), {c for c, _ in io_.CATEGORIAS.values()})
         self.assertLessEqual(t["alarme"], t["crt"])
-        self.assertLess(t["crt"], t["cofre"])
-        self.assertEqual(t["portao"], 32)  # a largura da porta
+        self.assertLessEqual(t["cofre"], t["crt"])
+        self.assertEqual(t["portao"], 34)  # a largura da porta e 1 px de batente de cada lado
         self.assertTrue(all(t[c] < 64 for c in t))  # menores que o quadro do pinguim
 
     def test_metade_e_exata_e_nao_mistura_cores(self):

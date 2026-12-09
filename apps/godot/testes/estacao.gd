@@ -164,7 +164,8 @@ func _etapa_9(j: Pinguim, _mapa: Mapa) -> void:
 	conferir(_estacao.is_inside_tree() and root.get_child_count() == 1, "sem troca de cena")
 	var t := _estacao.terminal
 	conferir(t != null and t.visible and t.missao == GeradorMapa.MISSAO_DO_CRT, "terminal da missão do CRT visível")
-	conferir(t.get_global_rect().position.y > 100 and t.get_global_rect().end.y <= 360, "acoplado na parte de baixo")
+	var tela: Vector2 = _estacao.tela()
+	conferir(t.get_global_rect().position.y > tela.y * 0.3 and t.get_global_rect().end.y <= tela.y, "acoplado na parte de baixo: %s em %s" % [t.get_global_rect(), tela])
 	conferir((j.get_node("Camera") as Camera2D).offset.y > 50, "acoplado, a câmera desce para o pinguim aparecer em cima")
 	conferir(not j.controlado and r.acao(_tecla(KEY_E)) == "" and r.acao(_tecla(KEY_ESCAPE)) == "",
 		"no terminal, E e Esc vão para o shell")
