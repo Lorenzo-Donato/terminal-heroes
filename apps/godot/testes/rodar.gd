@@ -144,6 +144,11 @@ func _testar_pinguins() -> void:
 	Controles.registrar()
 	Controles.registrar() # duas vezes não duplica
 	conferir(InputMap.action_get_events("interagir").size() == 2, "interagir com E e espaço")
+	var corrida: InputEventKey = InputMap.action_get_events("correr")[0]
+	conferir(corrida.physical_keycode == KEY_SHIFT, "correr com Shift")
+	var p := Pinguim.new()
+	conferir(p.velocidade_correndo > p.velocidade * 1.5, "correndo é bem mais rápido que andando")
+	p.free()
 
 
 func _testar_tiles() -> void:
@@ -196,6 +201,10 @@ func _testar_gerador() -> void:
 		conferir(alcance.has(crt + Vector2i.DOWN), "semente %d: dá para chegar na frente do CRT" % semente)
 		conferir(alcance.has(m.npc), "semente %d: dá para chegar no NPC" % semente)
 		conferir(not m.sala("servidor").is_empty() and not m.objetos_da("portao").is_empty(), "semente %d: servidor trancado" % semente)
+		for portao in m.objetos_da("portao"):
+			var c: Vector2i = portao["celula"]
+			var de_lado := m.e_alto(c + Vector2i.UP) and m.e_alto(c + Vector2i.DOWN)
+			conferir(portao["vertical"] == de_lado, "semente %d: portão de lado só em parede vertical" % semente)
 		for borda in [Vector2i(0, 0), Vector2i(m.largura - 1, m.altura - 1)]:
 			conferir(m.e_alto(borda) and m.bioma(borda) == GeradorMapa.MAR, "semente %d: mar na borda" % semente)
 		for o in m.objetos:

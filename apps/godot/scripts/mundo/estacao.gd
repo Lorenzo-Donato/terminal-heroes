@@ -15,7 +15,7 @@ const ALCANCE := 40.0 # dos pés do jogador até o centro da célula do objeto
 const COR_TELA := Color("#0c1612")
 const COR_FOSFORO := Color("#85c78a")
 const COR_TEXTO := Color("#d5e9c2")
-const TELA := Vector2(640, 360)
+const TELA := Vector2(640, 360) # tamanho mínimo; numa janela de outra proporção sobra mais estação
 ## Fração de baixo da tela que o terminal acoplado ocupa.
 const ACOPLADO := 0.58
 const DICA_TERMINAL := "F11: tela cheia/acoplado   F10: voltar à estação   F12: pausa"
@@ -85,6 +85,24 @@ func _ready() -> void:
 	_criar_interface()
 	_criar_camada_terminal()
 	roteador.mudou.connect(_ao_mudar_contexto)
+	get_viewport().size_changed.connect(_ao_redimensionar_tela)
+	_ao_redimensionar_tela()
+
+
+## A área visível em pixels do jogo: 640x360 em 16:9, mais larga ou mais alta em outras janelas.
+func tela() -> Vector2:
+	return get_viewport().get_visible_rect().size
+
+
+func _ao_redimensionar_tela() -> void:
+	var t := tela()
+	_dica.position = Vector2(8, t.y - 20)
+	_caixa.custom_minimum_size = Vector2(minf(560.0, t.x - 80.0), 0)
+	_caixa.size = Vector2(_caixa.custom_minimum_size.x, 0)
+	_caixa.position = Vector2(roundf((t.x - _caixa.custom_minimum_size.x) / 2.0), t.y - 80)
+	_pausa.size = t
+	_pausa.get_child(0).size = t
+	objetivo.position = Vector2(t.x - 196, 6)
 	_ao_mudar_contexto(roteador.atual, roteador.atual)
 
 
@@ -171,7 +189,7 @@ func _ao_mudar_contexto(_anterior: RoteadorEntrada.Contexto, atual: RoteadorEntr
 	var camera: Camera2D = jogador.get_node("Camera")
 	var acoplado := atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO or (
 		atual == RoteadorEntrada.Contexto.PAUSA and terminal != null and terminal.visible and _moldura.position.y > 0)
-	camera.offset = Vector2(0, roundf(TELA.y * ACOPLADO / 2.0)) if acoplado else Vector2.ZERO
+	camera.offset = Vector2(0, roundf(tela().y * ACOPLADO / 2.0)) if acoplado else Vector2.ZERO
 	objetivo.visible = not _titulo_objetivo.text.is_empty() and atual in [
 		RoteadorEntrada.Contexto.EXPLORACAO, RoteadorEntrada.Contexto.TERMINAL_ACOPLADO]
 
@@ -383,11 +401,12 @@ func _criar_objetivo() -> void:
 
 ## Acoplado: a parte de baixo da tela, com a estação visível em cima. Tela cheia: tudo.
 func _posicionar_terminal(tela_cheia: bool) -> void:
-	var topo := 0.0 if tela_cheia else roundf(TELA.y * (1.0 - ACOPLADO))
+	var t := tela()
+	var topo := 0.0 if tela_cheia else roundf(t.y * (1.0 - ACOPLADO))
 	_moldura.position = Vector2(0, topo)
-	_moldura.size = Vector2(TELA.x, TELA.y - topo)
+	_moldura.size = Vector2(t.x, t.y - topo)
 	_dica_terminal.position = Vector2(0, _moldura.size.y - 11)
-	_dica_terminal.size = Vector2(TELA.x - 4, 10)
+	_dica_terminal.size = Vector2(t.x - 4, 10)
 	if terminal != null:
 		terminal.position = Vector2(2, 2)
 		terminal.size = _moldura.size - Vector2(4, 14)

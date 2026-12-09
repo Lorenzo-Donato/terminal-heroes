@@ -4,6 +4,13 @@
 
 - Licença MIT.
 
+### Revisão jogável do M4
+
+- A janela inteira é usada: a estação mostra mais mapa numa janela de outra proporção (sem faixas pretas), e o texto do terminal sai nítido na resolução da tela, com a escala inteira dos sprites mantida.
+- O pinguim anda mais rápido e corre com Shift segurado.
+- Computadores (CRT e terminais) voltam aos originais de 48x48, sem redução.
+- Portão novo, com a animação de abrir; numa parede vertical ele aparece de lado (vista east).
+
 ### M4 — Context Is Everything
 
 - `RoteadorEntrada`: um contexto por vez (Exploration, Dialogue, TerminalDocked, TerminalFullscreen, Pause), com as transições permitidas e o que cada tecla faz em cada um. No terminal, só F10 (voltar à estação), F11 (tela cheia ou acoplado) e F12 (pausa) são do jogo; Esc e o resto vão para o shell.

@@ -54,10 +54,10 @@ TAMANHOS = {
     "painel": 24,    # teclado de acesso ao lado da porta: ~18 px
     "camera": 24,    # câmera de segurança: ~20 px
     "radio": 24,     # rádio de campo: ~20 px, na barriga do pinguim
-    "crt": 28,       # PC bege com monitor: ~23 px, no peito do pinguim
+    "crt": 48,       # PC bege com monitor: ~36 px, quase da altura do pinguim (gerado em 48)
     "cofre": 32,     # cofre pesado: ~30 px, quase da altura do pinguim
-    "terminal": 28,  # console industrial: ~26 px (gerado em 56)
-    "portao": 32,    # portão: a largura exata da porta (uma célula), de parede a parede
+    "terminal": 48,  # console industrial: ~40 px, um pouco mais alto que o pinguim (gerado em 48)
+    "portao": 34,    # portão: a porta inteira (32 px) e 1 px de batente de cada lado
 }
 
 
@@ -120,6 +120,12 @@ def _vista(nomes: list[str]) -> str:
         raise ErroObjetos("objeto sem vista em rotations/")
     frente = [n for n in vistas if n.endswith("/south.png")]
     return (frente or sorted(vistas))[0]
+
+
+def _lateral(nomes: list[str]) -> str | None:
+    """A vista de lado (east), para um portão numa parede vertical."""
+    lado = [n for n in nomes if "/rotations/" in n and n.endswith("/east.png")]
+    return lado[0] if lado else None
 
 
 def _animacao(nomes: list[str]) -> list[str]:
@@ -186,12 +192,17 @@ def importar(origem: Path, saida: Path) -> dict:
             with zipfile.ZipFile(caminho) as zipe:
                 vista, ajuste = ajustar(_abrir(zipe, _vista(nomes)), lado)
                 quadros = [ajustar(_abrir(zipe, q), lado)[0] for q in _animacao(nomes)]
+                lateral = _lateral(nomes) if lugar == "porta" else None
+                vista_lado = ajustar(_abrir(zipe, lateral), lado)[0] if lateral else None
             caixa = vista.getchannel("A").getbbox()
             if caixa is None:
                 raise ErroObjetos(f"{caminho.name}: vista transparente")
             vista.save(saida / f"{ident}.png", optimize=True)
             item = {"id": ident, "categoria": categoria, "lugar": lugar, "arquivo": f"{ident}.png",
                     "quadro": lado, "ajuste": ajuste, "base": caixa[3], "largura": caixa[2] - caixa[0], "altura": caixa[3] - caixa[1]}
+            if vista_lado is not None and (caixa_lado := vista_lado.getchannel("A").getbbox()):
+                vista_lado.save(saida / f"{ident}-lado.png", optimize=True)
+                item["lado"] = {"arquivo": f"{ident}-lado.png", "base": caixa_lado[3]}
             if quadros:
                 tira = Image.new("RGBA", (lado * len(quadros), lado))
                 for i, q in enumerate(quadros):
