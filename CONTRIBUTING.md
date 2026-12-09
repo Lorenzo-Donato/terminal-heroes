@@ -35,6 +35,14 @@ pip install ziglang==0.17.1   # ou o Zig do site oficial, no PATH como "zig"
 cmake -S . -B build -DBUILD_TESTING=ON -DTH_GHOSTTY=ON
 ```
 
-Sem a opção, o resto do labd compila e testa normalmente. O CI sempre liga.
+Sem a opção, o resto do labd compila e testa normalmente. O CI sempre liga. A libghostty-vt é compilada para CPU genérica (`-Dcpu=baseline`), então o cache do Zig vale entre máquinas; apagar a pasta `build` não obriga a recompilá-la se o cache local ficar fora dela (`export ZIG_LOCAL_CACHE_DIR=~/.cache/zig-local`), como faz o CI.
 
-Rótulos dos testes no CTest: `unidade`, `integracao`, `podman`, `fumaca` e `fitness`.
+Rótulos dos testes no CTest: `unidade`, `integracao`, `podman`, `fumaca` e `fitness`. No dia a dia:
+
+```sh
+ctest --test-dir build -j4                # tudo, em paralelo (as missões rodam cada uma no seu contêiner)
+ctest --test-dir build -LE podman -j4     # só o que não precisa do Podman: segundos
+ctest --test-dir build -R integracao_missao_silent-radio   # uma missão só
+```
+
+Os testes com o rótulo `podman` dependem da fixture `imagem_lab`, que constrói a imagem do laboratório uma vez antes deles. Cada manifesto de `content/missions` vira uma entrada `integracao_missao_<nome>`; uma missão validável sem casos adversariais em `tests/integracao_missao.cpp` falha.

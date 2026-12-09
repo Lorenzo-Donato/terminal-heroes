@@ -2,6 +2,7 @@
 // testa em Linux de verdade, nunca com mocks). Prepara o laboratório pelo manifesto e confere que
 // soluções diferentes passam (grupo, ACL) e que permissão demais não passa (chmod 777, 644, 660).
 // Sai com 77 (ignorado) sem Podman rootless; o CI exige rootless em integracao_podman.
+#include "podman_teste.hpp"
 #include "laboratorio/laboratorio_podman.hpp"
 #include "missao/manifesto.hpp"
 #include "missao/validador.hpp"
@@ -28,7 +29,7 @@ using namespace std::chrono_literals;
 using th::laboratorio::LaboratorioPodman;
 using th::teste::conferir;
 
-const std::string imagem{th::laboratorio::imagemPadrao};
+const std::string& imagem = th::teste::imagemLab;
 const std::string arquivo = "/srv/oficina/porta.conf";
 
 th::missao::Manifesto manifesto(const std::string& nome = "permission-gate") {
@@ -145,13 +146,15 @@ void missaoDaCampanha(th::processo::ExecutorPosix& executor, th::processo::Abrid
     lab.remover();
 }
 
-void campanha(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
-    missaoDaCampanha(executor, terminais, {"who-am-i",
+// As missões da campanha, na ordem do jogo. Cada uma roda num contêiner próprio.
+std::vector<Caso> casosDaCampanha() {
+    std::vector<Caso> casos;
+    casos.push_back({"who-am-i",
         {"echo root > ~/identidade.txt; id -u > ~/uid.txt; echo aurora > ~/resposta.txt",
          "whoami > ~/identidade.txt; echo 0 > ~/uid.txt; echo aurora > ~/resposta.txt"},
         {{"whoami > ~/identidade.txt", "id -u > ~/uid.txt", "echo aurora > ~/resposta.txt"},
          {"printf penguin > ~/identidade.txt", "echo 1000 > ~/uid.txt", "echo AURORA > ~/resposta.txt"}}});
-    missaoDaCampanha(executor, terminais, {"forgotten-manual",
+    casos.push_back({"forgotten-manual",
         {"cat ~/arquivo/LEIA-ME.txt > ~/codigo.txt; wc -l < /srv/biblioteca/registro.log > ~/linhas.txt; sort ~/nomes.txt > ~/ordenados.txt",
          "cat ~/arquivo/.codigo-secreto > ~/codigo.txt; echo 36 > ~/linhas.txt; sort ~/nomes.txt > ~/ordenados.txt",
          "cat ~/arquivo/.codigo-secreto > ~/codigo.txt; wc -l < /srv/biblioteca/registro.log > ~/linhas.txt; cp ~/nomes.txt ~/ordenados.txt"},
@@ -159,7 +162,7 @@ void campanha(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& t
           "sort ~/nomes.txt > ~/ordenados.txt"},
          {"cp ~/arquivo/.codigo-secreto ~/codigo.txt", "wc -l /srv/biblioteca/registro.log > ~/linhas.txt",
           "sort -o ~/ordenados.txt ~/nomes.txt"}}});
-    missaoDaCampanha(executor, terminais, {"home-for-everything",
+    casos.push_back({"home-for-everything",
         {"mkdir -p ~/organizado/fotos ~/organizado/notas && cp ~/bagunca/*.png ~/organizado/fotos/ && cp ~/bagunca/*.txt ~/organizado/notas/ && rm ~/bagunca/*.tmp",
          "mkdir -p ~/organizado/fotos ~/organizado/notas && mv ~/bagunca/*.png ~/organizado/fotos/ && mv ~/bagunca/*.txt ~/organizado/notas/",
          "rm -r ~/bagunca && mkdir -p ~/organizado/fotos ~/organizado/notas"},
@@ -171,7 +174,7 @@ void campanha(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& t
     const std::string mapa = "cp -r ~/estacao/mapas /srv/backup/; ";
     const std::string diario = "cp ~/estacao/diario/2026-12-08.txt /srv/backup/diario.txt; ";
     const std::string farol = "echo /home/penguin/estacao/mapas/costa/sul > ~/caminho.txt";
-    missaoDaCampanha(executor, terminais, {"before-the-storm",
+    casos.push_back({"before-the-storm",
         {"mv ~/estacao/mapas /srv/backup/; mv ~/estacao/diario/2026-12-08.txt /srv/backup/diario.txt; " + farol,
          "mkdir /srv/backup/mapas; cp ~/estacao/mapas/* /srv/backup/mapas/; " + diario + farol,
          mapa + "cp ~/estacao/diario/2026-12-06.txt /srv/backup/diario.txt; " + farol,
@@ -186,7 +189,7 @@ void campanha(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& t
           "dirname $(find ~ -name farol.txt) > ~/caminho.txt"}}});
     const std::string reg = "/srv/radio/registro.log";
     const std::string certo = "grep ERRO " + reg + " > ~/erros.log; grep -c ERRO " + reg + " > ~/total.txt; echo norte > ~/antena.txt; ";
-    missaoDaCampanha(executor, terminais, {"silent-radio",
+    casos.push_back({"silent-radio",
         {"grep -i erro " + reg + " > ~/erros.log; grep -ic erro " + reg + " > ~/total.txt; echo norte > ~/antena.txt; sed -i 's/142.80/147.30/' ~/radio/radio.conf",
          certo + "echo frequencia=147.30 > ~/radio/radio.conf",
          certo + "sed -i 's/142.80/147.30/' ~/radio/radio.conf; echo leste > ~/antena.txt",
@@ -198,13 +201,10 @@ void campanha(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& t
           "sed -i 's/^frequencia=.*/frequencia=147.30/' ~/radio/radio.conf"},
          {"cd /srv/radio && grep ERRO registro.log > ~/erros.log && wc -l < ~/erros.log > ~/total.txt",
           "echo Norte > ~/antena.txt", "cd ~/radio && sed -i 's/=142\\.80$/=147.30/' radio.conf"}}});
+    return casos;
 }
 
 void cenario(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
-    if (!th::laboratorio::imagemExiste(executor, imagem)) {
-        std::cout << "construindo " << imagem << " (só na primeira vez)\n";
-        th::laboratorio::construirImagem(executor, imagem, TH_CONTEXTO_IMAGEM);
-    }
     const th::missao::Manifesto m = manifesto();
     LaboratorioPodman lab(executor, terminais, {m.laboratorio, imagem, {}, m.host});
     lab.remover();
@@ -225,23 +225,42 @@ void cenario(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& te
 
 } // namespace
 
-int main() {
+// Sem argumento roda todas as missões; com o nome de uma, só ela. O CTest registra uma entrada por
+// missão (integracao_missao_<nome>) para rodá-las em paralelo, cada uma no seu contêiner.
+int main(int argc, char** argv) {
+    const std::string so = argc > 1 ? argv[1] : "";
     th::processo::ExecutorPosix executor;
-    th::nucleo::PedidoProcesso pedido;
-    pedido.argumentos = th::laboratorio::argumentosAmbiente();
-    pedido.prazo = 30s;
-    const auto ambiente = executor.executar(pedido);
-    if (!ambiente.sucesso() || !th::laboratorio::rootlessConfirmado(ambiente.saida)) {
+    if (!th::teste::podmanRootless(executor)) {
         std::cout << "sem Podman rootless: teste ignorado (integracao_podman confere a recusa)\n";
         return th::teste::ignorado;
     }
+    bool achou = so.empty() || so == "permission-gate";
     try {
         th::processo::AbridorPty terminais;
-        cenario(executor, terminais);
-        campanha(executor, terminais);
+        th::teste::garantirImagem(executor);
+        if (achou) {
+            cenario(executor, terminais);
+        }
+        for (const Caso& caso : casosDaCampanha()) {
+            if (so.empty() || so == caso.nome) {
+                missaoDaCampanha(executor, terminais, caso);
+                achou = true;
+            }
+        }
     } catch (const std::exception& erro) {
         std::cerr << "erro: " << erro.what() << '\n';
         return EXIT_FAILURE;
     }
-    return th::teste::encerrar("integracao_missao");
+    if (!achou) {
+        // O CTest registra todo manifesto de content/missions: uma missão validável sem casos aqui é
+        // uma lacuna de cobertura e falha; uma sem validação (o treino) não tem o que conferir.
+        try {
+            conferir(!manifesto(so).validavel(), so + ": missão validável sem casos em integracao_missao.cpp");
+        } catch (const std::exception& erro) {
+            std::cerr << "erro: " << so << ": " << erro.what() << '\n';
+            return EXIT_FAILURE;
+        }
+        std::cout << so << ": missão sem validação, nada a conferir\n";
+    }
+    return th::teste::encerrar(so.empty() ? "integracao_missao" : ("integracao_missao " + so).c_str());
 }

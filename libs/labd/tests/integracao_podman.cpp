@@ -2,6 +2,7 @@
 // Sai com 77 (ignorado pelo CTest) quando o Podman não está instalado ou não é rootless (nesse caso
 // confere antes que o labd se recusa a criar o laboratório). Com TH_EXIGIR_ROOTLESS=1 (o CI), um
 // Podman que não é rootless é falha.
+#include "podman_teste.hpp"
 #include "laboratorio/laboratorio_podman.hpp"
 #include "processo/executor_posix.hpp"
 #include "processo/pty_posix.hpp"
@@ -22,10 +23,6 @@
 #include <thread>
 #include <unistd.h>
 
-#ifndef TH_CONTEXTO_IMAGEM
-#error "TH_CONTEXTO_IMAGEM precisa apontar para environments/lab-debian"
-#endif
-
 namespace {
 
 using namespace std::chrono_literals;
@@ -33,7 +30,7 @@ using th::laboratorio::LaboratorioPodman;
 using th::nucleo::ResultadoProcesso;
 using th::teste::conferir;
 
-const std::string imagem{th::laboratorio::imagemPadrao};
+const std::string& imagem = th::teste::imagemLab;
 const std::string nomeLab = "th-integracao-" + std::to_string(::getpid());
 
 bool podmanDisponivel(th::processo::ExecutorPosix& executor) {
@@ -319,10 +316,7 @@ void remocao(LaboratorioPodman& lab) {
 }
 
 void cenario(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
-    if (!th::laboratorio::imagemExiste(executor, imagem)) {
-        std::cout << "construindo " << imagem << " (só na primeira vez)\n";
-        th::laboratorio::construirImagem(executor, imagem, TH_CONTEXTO_IMAGEM);
-    }
+    th::teste::garantirImagem(executor);
     LaboratorioPodman lab(executor, terminais, {nomeLab, imagem, {}, "antarctica"});
     lab.remover();
     lab.criar();
@@ -349,10 +343,7 @@ void cenario(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& te
 
 // Sem Podman rootless, o labd tem de recusar criar o laboratório.
 bool rootless(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
-    th::nucleo::PedidoProcesso pedido;
-    pedido.argumentos = th::laboratorio::argumentosAmbiente();
-    pedido.prazo = 30s;
-    if (th::laboratorio::rootlessConfirmado(executor.executar(pedido).saida)) {
+    if (th::teste::podmanRootless(executor)) {
         return true;
     }
     LaboratorioPodman lab(executor, terminais, {nomeLab, imagem, {}});

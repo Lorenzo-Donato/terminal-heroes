@@ -26,6 +26,9 @@ target_link_libraries(sessao PUBLIC nucleo)
 # de uma opção: o CI liga, e quem não tem o Zig ainda compila e testa todo o resto.
 option(TH_GHOSTTY "Compila o adaptador da libghostty-vt (precisa do zig 0.17 no PATH)" OFF)
 set(TH_GHOSTTY_COMMIT 57f843b352563043c9bce45a9c44b12c59f4d902 CACHE STRING "Commit fixado da Ghostty")
+# CPU genérica (baseline) em vez da CPU da máquina: o labd roda em qualquer x86-64/arm64 e o cache do
+# Zig vale entre máquinas diferentes (os runners do CI mudam de CPU, e com "native" ele recompilava tudo).
+set(GHOSTTY_ZIG_BUILD_FLAGS "-Dcpu=baseline" CACHE STRING "Opções extras do zig build da libghostty-vt")
 if(TH_GHOSTTY)
     FetchContent_Declare(ghostty
         GIT_REPOSITORY https://github.com/ghostty-org/ghostty.git
@@ -127,6 +130,13 @@ if(BUILD_TESTING)
             set_tests_properties(sessao_ghostty PROPERTIES LABELS integracao TIMEOUT 120)
         endif()
 
+        # Fixture: a imagem do laboratório é construída uma vez, antes dos testes com o rótulo podman,
+        # que então rodam em paralelo (ctest -j) sem disputar o mesmo build.
+        th_teste(imagem_lab laboratorio processo)
+        target_compile_definitions(teste_imagem_lab PRIVATE
+            TH_CONTEXTO_IMAGEM="${PROJECT_SOURCE_DIR}/environments/lab-debian")
+        set_tests_properties(imagem_lab PROPERTIES LABELS "integracao;podman" TIMEOUT 900 FIXTURES_SETUP imagem_lab)
+
         th_teste(integracao_podman laboratorio processo)
         if(TH_GHOSTTY)
             target_link_libraries(teste_integracao_podman PRIVATE sessao vt)
@@ -134,13 +144,24 @@ if(BUILD_TESTING)
         endif()
         target_compile_definitions(teste_integracao_podman PRIVATE
             TH_CONTEXTO_IMAGEM="${PROJECT_SOURCE_DIR}/environments/lab-debian")
-        set_tests_properties(integracao_podman PROPERTIES LABELS "integracao;podman" TIMEOUT 900)
+        set_tests_properties(integracao_podman PROPERTIES LABELS "integracao;podman" TIMEOUT 900
+                             FIXTURES_REQUIRED imagem_lab)
 
-        th_teste(integracao_missao laboratorio missao processo)
+        # Uma entrada por missão, cada uma no seu contêiner, para o ctest -j rodá-las em paralelo.
+        # O executável sem argumento ainda roda todas (útil para depurar fora do CTest).
+        # Uma missão validável sem casos no teste falha: toda missão nova chega com testes adversariais.
+        add_executable(teste_integracao_missao tests/integracao_missao.cpp)
+        target_link_libraries(teste_integracao_missao PRIVATE laboratorio missao processo)
+        target_include_directories(teste_integracao_missao PRIVATE tests)
         target_compile_definitions(teste_integracao_missao PRIVATE
             TH_CONTEXTO_IMAGEM="${PROJECT_SOURCE_DIR}/environments/lab-debian"
             TH_PASTA_MISSOES="${PROJECT_SOURCE_DIR}/content/missions")
-        set_tests_properties(integracao_missao PROPERTIES LABELS "integracao;podman" TIMEOUT 900)
+        foreach(manifesto IN LISTS TH_MANIFESTOS)
+            get_filename_component(missao "${manifesto}" NAME_WE)
+            add_test(NAME integracao_missao_${missao} COMMAND teste_integracao_missao ${missao})
+            set_tests_properties(integracao_missao_${missao} PROPERTIES LABELS "integracao;podman" TIMEOUT 600
+                                 SKIP_RETURN_CODE 77 FIXTURES_REQUIRED imagem_lab)
+        endforeach()
 
         add_test(NAME labd_versao COMMAND labd --versao)
         set_tests_properties(labd_versao PROPERTIES PASS_REGULAR_EXPRESSION "^labd ${PROJECT_VERSION}" LABELS fumaca)
