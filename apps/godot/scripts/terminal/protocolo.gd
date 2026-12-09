@@ -25,6 +25,16 @@ static func abrir_sessao(missao: String, colunas: int, linhas: int) -> Dictionar
 	return {"tipo": "abrir_sessao", "missao": missao, "colunas": colunas, "linhas": linhas}
 
 
+## Pede ao labd que confira os objetivos da missão no laboratório (M5).
+static func validar(missao: String) -> Dictionary:
+	return {"tipo": "validar", "missao": missao}
+
+
+## Pede ao labd que volte o laboratório da missão ao estado inicial (fecha as sessões dela).
+static func reiniciar(missao: String) -> Dictionary:
+	return {"tipo": "reiniciar", "missao": missao}
+
+
 static func redimensionar(sessao: int, colunas: int, linhas: int) -> Dictionary:
 	return {"tipo": "redimensionar", "sessao": sessao, "colunas": colunas, "linhas": linhas}
 

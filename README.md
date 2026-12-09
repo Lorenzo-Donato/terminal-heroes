@@ -13,7 +13,7 @@ Um RPG educacional de exploração em que pequenos pinguins aprendem Linux, Bash
 
 ## Estado
 
-O projeto concluiu o **M3 — The First Penguin**: o labd cria, reseta e destrói laboratórios Linux reais em contêineres Podman rootless e abre neles um terminal interativo de verdade, e a Godot já tem uma estação polar gerada por semente, onde o pinguim anda, colide com paredes e água e usa o CRT para abrir o terminal. O M4 trouxe o contexto: o CRT abre o terminal por cima da estação, acoplado ou em tela cheia, com o objetivo da missão vindo do labd. O próximo é o M5, The Permission Gate. O plano completo está no [roadmap](docs/roadmap.md).
+O projeto concluiu o **M3 — The First Penguin**: o labd cria, reseta e destrói laboratórios Linux reais em contêineres Podman rootless e abre neles um terminal interativo de verdade, e a Godot já tem uma estação polar gerada por semente, onde o pinguim anda, colide com paredes e água e usa o CRT para abrir o terminal. O M4 trouxe o contexto: o CRT abre o terminal por cima da estação, acoplado ou em tela cheia, com o objetivo da missão vindo do labd. O M5, The Permission Gate, trouxe a primeira missão validada: o jogador corrige as permissões de um arquivo no laboratório, o labd confere de fora pelo acesso efetivo (permissão demais não passa), e a porta do servidor abre. Falta o playtest com alguém que nunca usou terminal. O plano completo está no [roadmap](docs/roadmap.md).
 
 | Parte | Estado |
 | --- | --- |
@@ -28,7 +28,7 @@ O projeto concluiu o **M3 — The First Penguin**: o labd cria, reseta e destró
 | Estação polar: cinco pinguins, movimento em 8 direções, câmera e colisão | Implementado; testado com física no CI |
 | Mapa gerado por semente com os tilesets e objetos do PixelLab: ilha, salas, portas, CRT, NPC, servidor trancado | Implementado; testado em várias sementes no CI |
 | Roteador de input, terminal acoplado ou em tela cheia sobre a estação, objetivo da missão vindo do labd | Implementado; testado no CI |
-| Missões com validação | Planejado (M5) |
+| Missões com validação | The Permission Gate (M5) |
 | Máquinas virtuais QEMU, Windows | Planejado (M6) |
 
 Referência rápida: o [guia do projeto](docs/guia/index.html) (regras, comandos, receitas, roadmap) e o [painel de arquitetura](docs/painel/arquitetura.html) (acoplamento, complexidade ciclomática, testes). São HTML: abra no navegador a partir do clone.

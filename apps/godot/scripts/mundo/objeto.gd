@@ -14,6 +14,14 @@ static var _manifesto := {}
 
 var dados := {}
 var sprite: Sprite2D
+## Portão: aberto deixa passar. Painel: a luz de status (vermelha trancado, verde liberado).
+var aberto := false
+var luz: ColorRect
+var _forma: CollisionShape2D
+var _abrindo: Tween
+
+const LUZ_TRANCADO := Color("#e0453a")
+const LUZ_LIBERADO := Color("#4fd36b")
 
 
 static func modelo(id: String) -> Dictionary:
@@ -54,10 +62,61 @@ func _ready() -> void:
 			_colisao(Vector2(maxf(16.0, float(m.get("largura", 24)) - 12.0), 10), Vector2(0, -6))
 		"porta":
 			_colisao(Vector2(GerenciadorTiles.PECA, GerenciadorTiles.PECA), Vector2(0, -GerenciadorTiles.PECA / 2.0))
+	if dados["categoria"] == "painel":
+		luz = ColorRect.new()
+		luz.size = Vector2(4, 4)
+		luz.position = Vector2(-2, sprite.offset.y - 6)
+		luz.color = LUZ_TRANCADO
+		add_child(luz)
+
+
+## Portão: abre (com a animação do PixelLab quando visto de frente) e deixa passar. Painel: luz verde.
+func abrir(animado := true) -> void:
+	aberto = true
+	if luz != null:
+		luz.color = LUZ_LIBERADO
+	if _forma != null:
+		_forma.set_deferred("disabled", true)
+	if dados["lugar"] != "porta":
+		return
+	var m := modelo(dados["id"])
+	var quadros := int(m.get("abrir", {}).get("quadros", 0))
+	if quadros > 0 and not dados.get("vertical", false):
+		sprite.texture = load(PASTA + str(m["abrir"]["arquivo"]))
+		sprite.hframes = quadros
+		sprite.frame = 0 if animado else quadros - 1
+		if animado:
+			_abrindo = create_tween()
+			_abrindo.tween_property(sprite, "frame", quadros - 1, 0.9)
+	else:
+		# De lado não há animação: o portão recolhe para dentro da parede.
+		sprite.modulate.a = 1.0 if animado else 0.0
+		if animado:
+			_abrindo = create_tween()
+			_abrindo.tween_property(sprite, "modulate:a", 0.0, 0.6)
+
+
+## Volta ao estado trancado (reiniciar a missão).
+func fechar() -> void:
+	aberto = false
+	if _abrindo != null:
+		_abrindo.kill()
+	if luz != null:
+		luz.color = LUZ_TRANCADO
+	if _forma != null:
+		_forma.set_deferred("disabled", false)
+	if dados["lugar"] == "porta":
+		var m := modelo(dados["id"])
+		var vertical: bool = dados.get("vertical", false) and m.has("lado")
+		sprite.texture = load(PASTA + str(m["lado"]["arquivo"] if vertical else m.get("arquivo", "")))
+		sprite.hframes = 1
+		sprite.frame = 0
+		sprite.modulate.a = 1.0
 
 
 func _colisao(tamanho: Vector2, centro: Vector2) -> void:
 	var forma := CollisionShape2D.new()
+	_forma = forma
 	var retangulo := RectangleShape2D.new()
 	retangulo.size = tamanho
 	forma.shape = retangulo

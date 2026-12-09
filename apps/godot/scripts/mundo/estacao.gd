@@ -9,6 +9,11 @@ extends Node2D
 ## cheia, pausa). O CRT abre o terminal por cima da estação, sem trocar de cena: sair dele só o
 ## esconde, e a sessão continua viva no laboratório até o shell terminar. O jogo manda ao labd só
 ## o nome da missão do CRT; o labd devolve host, título e objetivos, que vão para o painel.
+##
+## M5: a missão do CRT é a Permission Gate. Depois de cada comando o jogo pede ao labd que confira
+## os objetivos no laboratório (o labd confere de fora, pelo acesso efetivo). Quando a missão fica
+## completa, o portão do servidor abre, a luz do painel fica verde, o pinguim da estação comemora e
+## o progresso é salvo. Na pausa, R reinicia a missão: laboratório, portão e progresso voltam ao início.
 
 const ALCANCE := 40.0 # dos pés do jogador até o centro da célula do objeto
 
@@ -19,12 +24,19 @@ const TELA := Vector2(640, 360) # tamanho mínimo; numa janela de outra proporç
 ## Fração de baixo da tela que o terminal acoplado ocupa.
 const ACOPLADO := 0.58
 const DICA_TERMINAL := "F11: tela cheia/acoplado   F10: voltar à estação   F12: pausa"
-const DICA_PAUSA := "PAUSA\n\nEsc ou F12 para voltar"
+const DICA_PAUSA := "PAUSA\n\nEsc ou F12 para voltar\nR para reiniciar a missão"
+## Espera depois de um Enter antes de conferir os objetivos (o comando precisa terminar).
+const ESPERA_VALIDAR := 0.7
 
 const FALAS := {
-	"npc": "Bem-vindo à estação Antarctica! Aquele CRT bege fala com o servidor. Experimenta um ls.",
+	"npc": "A porta do servidor travou depois que alguém mexeu nas permissões da configuração dela. O CRT bege abre o terminal da oficina: começa com um ls -l ~/oficina.",
 	"porta": "Trancada. Uma placa diz: \"Sala do servidor. Só com permissão.\"",
-	"painel": "O painel pisca: ACESSO NEGADO. Quem tem permissão para abrir isto?",
+	"painel": "O painel pisca: ACESSO NEGADO. O controlador não consegue ler a configuração.",
+}
+const FALAS_CONCLUIDO := {
+	"npc": "Você conseguiu! O controlador lê a configuração, ninguém de fora lê, e a porta abriu. Isso é permissão certa, não permissão demais.",
+	"porta": "Aberta. Dá para passar.",
+	"painel": "ACESSO LIBERADO. A luz está verde.",
 }
 const DICAS := {
 	"crt": "E: usar o terminal",
@@ -39,6 +51,8 @@ const DICAS := {
 @export var conectar_terminal := true
 ## O teclado move o jogador na exploração (desligado nos testes, que escrevem em jogador.entrada).
 @export var teclado_move_jogador := true
+## Onde o progresso fica salvo (os testes usam um arquivo próprio).
+@export var arquivo_progresso := Progresso.ARQUIVO_PADRAO
 
 var mapa: Mapa
 var tiles: GerenciadorTiles
@@ -60,6 +74,13 @@ var _dica_terminal: Label
 var _titulo_objetivo: Label
 var _lista_objetivo: Label
 var _pausa: Control
+var progresso: Progresso
+var missao_completa := false
+var _objetivos: Array = []
+var _cumpridos: Array = []
+var _validar_em := -1.0
+var _reiniciar_ao_abrir := false
+var _comemorar: Label
 
 
 func _ready() -> void:
@@ -84,6 +105,9 @@ func _ready() -> void:
 				"missao": info.get("missao", "")})
 	_criar_interface()
 	_criar_camada_terminal()
+	progresso = Progresso.carregar(arquivo_progresso)
+	if progresso.completa(GeradorMapa.MISSAO_DO_CRT):
+		_concluir(false)
 	roteador.mudou.connect(_ao_mudar_contexto)
 	get_viewport().size_changed.connect(_ao_redimensionar_tela)
 	_ao_redimensionar_tela()
@@ -103,6 +127,8 @@ func _ao_redimensionar_tela() -> void:
 	_pausa.size = t
 	_pausa.get_child(0).size = t
 	objetivo.position = Vector2(t.x - 196, 6)
+	_comemorar.position = Vector2(0, 40)
+	_comemorar.size = Vector2(t.x, 24)
 	_ao_mudar_contexto(roteador.atual, roteador.atual)
 
 
@@ -141,7 +167,11 @@ func _liga(c: Vector2i, tipo_alto: String) -> bool:
 	return mapa.e_alto(c) and tiles.tipo(mapa.bioma(c), true) == tipo_alto
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _validar_em >= 0.0:
+		_validar_em -= delta
+		if _validar_em < 0.0 and terminal != null:
+			terminal.validar()
 	var alvo := interativo_perto()
 	var explorando := roteador.atual == RoteadorEntrada.Contexto.EXPLORACAO
 	_dica.text = str(alvo["dica"]) if explorando and not alvo.is_empty() else ""
@@ -165,6 +195,9 @@ func _input(evento: InputEvent) -> void:
 			roteador.pausar()
 		"retomar":
 			roteador.retomar()
+		"reiniciar":
+			roteador.retomar()
+			reiniciar_missao()
 		"terminal_alternar":
 			alternar_terminal()
 		"terminal_sair":
@@ -226,7 +259,7 @@ func interagir() -> String:
 	else:
 		if nome == "npc":
 			npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
-		_fala.text = FALAS[nome]
+		_fala.text = (FALAS_CONCLUIDO if missao_completa else FALAS)[nome]
 		_caixa.show()
 		roteador.ir(RoteadorEntrada.Contexto.DIALOGO)
 	return nome
@@ -247,6 +280,8 @@ func abrir_terminal(missao: String) -> void:
 		terminal.conectar_ao_abrir = conectar_terminal
 		terminal.missao_aberta.connect(_ao_abrir_missao)
 		terminal.sessao_encerrada.connect(_ao_encerrar_sessao)
+		terminal.validacao.connect(_ao_validar)
+		terminal.comando_enviado.connect(func() -> void: _validar_em = ESPERA_VALIDAR)
 		terminal.hide()
 		_moldura.add_child(terminal)
 	roteador.ir(RoteadorEntrada.Contexto.TERMINAL_ACOPLADO)
@@ -267,11 +302,72 @@ func sair_do_terminal() -> void:
 ## O labd mandou o contexto da missão: o painel de objetivo mostra o que ele disse.
 func _ao_abrir_missao(contexto: Dictionary) -> void:
 	_titulo_objetivo.text = str(contexto.get("titulo", ""))
-	var linhas := PackedStringArray()
-	for passo in contexto.get("objetivos", []):
-		linhas.append("• " + str(passo))
-	_lista_objetivo.text = "\n".join(linhas)
+	_objetivos = contexto.get("objetivos", [])
+	_cumpridos = []
+	_desenhar_objetivos()
 	_ao_mudar_contexto(roteador.atual, roteador.atual)
+	if _reiniciar_ao_abrir:
+		_reiniciar_ao_abrir = false
+		terminal.reiniciar_missao()
+	elif contexto.get("validavel", false):
+		terminal.validar()
+
+
+func _desenhar_objetivos() -> void:
+	var linhas := PackedStringArray()
+	for i in _objetivos.size():
+		var feito: bool = i < _cumpridos.size() and _cumpridos[i]
+		linhas.append(("✓ " if feito else "• ") + str(_objetivos[i]))
+	_lista_objetivo.text = "\n".join(linhas)
+
+
+## O labd conferiu os objetivos no laboratório.
+func _ao_validar(estado: Dictionary) -> void:
+	_cumpridos = estado.get("objetivos", [])
+	_desenhar_objetivos()
+	if estado.get("completa", false) and not missao_completa:
+		_concluir(true)
+
+
+## Missão cumprida: o portão abre, a luz fica verde, o pinguim da estação comemora, e fica salvo.
+func _concluir(animado: bool) -> void:
+	missao_completa = true
+	for o in _objetos_da_missao():
+		o.abrir(animado)
+	if animado:
+		npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
+		_comemorar.text = "Porta aberta!"
+		_comemorar.show()
+		get_tree().create_timer(3.0).timeout.connect(_comemorar.hide)
+	if progresso != null and not progresso.completa(GeradorMapa.MISSAO_DO_CRT):
+		progresso.marcar(GeradorMapa.MISSAO_DO_CRT, true)
+
+
+## Volta tudo ao início: laboratório (pelo labd), portão, luz e progresso.
+func reiniciar_missao() -> void:
+	missao_completa = false
+	for o in _objetos_da_missao():
+		o.fechar()
+	progresso.marcar(GeradorMapa.MISSAO_DO_CRT, false)
+	_cumpridos = []
+	_desenhar_objetivos()
+	if terminal != null and terminal.sessao > 0:
+		terminal.reiniciar_missao()
+	else:
+		# Sem sessão aberta: abre o terminal escondido só para pedir o reinício ao labd.
+		_reiniciar_ao_abrir = true
+		if terminal == null:
+			abrir_terminal(GeradorMapa.MISSAO_DO_CRT)
+			sair_do_terminal()
+
+
+## Os portões e painéis que a missão do CRT destrava (os da sala do servidor).
+func _objetos_da_missao() -> Array[Objeto]:
+	var lista: Array[Objeto] = []
+	for filho in get_children():
+		if filho is Objeto and filho.dados.get("interacao", "") in ["porta", "painel"]:
+			lista.append(filho)
+	return lista
 
 
 ## O shell terminou (exit): volta à exploração e o próximo uso do CRT abre uma sessão nova.
@@ -334,6 +430,12 @@ func _criar_interface() -> void:
 	_caixa.add_child(_fala)
 	_caixa.hide()
 	camada.add_child(_caixa)
+	_comemorar = Label.new()
+	_comemorar.add_theme_font_size_override("font_size", 16)
+	_comemorar.add_theme_color_override("font_color", COR_FOSFORO)
+	_comemorar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_comemorar.hide()
+	camada.add_child(_comemorar)
 
 
 func _criar_camada_terminal() -> void:
