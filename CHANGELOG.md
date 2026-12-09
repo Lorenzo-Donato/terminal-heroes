@@ -4,6 +4,17 @@
 
 - Licença MIT.
 
+### M1 — The First Process
+
+- labd em camadas de portas e adaptadores (`nucleo`, `processo`, `laboratorio`, `app`), [ADR 0007](docs/adr/0007-arquitetura-hexagonal-e-fitness.md).
+- Executor POSIX com vetor de argumentos, grupo de processos, prazo, limite de saída e entrada padrão.
+- Laboratório Podman rootless: criar, executar como usuário, reiniciar, remover, limpar órfãos e construir a imagem.
+- Imagem `environments/lab-debian` com base fixada por digest e o usuário `penguin`.
+- CLI: `labd imagem construir` e `labd lab criar|executar|reiniciar|remover|limpar`.
+- Testes de unidade, de integração contra Podman real (isolamento, limites, prazo, reset) e de fumaça.
+- 11 fitness functions (camadas, ciclos, núcleo puro, processos sem shell, complexidade ciclomática, tamanho, parâmetros, cobertura por módulo) em `tools/painel/gerar.py`.
+- Painel de arquitetura e guia de referência em HTML.
+
 ### M0 — Genesis
 
 - ADRs 0001–0006: registro de decisões, Godot 4.7 + labd C++20, libghostty-vt, Podman antes de QEMU, shell nunca no host, validação por estado real.

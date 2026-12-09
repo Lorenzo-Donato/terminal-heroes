@@ -26,12 +26,32 @@ flowchart LR
 ## Camadas do labd
 
 ```
-nucleo        tipos de vocabulário e validação de identificadores (só biblioteca padrão)
-  └── laboratorio   montagem de comandos dos backends, ciclo de vida dos laboratórios
-labd          executável: diagnóstico hoje; protocolo e sessões a partir do M2
+nucleo        vocabulário e portas (ExecutorDeProcessos), validação de identificadores; só biblioteca padrão
+  ├── processo     adaptador POSIX: fork/exec sem shell, grupo de processos, prazo e limite de saída
+  └── laboratorio  interface Laboratorio e backend Podman (fala com o sistema só pela porta)
+app           executável labd: linha de comando, diagnóstico e montagem das peças
 ```
 
-Como no Ovelhas Elétricas, as dependências seguem um só sentido. `nucleo` não inclui nada além da biblioteca padrão, e só o executável junta as camadas. Novas camadas previstas: `terminal` (M2, sessões e libghostty-vt), `campanha` (M5, manifestos e validadores) e `protocolo` (M2).
+O desenho segue portas e adaptadores ([ADR 0007](../adr/0007-arquitetura-hexagonal-e-fitness.md)). `processo` e `laboratorio` não se conhecem; o backend recebe o executor por injeção. O teste `arquitetura` do CTest confere as camadas, a ausência de ciclos e os limites de complexidade, e o [painel](../painel/arquitetura.html) mostra as métricas. Módulos previstos: `terminal` (M2, sessões e libghostty-vt), `protocolo` (M2) e `campanha` (M5, manifestos e validadores).
+
+## Ciclo de vida de um laboratório (M1)
+
+```mermaid
+sequenceDiagram
+    participant App as labd (app)
+    participant Lab as LaboratorioPodman
+    participant Exec as ExecutorPosix
+    participant P as Podman
+    App->>Lab: criar()
+    Lab->>Exec: podman container exists th-gate
+    Exec->>P: fork/exec (sem shell)
+    P-->>Lab: 1 (não existe)
+    Lab->>Exec: podman run --network=none --cap-drop=ALL ...
+    App->>Lab: executar(penguin, [id, -un])
+    Lab->>Exec: podman exec --user=penguin th-gate id -un
+    Exec-->>App: ResultadoProcesso{0, "penguin"}
+    App->>Lab: reiniciar() = remover() + criar()
+```
 
 ## Frontend
 

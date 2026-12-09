@@ -1,0 +1,34 @@
+#pragma once
+
+#include <string>
+#include <vector>
+
+// Interpretação da linha de comando do labd, separada da execução para ser testável.
+namespace th::app {
+
+enum class Acao {
+    Ajuda,
+    Versao,
+    Diagnostico,
+    ImagemConstruir,
+    LabCriar,
+    LabExecutar,
+    LabReiniciar,
+    LabRemover,
+    LabLimpar,
+};
+
+struct Comando {
+    Acao acao = Acao::Ajuda;
+    std::string nome;                 // laboratório (lab ...)
+    std::string usuario;              // lab executar
+    std::vector<std::string> comando; // lab executar, depois de "--"
+    std::string contexto;             // imagem construir
+};
+
+// Lança std::invalid_argument com uma mensagem para o usuário se a linha não fizer sentido.
+Comando interpretar(const std::vector<std::string>& argumentos);
+
+const char* textoDeUso() noexcept;
+
+} // namespace th::app

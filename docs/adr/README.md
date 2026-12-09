@@ -10,6 +10,7 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido, as alternati
 | [0004](0004-podman-primeiro-qemu-depois.md) | Podman rootless primeiro, QEMU depois da vertical slice | aceito |
 | [0005](0005-shell-nunca-no-host.md) | O shell do jogador nunca roda no host | aceito |
 | [0006](0006-validacao-por-estado-de-fora.md) | Validar missões pelo estado real, de fora da sessão do jogador | aceito |
+| [0007](0007-arquitetura-hexagonal-e-fitness.md) | labd em camadas com portas e adaptadores, vigiado por fitness functions | aceito |
 
 ## Como propor um novo
 
