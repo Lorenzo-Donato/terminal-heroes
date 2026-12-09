@@ -17,7 +17,7 @@ Nenhum asset ou biblioteca de terceiros foi incorporado ao repositório até ago
 
 ## Sprites dos pinguins
 
-Os cinco pinguins são próprios do projeto, gerados no PixelLab ([auditoria](docs/assets/auditoria-sprites.md)). Entram no repositório no M3; antes da distribuição, conferir os termos de uso da ferramenta.
+Os cinco pinguins são próprios do projeto, gerados no PixelLab ([auditoria](docs/assets/auditoria-sprites.md)) e importados no M3 para `apps/godot/assets/personagens/` por `tools/sprites/importar.py` (só reposicionados pelos pés, sem outra alteração). Os [termos do PixelLab](https://www.pixellab.ai/termsofservice), lidos em 2026-12-09, dão ao usuário os direitos autorais do que ele gera, com uso comercial permitido, e pedem conformidade com a licença Open RAIL-M. Reler os termos antes de distribuir.
 
 ## Imagens de referência
 

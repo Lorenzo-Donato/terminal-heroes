@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_testar_grade()
 	_testar_rolagem()
 	_testar_selecao()
+	_testar_pinguins()
 	print("godot: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 	quit(0 if _falhas == 0 else 1)
 
@@ -110,3 +111,32 @@ func _testar_selecao() -> void:
 		"linhas fora da vista ficam de fora")
 	conferir(GradeTerminal.palavra(grade["conteudo"][1], 12, 3) == Vector2i(0, 8), "clique duplo pega a palavra")
 	conferir(GradeTerminal.palavra(grade["conteudo"][1], 12, 9) == Vector2i(9, 9), "clique duplo no espaço")
+
+
+func _testar_pinguins() -> void:
+	var casos := {
+		Vector2(0, 1): "sul", Vector2(1, 1): "sudeste", Vector2(1, 0): "leste", Vector2(1, -1): "nordeste",
+		Vector2(0, -1): "norte", Vector2(-1, -1): "noroeste", Vector2(-1, 0): "oeste", Vector2(-1, 1): "sudoeste",
+		Vector2(1, 0.2): "leste",
+	}
+	for vetor in casos:
+		var achou: String = Pinguins.DIRECOES[Pinguins.direcao_de(vetor)]
+		conferir(achou == casos[vetor], "direção de %s: %s, esperava %s" % [vetor, achou, casos[vetor]])
+	for personagem in Pinguins.PERSONAGENS:
+		var frames := Pinguins.quadros(personagem)
+		conferir(frames.get_animation_names().size() == 16, "%s: 16 animações" % personagem)
+		conferir(frames.get_frame_count("parado_sul") == 1 and frames.get_frame_count("andar_oeste") == 8,
+			"%s: 1 quadro parado e 8 andando" % personagem)
+		var quadro: AtlasTexture = frames.get_frame_texture("andar_norte", 7)
+		conferir(quadro.region == Rect2(8 * 64, 4 * 64, 64, 64), "%s: recorte da folha" % personagem)
+	conferir(Pinguins.quadros("peng-000") == Pinguins.quadros("peng-000"), "SpriteFrames em cache")
+	var reto := Pinguim.velocidade_para(Vector2(1, 0), 80.0)
+	var diagonal := Pinguim.velocidade_para(Vector2(1, 1), 80.0)
+	conferir(is_equal_approx(reto.length(), 80.0) and is_equal_approx(diagonal.length(), 80.0), "diagonal normalizada")
+	conferir(Pinguim.velocidade_para(Vector2(0.5, 0), 80.0) == Vector2(40, 0), "analógico pela metade anda devagar")
+	var pontos := [Vector2(0, 0), Vector2(20, 0), Vector2(100, 0)]
+	conferir(Estacao.mais_proximo(Vector2(15, 0), pontos, 30.0) == 1, "interativo mais próximo")
+	conferir(Estacao.mais_proximo(Vector2(60, 0), pontos, 30.0) == -1, "nada ao alcance")
+	Controles.registrar()
+	Controles.registrar() # duas vezes não duplica
+	conferir(InputMap.action_get_events("interagir").size() == 2, "interagir com E e espaço")

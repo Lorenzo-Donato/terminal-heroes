@@ -66,5 +66,5 @@ offset_bottom = 320.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0.576471, 0.658824, 0.596078, 1)
 theme_override_font_sizes/font_size = 10
-text = "Enter: abrir o terminal"
+text = "Enter: entrar na estação"
 horizontal_alignment = 1
