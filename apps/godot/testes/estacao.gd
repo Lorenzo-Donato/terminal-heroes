@@ -239,6 +239,9 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		_estacao.interagir()
 		conferir(_estacao.fala_visivel() == "Dica 2 de 2: faça", "e depois a próxima")
 		_estacao.fechar_fala()
+		_estacao.mostrar_dica()
+		conferir(_estacao._dica_objetivo.visible and _estacao._dica_objetivo.text == "Dica 1 de 2: olhe",
+			"F1 mostra a dica no painel de objetivos, na mesma lista do pinguim (depois da última, recomeça)")
 		var t := _estacao.terminal
 		t.validacao.emit({"missao": t.missao, "objetivos": [false, false], "completa": false})
 		conferir(not _estacao._comemorar.ocupado(), "a primeira conferência não avisa nada")

@@ -151,9 +151,11 @@ std::vector<Caso> casosDaCampanha() {
     std::vector<Caso> casos;
     casos.push_back({"who-am-i",
         {"echo root > ~/identidade.txt; id -u > ~/uid.txt; echo aurora > ~/resposta.txt",
-         "whoami > ~/identidade.txt; echo 0 > ~/uid.txt; echo aurora > ~/resposta.txt"},
+         "whoami > ~/identidade.txt; echo 0 > ~/uid.txt; echo aurora > ~/resposta.txt",
+         "echo aurora > ~/bem-vindo.txt; whoami > ~/identidade.txt; id -u > ~/uid.txt"},
         {{"whoami > ~/identidade.txt", "id -u > ~/uid.txt", "echo aurora > ~/resposta.txt"},
-         {"printf penguin > ~/identidade.txt", "echo 1000 > ~/uid.txt", "echo AURORA > ~/resposta.txt"}}});
+         {"printf penguin > ~/identidade.txt", "echo 1000 > ~/uid.txt", "echo AURORA > ~/resposta.txt"},
+         {"cat bem-vindo.txt", "echo aurora > resposta.txt", "echo ' Penguin ' > identidade.txt", "id > uid.txt"}}});
     casos.push_back({"forgotten-manual",
         {"cat ~/arquivo/LEIA-ME.txt > ~/codigo.txt; wc -l < /srv/biblioteca/registro.log > ~/linhas.txt; sort ~/nomes.txt > ~/ordenados.txt",
          "cat ~/arquivo/.codigo-secreto > ~/codigo.txt; echo 36 > ~/linhas.txt; sort ~/nomes.txt > ~/ordenados.txt",

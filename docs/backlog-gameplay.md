@@ -9,7 +9,7 @@ Ideias e prioridades anotadas depois do primeiro teste completo do jogo no Windo
 - [ ] Consequências físicas das ações no Linux
 - [ ] Interações mais dinâmicas com o terminal (primeiro passo: copiar e colar como no Windows, botão direito, tamanho da letra)
 - [ ] Diário, rádio e instruções contextuais
-- [ ] Polir completamente a primeira missão
+- [ ] Polir completamente a primeira missão (feito: recado ao abrir o terminal, ordem de dificuldade, F1 para dica, aceitar mais respostas; falta o playtest com quem nunca usou terminal)
 - [ ] Aceitar diferentes estratégias válidas de resolução
 - [ ] Currículo abrangente do básico ao Linux avançado
 - [ ] Investigar gargalos de desempenho

@@ -26,7 +26,7 @@ const TELA := Vector2(640, 360) # tamanho mínimo; numa janela de outra proporç
 const ACOPLADO := 0.58
 ## Largura do painel de objetivos; no terminal ele vira uma coluna à direita, fora do texto.
 const LARGURA_OBJETIVO := 190.0
-const DICA_TERMINAL := "F10: voltar à estação   F11: tela cheia   F12: pausa   Ctrl+C/V: copiar/colar   Ctrl+=/-: letra"
+const DICA_TERMINAL := "F1: dica   F10: voltar à estação   F11: tela cheia   F12: pausa   Ctrl+C/V: copiar/colar   Ctrl+=/-: letra"
 const DICA_PAUSA := "PAUSA\n\nEsc ou F12 para voltar\nR para reiniciar a missão"
 ## Espera depois de um Enter antes de conferir os objetivos (o comando precisa terminar).
 const ESPERA_VALIDAR := 0.7
@@ -75,6 +75,7 @@ var _moldura: Panel
 var _dica_terminal: Label
 var _titulo_objetivo: Label
 var _lista_objetivo: Label
+var _dica_objetivo: Label
 var _pausa: Control
 var progresso: Progresso
 ## A porta do servidor está aberta (a Permission Gate foi concluída).
@@ -207,6 +208,8 @@ func _input(evento: InputEvent) -> void:
 			alternar_terminal()
 		"terminal_sair":
 			sair_do_terminal()
+		"dica":
+			mostrar_dica()
 
 
 func _ao_mudar_contexto(_anterior: RoteadorEntrada.Contexto, atual: RoteadorEntrada.Contexto) -> void:
@@ -282,10 +285,28 @@ func fala_do_npc() -> String:
 		return FALA_FIM
 	var missao := missao_atual()
 	if terminal != null and terminal.missao == missao and not _dicas.is_empty():
-		var dica := "Dica %d de %d: %s" % [_proxima_dica + 1, _dicas.size(), _dicas[_proxima_dica]]
-		_proxima_dica = (_proxima_dica + 1) % _dicas.size()
-		return dica
+		return proxima_dica()
 	return Campanha.APRESENTACAO[missao]
+
+
+## A próxima dica da missão do terminal, da mais vaga à mais direta (depois da última, recomeça).
+## O pinguim da estação e o F1 no terminal andam pela mesma lista.
+func proxima_dica() -> String:
+	if _dicas.is_empty():
+		return ""
+	var dica := "Dica %d de %d: %s" % [_proxima_dica + 1, _dicas.size(), _dicas[_proxima_dica]]
+	_proxima_dica = (_proxima_dica + 1) % _dicas.size()
+	return dica
+
+
+## F1 no terminal: a próxima dica aparece no painel de objetivos, sem sair do terminal.
+func mostrar_dica() -> void:
+	var dica := proxima_dica()
+	if dica.is_empty():
+		return
+	_dica_objetivo.text = dica
+	_dica_objetivo.show()
+	_ao_mudar_contexto(roteador.atual, roteador.atual)
 
 
 func fechar_fala() -> void:
@@ -304,6 +325,7 @@ func abrir_terminal(missao: String) -> void:
 	if terminal == null:
 		_dicas = []
 		_proxima_dica = 0
+		_dica_objetivo.hide()
 		terminal = TerminalVivo.new()
 		terminal.missao = missao
 		terminal.conectar_ao_abrir = conectar_terminal
@@ -336,6 +358,7 @@ func _ao_abrir_missao(contexto: Dictionary) -> void:
 	_avisar_cumpridos = false
 	_dicas = contexto.get("dicas", [])
 	_proxima_dica = 0
+	_dica_objetivo.hide()
 	_desenhar_objetivos()
 	_ao_mudar_contexto(roteador.atual, roteador.atual)
 	if _reiniciar_ao_abrir:
@@ -372,6 +395,7 @@ func _ao_validar(estado: Dictionary) -> void:
 ## A Permission Gate também abre o portão do servidor e deixa a luz do painel verde.
 func concluir_missao(missao: String) -> void:
 	progresso.marcar(missao, true)
+	_dica_objetivo.hide()
 	npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
 	var texto := "★ Missão concluída: %s ★" % Campanha.TITULOS[missao]
 	if missao == Campanha.PORTA:
@@ -539,6 +563,12 @@ func _criar_objetivo() -> void:
 	_lista_objetivo.add_theme_font_size_override("font_size", 8)
 	_lista_objetivo.add_theme_color_override("font_color", COR_TEXTO)
 	coluna.add_child(_lista_objetivo)
+	_dica_objetivo = Label.new()
+	_dica_objetivo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dica_objetivo.add_theme_font_size_override("font_size", 8)
+	_dica_objetivo.add_theme_color_override("font_color", Color("#f2d16b"))
+	_dica_objetivo.hide()
+	coluna.add_child(_dica_objetivo)
 	objetivo.hide()
 	var camada := CanvasLayer.new()
 	camada.layer = 5

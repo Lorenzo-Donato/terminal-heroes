@@ -4,6 +4,12 @@
 
 - Licença MIT.
 
+### Who Am I? redondinha
+
+- O terminal da primeira missão abre com um recado: o que é um comando, que se aperta Enter, por onde começar (`cat bem-vindo.txt`) e que F1 dá dica. A mensagem de boas-vindas ensina `echo` e `>` com um exemplo.
+- Objetivos em ordem de dificuldade: primeiro a palavra-código (só `cat` e `echo`), depois `whoami` e por fim `id`, reaproveitando o `>`. Aceita mais jeitos certos: maiúsculas e espaços em volta, e a saída inteira de `id` no `uid.txt`.
+- F1 no terminal mostra a próxima dica no painel de objetivos, de qualquer missão, sem precisar sair do terminal e ir até o pinguim da estação. As dicas da Who Am I? foram reescritas para quem nunca viu um terminal.
+
 ### Testes e CI mais rápidos
 
 - A libghostty-vt passa a ser compilada para CPU genérica (`-Dcpu=baseline`) e, no CI, a biblioteca pronta fica em cache pelo commit fixado da Ghostty: a compilação dela (4 a 7 min por execução) só se repete quando o commit ou o Zig mudam.

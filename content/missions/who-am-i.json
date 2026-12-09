@@ -6,23 +6,38 @@
   "titulo": "Who Am I?",
   "preparacao": [
     {
-      "como": "root",
+      "como": "penguin",
       "comando": [
         "tee",
         "/home/penguin/bem-vindo.txt"
       ],
-      "entrada": "Bem-vindo à estação Antarctica, recruta.\n\nO rádio da base só fala com quem se identifica. Antes de tudo:\n  1. grave o seu nome de usuário em ~/identidade.txt\n  2. grave o seu número de usuário (uid) em ~/uid.txt\n  3. grave a palavra-código de hoje em ~/resposta.txt\n\nPalavra-código de hoje: aurora\n"
+      "entrada": "Bem-vindo à estação Antarctica, recruta.\n\nO rádio da base só fala com quem se identifica. São três passos:\n  1. grave a palavra-código de hoje em resposta.txt\n  2. grave o seu nome de usuário em identidade.txt\n  3. grave o seu número de usuário (uid) em uid.txt\n\nPalavra-código de hoje: aurora\n\nPara gravar um texto num arquivo, use echo e o sinal >\n    echo bom-dia > teste.txt\nDepois confira com cat teste.txt. Os arquivos ficam aqui, na sua pasta (~).\n"
     },
     {
-      "como": "root",
+      "como": "penguin",
       "comando": [
-        "chown",
-        "penguin:penguin",
-        "/home/penguin/bem-vindo.txt"
-      ]
+        "tee",
+        "/home/penguin/.bash_aliases"
+      ],
+      "entrada": "# Recado da estação, mostrado quando o terminal abre.\nprintf '\\n\\033[1;32m  Terminal da estação Antarctica\\033[0m\\n'\nprintf '  Aqui você fala com o computador digitando comandos.\\n'\nprintf '  Escreva um comando e aperte Enter. Para começar, leia a mensagem:\\n\\n'\nprintf '      \\033[1mcat bem-vindo.txt\\033[0m\\n\\n'\nprintf '  Os objetivos ficam no painel à direita. Travou? Aperte F1 para uma dica.\\n\\n'\n"
     }
   ],
   "objetivos": [
+    {
+      "texto": "Leia ~/bem-vindo.txt e grave a palavra-código em ~/resposta.txt",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "grep",
+            "-qiE",
+            "^ *aurora *$",
+            "/home/penguin/resposta.txt"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
     {
       "texto": "Grave o seu nome de usuário em ~/identidade.txt",
       "verificacoes": [
@@ -30,8 +45,8 @@
           "como": "root",
           "comando": [
             "grep",
-            "-qx",
-            "penguin",
+            "-qiE",
+            "^ *penguin *$",
             "/home/penguin/identidade.txt"
           ],
           "espera": "sucesso"
@@ -45,24 +60,9 @@
           "como": "root",
           "comando": [
             "grep",
-            "-qx",
-            "1000",
+            "-qE",
+            "^ *1000 *$|uid=1000\\(penguin\\)",
             "/home/penguin/uid.txt"
-          ],
-          "espera": "sucesso"
-        }
-      ]
-    },
-    {
-      "texto": "Leia ~/bem-vindo.txt e grave a palavra-código em ~/resposta.txt",
-      "verificacoes": [
-        {
-          "como": "root",
-          "comando": [
-            "grep",
-            "-qxi",
-            "aurora",
-            "/home/penguin/resposta.txt"
           ],
           "espera": "sucesso"
         }
@@ -70,9 +70,10 @@
     }
   ],
   "dicas": [
-    "Comece lendo a mensagem: cat ~/bem-vindo.txt",
-    "whoami responde quem você é. id mostra os números: uid é o seu.",
-    "echo texto > arquivo grava o texto num arquivo. E comando > arquivo grava a saída do comando.",
-    "Experimente: whoami > ~/identidade.txt   e   id -u > ~/uid.txt"
+    "Comece lendo a mensagem: digite cat bem-vindo.txt e aperte Enter. cat mostra o que tem dentro de um arquivo.",
+    "echo repete o que você escreve, e > manda isso para um arquivo em vez da tela: echo aurora > resposta.txt. Confira com cat resposta.txt.",
+    "whoami responde quem você é, e id mostra os seus números: o uid é o primeiro.",
+    "O > também funciona com a resposta de um comando: whoami > identidade.txt grava o seu nome.",
+    "Os três: echo aurora > resposta.txt, whoami > identidade.txt e id -u > uid.txt"
   ]
 }
