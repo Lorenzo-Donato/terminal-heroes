@@ -171,22 +171,32 @@ public:
     Tela(const Tela&) = delete;
     Tela& operator=(const Tela&) = delete;
 
-    bool ver(const std::string& alvo) {
-        const auto limite = std::chrono::steady_clock::now() + 30s;
+    bool ver(const std::string& alvo, std::chrono::milliseconds prazo = 30s, bool relatar = true) {
+        const auto limite = std::chrono::steady_clock::now() + prazo;
         while (std::chrono::steady_clock::now() < limite) {
             s_.bombear(50ms);
             if (s_.grade().texto().find(alvo) != std::string::npos) {
                 return true;
             }
         }
-        std::cerr << "tela sem \"" << alvo << "\":\n" << s_.grade().texto();
+        if (relatar) {
+            std::cerr << "tela sem \"" << alvo << "\":\n" << s_.grade().texto();
+        }
         return false;
     }
     void digitar(std::string_view bytes) { s_.teclar(bytes); }
     // Volta ao shell: confere com uma conta que só o shell faz.
+    // Programas de tela cheia descartam a entrada pendente ao sair (TCSAFLUSH), então
+    // o que for digitado antes do prompt voltar pode sumir: repete até o shell responder.
     bool noShell(int marca) {
-        digitar("echo VOLTOU-$((" + std::to_string(marca) + "+0))\n");
-        return ver("VOLTOU-" + std::to_string(marca));
+        const auto alvo = "VOLTOU-" + std::to_string(marca);
+        for (int tentativa = 1; tentativa <= 6; ++tentativa) {
+            digitar("echo VOLTOU-$((" + std::to_string(marca) + "+0))\n");
+            if (ver(alvo, 5s, tentativa == 6)) {
+                return true;
+            }
+        }
+        return false;
     }
 
 private:
@@ -219,15 +229,17 @@ void programasDeTelaCheia(LaboratorioPodman& lab) {
     conferir(t.ver("GNU nano"), "nano abre");
     t.digitar("pinguim");
     t.digitar("\x0f"); // Ctrl+O: gravar
-    conferir(t.ver("File Name to Write") || t.ver("Nome do arquivo"), "nano pergunta o nome");
+    conferir(t.ver("Write to File"), "nano pergunta o nome");
     t.digitar("\r");
+    conferir(t.ver("Wrote 1 line"), "nano confirma a gravação");
     t.digitar("\x18"); // Ctrl+X: sair
     conferir(t.noShell(3), "nano fecha com Ctrl+X");
     t.digitar("cat nota.txt\n");
     conferir(t.ver("pinguim"), "nano gravou o arquivo");
 
     t.digitar("vi diario.txt\n");
-    conferir(t.ver("~"), "vi abre com as linhas vazias marcadas");
+    // "~" sozinho também casa com o prompt; "[New" só aparece na linha de status do vim.
+    conferir(t.ver("[New"), "vi abre o arquivo novo");
     t.digitar("iolá, mundo\x1b:wq\r");
     conferir(t.noShell(4), "vi grava e sai com :wq");
     t.digitar("cat diario.txt\n");
