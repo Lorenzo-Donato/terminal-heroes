@@ -9,7 +9,9 @@
 #include <string_view>
 #include <vector>
 
-// Backend Podman rootless (ADR 0004). Toda chamada ao Podman passa pelas portas ExecutorDeProcessos
+// Backend Podman rootless (ADR 0004). Antes da primeira operação confere que o Podman é rootless de
+// verdade, e antes de reusar ou remover um contêiner pelo nome confere que ele tem o rótulo do jogo.
+// Toda chamada ao Podman passa pelas portas ExecutorDeProcessos
 // (comandos) e AbridorDeTerminais (sessões), o que permite testar esta classe com adaptadores falsos
 // e, na integração, com o Podman real.
 namespace th::laboratorio {
@@ -33,13 +35,20 @@ public:
 
 private:
     nucleo::ResultadoProcesso podman(std::vector<std::string> argumentos, std::chrono::milliseconds prazo);
+    void exigirNosso();
 
     nucleo::ExecutorDeProcessos& executor_;
     nucleo::AbridorDeTerminais& terminais_;
     EspecificacaoLaboratorio especificacao_;
+    bool rootlessConferido_ = false;
+    std::string id_; // ID do contêiner, depois de conferido o rótulo; vazio = não conferido
 };
 
-// Remove todos os laboratórios com o rótulo do jogo (sobras de execuções interrompidas).
+// Lança ErroLaboratorio se o Podman não for rootless de verdade (veja rootlessConfirmado).
+void exigirRootless(nucleo::ExecutorDeProcessos& executor);
+
+// Remove todos os laboratórios com o rótulo do jogo (sobras de execuções interrompidas), depois de
+// conferir que o Podman é rootless.
 // Devolve os nomes removidos.
 std::vector<std::string> limparOrfaos(nucleo::ExecutorDeProcessos& executor);
 

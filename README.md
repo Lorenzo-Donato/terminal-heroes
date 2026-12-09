@@ -18,7 +18,7 @@ O projeto concluiu o **M3 — The First Penguin**: o labd cria, reseta e destró
 | Parte | Estado |
 | --- | --- |
 | ADRs, modelo de ameaças, direção de arte, auditoria dos sprites | Implementado |
-| labd: laboratório Podman rootless sem rede, com limites, reset e limpeza de órfãos | Implementado e testado contra Podman real |
+| labd: laboratório Podman rootless (conferido) sem rede, com limites, cota de disco, reset e limpeza de órfãos; só mexe em contêineres com o rótulo do jogo | Implementado e testado contra Podman real |
 | labd: execução de comandos como usuários específicos, com prazo e limite de saída | Implementado e testado |
 | labd: sessão de terminal interativa (PTY) no laboratório, `labd lab sessao` | Implementado e testado contra Podman real |
 | Imagem do laboratório (`environments/lab-debian`, Debian 13) | Implementado; construída no CI |

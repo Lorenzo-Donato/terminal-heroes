@@ -13,6 +13,7 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido, as alternati
 | [0007](0007-arquitetura-hexagonal-e-fitness.md) | labd em camadas com portas e adaptadores, vigiado por fitness functions | aceito |
 | [0008](0008-sessoes-por-pty-no-labd.md) | Sessões de terminal por PTY no labd | aceito |
 | [0009](0009-protocolo-por-stdio.md) | Protocolo local pelo stdio do labd, com nlohmann/json | aceito |
+| [0010](0010-disco-e-dono-do-laboratorio.md) | Raiz só leitura com cota em tmpfs, Podman rootless conferido e rótulo antes de mexer | proposto |
 
 ## Como propor um novo
 

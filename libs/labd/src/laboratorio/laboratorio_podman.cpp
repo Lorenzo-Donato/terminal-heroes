@@ -3,6 +3,7 @@
 #include "nucleo/identificadores.hpp"
 
 #include <sstream>
+#include <stdexcept>
 #include <utility>
 
 namespace th::laboratorio {
@@ -55,8 +56,49 @@ nucleo::ResultadoProcesso LaboratorioPodman::podman(std::vector<std::string> arg
     return rodar(executor_, std::move(argumentos), prazo);
 }
 
+void exigirRootless(nucleo::ExecutorDeProcessos& executor) {
+    const nucleo::ResultadoProcesso resultado = rodar(executor, argumentosAmbiente(), prazoCurto);
+    if (!resultado.sucesso()) {
+        falhar("consultar o Podman", resultado);
+    }
+    if (!rootlessConfirmado(resultado.saida)) {
+        throw ErroLaboratorio("o Podman não está rootless: o labd só cria laboratórios com Podman rootless, "
+                              "rodando como usuário comum (ADR 0004)");
+    }
+}
+
+// Existe e é do jogo: guarda o ID. Existe e não é do jogo: recusa, sem tocar no contêiner.
 bool LaboratorioPodman::existe() {
-    return simOuNao("verificar laboratório", podman(argumentosExiste(nome()), prazoCurto));
+    if (!rootlessConferido_) {
+        exigirRootless(executor_);
+        rootlessConferido_ = true;
+    }
+    id_.clear();
+    if (!simOuNao("verificar laboratório", podman(argumentosExiste(nome()), prazoCurto))) {
+        return false;
+    }
+    const nucleo::ResultadoProcesso resultado = podman(argumentosInspecionar(nome()), prazoCurto);
+    if (!resultado.sucesso()) {
+        falhar("inspecionar laboratório", resultado);
+    }
+    Inspecao inspecao;
+    try {
+        inspecao = lerInspecao(resultado.saida);
+    } catch (const std::invalid_argument&) {
+        throw ErroLaboratorio("inspecionar laboratório devolveu uma saída inesperada");
+    }
+    if (!inspecao.doJogo) {
+        throw ErroLaboratorio("já existe um contêiner chamado " + nome() +
+                              " que não foi criado pelo Terminal Heroes; o labd não mexe nele");
+    }
+    id_ = inspecao.id;
+    return true;
+}
+
+void LaboratorioPodman::exigirNosso() {
+    if (id_.empty() && !existe()) {
+        throw ErroLaboratorio("laboratório " + nome() + " não existe");
+    }
 }
 
 void LaboratorioPodman::criar() {
@@ -67,10 +109,12 @@ void LaboratorioPodman::criar() {
     if (!resultado.sucesso()) {
         falhar("criar laboratório", resultado);
     }
+    id_.clear(); // a próxima operação confere o rótulo de novo
 }
 
 nucleo::ResultadoProcesso LaboratorioPodman::executar(const Execucao& execucao) {
     auto argumentos = argumentosExecutar(nome(), execucao.usuario, execucao.comando, false);
+    exigirNosso();
     nucleo::ResultadoProcesso resultado = rodar(executor_, std::move(argumentos), execucao.prazo, execucao.entrada);
     // 125: erro do próprio podman exec (laboratório parado ou inexistente), não do comando.
     if (resultado.codigo == 125) {
@@ -82,9 +126,8 @@ nucleo::ResultadoProcesso LaboratorioPodman::executar(const Execucao& execucao) 
 std::unique_ptr<nucleo::CanalTerminal> LaboratorioPodman::abrirSessao(const std::string& usuario,
                                                                       nucleo::TamanhoTerminal tamanho) {
     auto argumentos = argumentosSessao(nome(), usuario); // valida o usuário antes de tocar no Podman
-    if (!existe()) {
-        throw ErroLaboratorio("laboratório " + nome() + " não existe");
-    }
+    id_.clear(); // uma sessão nova sempre confere de novo
+    exigirNosso();
     return terminais_.abrir({std::move(argumentos), tamanho});
 }
 
@@ -97,13 +140,15 @@ void LaboratorioPodman::remover() {
     if (!existe()) {
         return;
     }
-    const nucleo::ResultadoProcesso resultado = podman(argumentosRemover(nome()), prazoCurto);
+    const nucleo::ResultadoProcesso resultado = podman(argumentosRemoverPorId(id_), prazoCurto);
+    id_.clear();
     if (!resultado.sucesso()) {
         falhar("remover laboratório", resultado);
     }
 }
 
 std::vector<std::string> limparOrfaos(nucleo::ExecutorDeProcessos& executor) {
+    exigirRootless(executor);
     const nucleo::ResultadoProcesso lista = rodar(executor, argumentosListar(), prazoCurto);
     if (!lista.sucesso()) {
         falhar("listar laboratórios", lista);
