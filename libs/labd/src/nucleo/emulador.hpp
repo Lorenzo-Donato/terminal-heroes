@@ -1,0 +1,101 @@
+#pragma once
+
+#include "nucleo/terminal.hpp"
+
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// Porta do emulador de terminal (ADR 0003): transforma os bytes do PTY numa grade de células.
+// O adaptador real usa a libghostty-vt (vt/); o frontend nunca recebe bytes crus, só a grade.
+// Só biblioteca padrão.
+namespace th::nucleo {
+
+struct Cor {
+    std::uint8_t r = 0;
+    std::uint8_t g = 0;
+    std::uint8_t b = 0;
+    bool padrao = true; // true: o frontend usa a cor padrão do tema (texto ou fundo)
+
+    friend bool operator==(const Cor&, const Cor&) = default;
+};
+
+// Bits de Celula::estilo.
+enum Estilo : std::uint8_t {
+    negrito = 1u << 0,
+    italico = 1u << 1,
+    fraco = 1u << 2,
+    sublinhado = 1u << 3,
+    inverso = 1u << 4,
+    riscado = 1u << 5,
+    invisivel = 1u << 6,
+};
+
+struct Celula {
+    std::string texto;         // grafema em UTF-8; vazio = célula em branco
+    std::uint8_t largura = 1;  // 1 normal, 2 caractere largo, 0 continuação de um caractere largo
+    std::uint8_t estilo = 0;   // combinação de Estilo
+    Cor frente;
+    Cor fundo;
+
+    friend bool operator==(const Celula&, const Celula&) = default;
+};
+
+struct Cursor {
+    std::uint16_t coluna = 0;
+    std::uint16_t linha = 0;
+    bool visivel = true;
+
+    friend bool operator==(const Cursor&, const Cursor&) = default;
+};
+
+struct Grade {
+    TamanhoTerminal tamanho;
+    std::vector<std::vector<Celula>> linhas; // tamanho.linhas linhas de tamanho.colunas células
+    Cursor cursor;
+
+    // Texto de uma linha, sem espaços à direita: útil em testes e na validação.
+    [[nodiscard]] std::string textoDaLinha(std::size_t linha) const {
+        std::string texto;
+        for (const Celula& c : linhas.at(linha)) {
+            if (c.largura != 0) {
+                texto += c.texto.empty() ? std::string(" ") : c.texto;
+            }
+        }
+        return texto.erase(texto.find_last_not_of(' ') + 1);
+    }
+
+    // Todas as linhas, separadas por '\n'.
+    [[nodiscard]] std::string texto() const {
+        std::string tudo;
+        for (std::size_t i = 0; i < linhas.size(); ++i) {
+            tudo += textoDaLinha(i);
+            tudo += '\n';
+        }
+        return tudo;
+    }
+};
+
+class EmuladorTerminal {
+public:
+    EmuladorTerminal() = default;
+    EmuladorTerminal(const EmuladorTerminal&) = delete;
+    EmuladorTerminal& operator=(const EmuladorTerminal&) = delete;
+    virtual ~EmuladorTerminal() = default;
+
+    // Interpreta bytes vindos do PTY (texto, sequências de escape, controles).
+    virtual void alimentar(std::string_view bytes) = 0;
+
+    // Lança std::invalid_argument se o tamanho for inválido.
+    virtual void redimensionar(TamanhoTerminal tamanho) = 0;
+
+    // Fotografia da tela visível.
+    [[nodiscard]] virtual Grade grade() = 0;
+
+    // Bytes que o terminal precisa devolver ao programa (respostas a consultas como a posição do
+    // cursor). Esvazia a fila a cada chamada.
+    [[nodiscard]] virtual std::string respostas() = 0;
+};
+
+} // namespace th::nucleo

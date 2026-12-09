@@ -24,4 +24,4 @@ O labd mantém uma instância de libghostty-vt por sessão: recebe os bytes do P
 
 ## Consequências
 
-O build do labd passa a exigir Zig 0.17 para compilar a libghostty-vt (ou um pacote pronto). A integração entra no M2; no M0 o labd ainda não depende dela. Renderização, fontes, janela e PTY ficam do nosso lado, como a própria biblioteca determina.
+O build do labd passa a exigir Zig 0.17 para compilar a libghostty-vt (ou um pacote pronto). A integração entrou no M2 atrás da opção `TH_GHOSTTY` do CMake, com a Ghostty fixada num commit e o Zig 0.17.1 vindo do PyPI no CI. A porta `EmuladorTerminal` mantém a libvterm viável como plano B sem mudar o resto do labd. Renderização, fontes, janela e PTY ficam do nosso lado, como a própria biblioteca determina.

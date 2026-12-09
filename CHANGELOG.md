@@ -11,6 +11,7 @@
 - `labd lab sessao <nome> <usuário>`: terminal interativo no laboratório, com Ctrl+C e redimensionamento.
 - Host do laboratório `antarctica` (`penguin@antarctica:~$`).
 - Testes: `pty_posix` e sessão real no `integracao_podman` (cd persistente, Ctrl+C, resize, exit).
+- libghostty-vt por sessão: porta `EmuladorTerminal`, módulo `sessao` (`SessaoTerminal`) e adaptador `vt/EmuladorGhostty`, atrás da opção `TH_GHOSTTY` do CMake (CI liga, com Zig 0.17.1).
 
 ### M1 — The First Process
 

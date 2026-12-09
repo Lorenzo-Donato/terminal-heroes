@@ -4,6 +4,10 @@
 #include "processo/executor_posix.hpp"
 #include "processo/pty_posix.hpp"
 #include "terminal_teste.hpp"
+#ifdef TH_COM_GHOSTTY
+#include "sessao/sessao_terminal.hpp"
+#include "vt/emulador_ghostty.hpp"
+#endif
 #include "verificacao.hpp"
 
 #include <chrono>
@@ -11,6 +15,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <thread>
 #include <unistd.h>
@@ -126,6 +131,37 @@ void sessaoInterativa(LaboratorioPodman& lab) {
              "o que a sessão fez fica no laboratório");
 }
 
+#ifdef TH_COM_GHOSTTY
+// A tela que o jogador vai ver: sessão no laboratório passando pela libghostty-vt.
+void telaDoJogo(LaboratorioPodman& lab) {
+    const th::nucleo::TamanhoTerminal tamanho{80, 24};
+    th::sessao::SessaoTerminal s(lab.abrirSessao("penguin", tamanho), std::make_unique<th::vt::EmuladorGhostty>(tamanho),
+                                 tamanho);
+    const auto esperar = [&](const std::string& alvo) {
+        const auto limite = std::chrono::steady_clock::now() + 30s;
+        while (std::chrono::steady_clock::now() < limite) {
+            s.bombear(50ms);
+            if (s.grade().texto().find(alvo) != std::string::npos) {
+                return true;
+            }
+        }
+        return false;
+    };
+    conferir(esperar("penguin@antarctica:~$"), "prompt do jogo desenhado na grade");
+    s.teclar("mkdir -p porta && ls --color=always -d porta && echo FEITO-$((1+1))\n");
+    conferir(esperar("FEITO-2"), "comando executado e desenhado");
+    bool diretorioColorido = false;
+    for (const auto& linha : s.grade().linhas) {
+        if (!linha.empty() && linha.at(0).texto == "p" && !linha.at(0).frente.padrao) {
+            diretorioColorido = true;
+        }
+    }
+    conferir(diretorioColorido, "ls --color pinta o diretório na grade");
+    s.teclar("exit\n");
+    s.encerrar();
+}
+#endif
+
 // Programas que o M2 precisa abrir (roadmap). Só na imagem oficial, que grava /etc/terminal-heroes-lab;
 // uma imagem de desenvolvimento sem esse arquivo gera aviso em vez de falha.
 void ferramentasDoJogo(LaboratorioPodman& lab) {
@@ -166,6 +202,9 @@ void cenario(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& te
         limites(lab);
         ferramentasDoJogo(lab);
         sessaoInterativa(lab);
+#ifdef TH_COM_GHOSTTY
+        telaDoJogo(lab);
+#endif
         prazoEReinicio(lab);
     } catch (...) {
         lab.remover();

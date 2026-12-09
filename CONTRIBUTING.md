@@ -28,4 +28,13 @@ python3 tools/painel/gerar.py            # confere e regenera docs/painel/
 
 Regenere o painel no PR que muda código. Receitas para novo módulo, novo backend e nova fitness function estão no [guia do projeto](docs/guia/index.html).
 
+O emulador de terminal (libghostty-vt) fica atrás da opção `TH_GHOSTTY`, porque a biblioteca é compilada pelo Zig 0.17:
+
+```sh
+pip install ziglang==0.17.1   # ou o Zig do site oficial, no PATH como "zig"
+cmake -S . -B build -DBUILD_TESTING=ON -DTH_GHOSTTY=ON
+```
+
+Sem a opção, o resto do labd compila e testa normalmente. O CI sempre liga.
+
 Rótulos dos testes no CTest: `unidade`, `integracao`, `podman`, `fumaca` e `fitness`.

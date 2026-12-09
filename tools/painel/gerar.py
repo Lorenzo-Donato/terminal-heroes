@@ -38,13 +38,17 @@ CAMADAS = {
     "nucleo": set(),
     "processo": {"nucleo"},
     "laboratorio": {"nucleo"},
-    "app": {"nucleo", "processo", "laboratorio"},
+    "sessao": {"nucleo"},
+    "vt": {"nucleo"},
+    "app": {"nucleo", "processo", "laboratorio", "sessao", "vt"},
 }
-ORDEM = ["nucleo", "processo", "laboratorio", "app"]
+ORDEM = ["nucleo", "processo", "laboratorio", "sessao", "vt", "app"]
 DESCRICAO = {
     "nucleo": "vocabulário, portas e validação de identificadores",
     "processo": "adaptador POSIX: fork/exec, prazo, limite de saída",
     "laboratorio": "backends de laboratório (Podman)",
+    "sessao": "sessão de terminal: processo + tela, revisões",
+    "vt": "adaptador do emulador de terminal (libghostty-vt)",
     "app": "executável labd e linha de comando",
 }
 INCLUDE_LOCAL = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
@@ -217,7 +221,7 @@ def checar_camadas(modulos: dict[str, Modulo]) -> Checagem:
         for alvo in sorted(m.depende - CAMADAS.get(nome, set()))
     ]
     desconhecidos = [f"módulo sem camada definida: {n}" for n in modulos if n not in CAMADAS]
-    return Checagem("Camadas", "Dependências só no sentido nucleo ← processo/laboratorio ← app", violacoes + desconhecidos)
+    return Checagem("Camadas", "Dependências só no sentido nucleo ← processo/laboratorio/sessao/vt ← app", violacoes + desconhecidos)
 
 
 def checar_nucleo_puro() -> Checagem:
@@ -311,8 +315,8 @@ def tiles(itens: list[tuple[str, str]]) -> str:
 
 
 def svg_camadas(modulos: dict[str, Modulo]) -> str:
-    niveis = {"nucleo": 2, "processo": 1, "laboratorio": 1, "app": 0}
-    largura, altura, caixa_l, caixa_a = 640, 300, 200, 56
+    niveis = {"nucleo": 2, "processo": 1, "laboratorio": 1, "sessao": 1, "vt": 1, "app": 0}
+    largura, altura, caixa_l, caixa_a = 900, 300, 180, 56
     posicoes, por_nivel = {}, defaultdict(list)
     for nome in ORDEM:
         por_nivel[niveis[nome]].append(nome)

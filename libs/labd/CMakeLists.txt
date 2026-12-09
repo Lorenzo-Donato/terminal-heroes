@@ -17,6 +17,23 @@ target_link_libraries(nucleo PUBLIC labd_cpp)
 add_library(laboratorio STATIC src/laboratorio/comando_podman.cpp src/laboratorio/laboratorio_podman.cpp)
 target_link_libraries(laboratorio PUBLIC nucleo)
 
+add_library(sessao STATIC src/sessao/sessao_terminal.cpp)
+target_link_libraries(sessao PUBLIC nucleo)
+
+# Emulador de terminal (ADR 0003). A libghostty-vt é compilada pelo Zig 0.17, então fica atrás
+# de uma opção: o CI liga, e quem não tem o Zig ainda compila e testa todo o resto.
+option(TH_GHOSTTY "Compila o adaptador da libghostty-vt (precisa do zig 0.17 no PATH)" OFF)
+set(TH_GHOSTTY_COMMIT 57f843b352563043c9bce45a9c44b12c59f4d902 CACHE STRING "Commit fixado da Ghostty")
+if(TH_GHOSTTY)
+    include(FetchContent)
+    FetchContent_Declare(ghostty
+        GIT_REPOSITORY https://github.com/ghostty-org/ghostty.git
+        GIT_TAG ${TH_GHOSTTY_COMMIT})
+    FetchContent_MakeAvailable(ghostty)
+    add_library(vt STATIC src/vt/emulador_ghostty.cpp)
+    target_link_libraries(vt PUBLIC nucleo PRIVATE ghostty-vt)
+endif()
+
 add_library(app_cli STATIC src/app/cli.cpp src/app/diagnostico.cpp)
 target_link_libraries(app_cli PUBLIC labd_cpp)
 
@@ -46,6 +63,11 @@ if(BUILD_TESTING)
     th_teste(comando_podman laboratorio)
     th_teste(laboratorio_podman laboratorio)
     th_teste(cli app_cli)
+    th_teste(sessao_terminal sessao)
+
+    if(TH_GHOSTTY)
+        th_teste(emulador_ghostty vt)
+    endif()
 
     if(TH_POSIX)
         th_teste(executor_posix processo)
@@ -54,7 +76,16 @@ if(BUILD_TESTING)
         th_teste(pty_posix processo)
         set_tests_properties(pty_posix PROPERTIES LABELS integracao TIMEOUT 120)
 
+        if(TH_GHOSTTY)
+            th_teste(sessao_ghostty processo sessao vt)
+            set_tests_properties(sessao_ghostty PROPERTIES LABELS integracao TIMEOUT 120)
+        endif()
+
         th_teste(integracao_podman laboratorio processo)
+        if(TH_GHOSTTY)
+            target_link_libraries(teste_integracao_podman PRIVATE sessao vt)
+            target_compile_definitions(teste_integracao_podman PRIVATE TH_COM_GHOSTTY)
+        endif()
         target_compile_definitions(teste_integracao_podman PRIVATE
             TH_CONTEXTO_IMAGEM="${PROJECT_SOURCE_DIR}/environments/lab-debian")
         set_tests_properties(integracao_podman PROPERTIES LABELS "integracao;podman" TIMEOUT 900)
