@@ -1,0 +1,71 @@
+# Backlog — Gameplay First
+
+Ideias e prioridades anotadas depois do primeiro teste completo do jogo no Windows (9/12/2026). Direção: mecânicas e jogabilidade antes do visual. O roadmap formal continua em [roadmap.md](roadmap.md); este arquivo guarda o que ainda é ideia ou prioridade e vira marco quando amadurecer.
+
+## Checklist
+
+- [ ] Feedback imediato ao concluir objetivos e missões
+- [ ] Engine de contexto e inteligência dos terminais
+- [ ] Consequências físicas das ações no Linux
+- [ ] Interações mais dinâmicas com o terminal
+- [ ] Diário, rádio e instruções contextuais
+- [ ] Polir completamente a primeira missão
+- [ ] Aceitar diferentes estratégias válidas de resolução
+- [ ] Currículo abrangente do básico ao Linux avançado
+- [ ] Investigar gargalos de desempenho
+- [ ] Reforçar segurança e isolamento dos laboratórios
+- [ ] Automatizar instalação e distribuição
+- [ ] Suporte ao teclado brasileiro ABNT2
+- [ ] Suporte a acentos, caracteres especiais e atalhos
+- [ ] Localização em português e inglês
+- [ ] Padronizar dimensões dos sprites e objetos
+- [ ] Expandir assets após consolidar o gameplay
+
+Quem cuida: desempenho e segurança do laboratório, e os assets, ficam com o Lorenzo. Gameplay, missões e feedback seguem no repositório com o Claude.
+
+## Ideias
+
+### Um "cérebro" por terminal
+
+Cada terminal vem com uma engine própria que cuida dos desafios, da lógica, da jogabilidade e da mecânica daquele lugar. Em vez de só conferir arquivos no fim, o cérebro observa o que o jogador faz e reage: dá feedback a cada objetivo, muda o mundo, conversa pelo rádio, abre caminhos. Ainda falta decidir como implementar. Pontos de partida que já existem: o manifesto declarativo da missão (`content/missions`), o validador no labd e a validação automática depois de cada comando (`estacao.gd`). Perguntas abertas:
+
+- O cérebro mora no labd (perto do Linux, vê o estado real) ou na Godot (perto do mundo)? Provavelmente as duas metades: o labd observa e julga, a Godot encena.
+- Eventos além de "objetivo cumprido": um processo que nasceu ou morreu, um serviço que subiu, um arquivo apagado por engano.
+- Missões com estados intermediários e ramificações, não só uma lista de verificações.
+
+### Consequências físicas
+
+O que acontece no Linux aparece no mundo: apagar o arquivo errado apaga a luz da sala; subir o serviço liga a antena; um processo travado faz a máquina esquentar. A Permission Gate (portão abre, luz verde) é o primeiro exemplo.
+
+### Interações mais dinâmicas
+
+- Hoje o terminal fecha com F10. Procurar jeitos mais naturais de entrar e sair do terminal e de falar com o mundo.
+- Evitar idas e vindas cansativas entre NPCs e cenários. Quando existir uma viagem, ela precisa ser divertida.
+- Diário, rádio e instruções contextuais dentro do próprio terminal, para o jogador resolver sem sair da tela.
+- Uma missão didática que ensine a usar o jogo sem atrito.
+
+### Currículo
+
+Como o Ovelhas Elétricas faz com bancos de dados, ir do básico ao Linux avançado e servidores. Ordem atual da campanha: identidade e redirecionamento → manual → arquivos e pastas → cópia e caminhos → busca e pipes → permissões. Próximos arcos: processos e sinais, serviços e logs, usuários e grupos, pacotes, rede, shell script, agendamento, SSH, servidores web, contêineres, segurança.
+
+## Instalação e distribuição
+
+Pergunta: dá para abrir o jogo com poucos cliques ou um só comando? Sim. O que pesa hoje é o ambiente de desenvolvimento; o jogador não precisa dele.
+
+| Dependência | Para desenvolver | Para o jogador |
+| --- | --- | --- |
+| Godot Editor | Sim | Não: o jogo vai exportado como executável |
+| GCC, CMake, Zig | Sim | Não: o labd vai compilado |
+| Python, Lizard | Ferramentas e testes | Não |
+| libghostty-vt | Compilada localmente | Vai dentro do labd |
+| labd | Compilado localmente | Vai junto com o jogo |
+| Imagem Debian 13 | Construída localmente | Pré-construída e baixada (ou embutida em tarball) |
+| Podman | Sim | Sim, na arquitetura atual |
+| WSL 2 (Windows) | Sim | Sim, enquanto o labd rodar no WSL ([ADR 0011](adr/0011-labd-no-wsl.md)) |
+
+Caminho proposto:
+
+1. Pacote por plataforma: jogo exportado + labd compilado + imagem do laboratório em tarball (`podman load`) ou publicada num registry.
+2. Linux: um script ou AppImage que confere o Podman e carrega a imagem na primeira execução.
+3. Windows: um instalador que habilita o WSL 2 se preciso, instala o Podman na distro do jogo, copia o labd e carrega a imagem. Depois disso, um atalho abre o jogo.
+4. No M6 (QEMU com WHPX no Windows) o Podman e o WSL podem deixar de ser necessários.
