@@ -61,7 +61,7 @@ details[open] summary { margin-bottom: 8px; }
   <div class="tile"><b>M2</b><span>marco atual: The Living Terminal</span></div>
   <div class="tile"><b>11</b><span>fitness functions no CI</span></div>
   <div class="tile"><b>≤ 15</b><span>complexidade ciclomática por função</span></div>
-  <div class="tile"><b>6</b><span>módulos no labd: nucleo, processo, laboratorio, sessao, vt, app</span></div>
+  <div class="tile"><b>7</b><span>módulos no labd: nucleo, processo, laboratorio, sessao, vt, protocolo, app</span></div>
   <div class="tile"><b>5</b><span>rótulos de teste: unidade, integracao, podman, fumaca, fitness</span></div>
 </div>
 
@@ -131,7 +131,10 @@ details[open] summary { margin-bottom: 8px; }
 <pre><code><span class="prompt">$ </span>godot --headless --path apps/godot --import
 <span class="prompt">$ </span>godot --headless --path apps/godot \
     --check-only --script res://scripts/principal.gd
-<span class="prompt">$ </span>godot --path apps/godot</code></pre></div>
+<span class="prompt">$ </span>godot --headless --path apps/godot --script res://testes/rodar.gd
+<span class="prompt">$ </span>TH_LABD=$PWD/build/libs/labd/labd \
+    godot --headless --path apps/godot --script res://testes/ponta_a_ponta.gd
+<span class="prompt">$ </span>godot --path apps/godot    <span style="color:#93A898"># Enter abre o terminal</span></code></pre></div>
 </div>
 
 <h2 id="arquitetura">Arquitetura do labd: portas e adaptadores</h2>
@@ -166,7 +169,8 @@ details[open] summary { margin-bottom: 8px; }
       <tr><td><code>laboratorio</code></td><td>Interface <code>Laboratorio</code>, <code>LaboratorioPodman</code>, argv do Podman</td><td>nucleo</td></tr>
       <tr><td><code>sessao</code></td><td><code>SessaoTerminal</code>: processo + tela, respostas ao PTY, revisões</td><td>nucleo</td></tr>
       <tr><td><code>vt</code></td><td><code>EmuladorGhostty</code>: bytes do PTY viram grade de células (opção <code>TH_GHOSTTY</code>)</td><td>nucleo</td></tr>
-      <tr><td><code>app</code></td><td>CLI, diagnóstico, liga executor e backend</td><td>todos</td></tr>
+      <tr><td><code>protocolo</code></td><td>JSON Lines por stdio: pedidos, teclas, grade em trechos, <code>Servidor</code></td><td>nucleo, sessao</td></tr>
+      <tr><td><code>app</code></td><td>CLI, diagnóstico, missões, <code>labd servir</code>, liga tudo</td><td>todos</td></tr>
     </table>
     <p class="nota">Por que não MVC: o labd não tem view, e o MVC não diz nada sobre isolar o Podman. Na Godot, cenas são a view e scripts de domínio ficam separados. <a href="../adr/0007-arquitetura-hexagonal-e-fitness.md">ADR 0007</a></p>
   </div>
@@ -263,7 +267,7 @@ details[open] summary { margin-bottom: 8px; }
     <text x="0" y="14">itens concluídos por marco, segundo docs/roadmap.md</text>
     <g transform="translate(0,34)"><text class="rotulo" x="0" y="15">M0 Genesis</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><rect x="260" y="3" width="520" height="16" rx="3" fill="#85C78A"/><text x="790" y="15">5/5</text></g>
     <g transform="translate(0,72)"><text class="rotulo" x="0" y="15">M1 The First Process</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><rect x="260" y="3" width="520" height="16" rx="3" fill="#85C78A"/><text x="790" y="15">7/7</text></g>
-    <g transform="translate(0,110)"><text class="rotulo" x="0" y="15">M2 The Living Terminal</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><rect x="260" y="3" width="195" height="16" rx="3" fill="#85C78A"/><text x="790" y="15">3/8</text></g>
+    <g transform="translate(0,110)"><text class="rotulo" x="0" y="15">M2 The Living Terminal</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><rect x="260" y="3" width="325" height="16" rx="3" fill="#85C78A"/><text x="790" y="15">5/8</text></g>
     <g transform="translate(0,148)"><text class="rotulo" x="0" y="15">M3 The First Penguin</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><text x="790" y="15">0/3</text></g>
     <g transform="translate(0,186)"><text class="rotulo" x="0" y="15">M4 Context Is Everything</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><text x="790" y="15">0/3</text></g>
     <g transform="translate(0,224)"><text class="rotulo" x="0" y="15">M5 The Permission Gate</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><text x="790" y="15">0/4</text></g>
@@ -273,7 +277,7 @@ details[open] summary { margin-bottom: 8px; }
   <tr><th>Marco</th><th>Estado</th><th>Entrega principal</th></tr>
   <tr><td>M0 Genesis</td><td><span class="selo feito">concluído</span></td><td>ADRs, modelo de ameaças, esqueleto Godot + labd, CI</td></tr>
   <tr><td>M1 The First Process</td><td><span class="selo feito">concluído</span></td><td>Lab Podman rootless: criar, executar, resetar, destruir; fitness functions</td></tr>
-  <tr><td>M2 The Living Terminal</td><td><span class="selo andamento">em andamento</span></td><td>PTY, sessões e libghostty-vt prontos; falta protocolo e terminal desenhado na Godot</td></tr>
+  <tr><td>M2 The Living Terminal</td><td><span class="selo andamento">em andamento</span></td><td>Terminal vivo na Godot ligado ao laboratório; faltam histórico, seleção e esconder/mostrar</td></tr>
   <tr><td>M3 The First Penguin</td><td><span class="selo plano">planejado</span></td><td>Pinguins, movimento, primeira sala</td></tr>
   <tr><td>M4 Context Is Everything</td><td><span class="selo plano">planejado</span></td><td>Input router, CRT abre a sessão</td></tr>
   <tr><td>M5 The Permission Gate</td><td><span class="selo plano">planejado</span></td><td>Primeira missão validada por estado real</td></tr>

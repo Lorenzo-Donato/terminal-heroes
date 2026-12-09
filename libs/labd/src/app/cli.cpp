@@ -65,6 +65,12 @@ Comando interpretar(const Args& argumentos) {
     if (primeiro == "--diagnostico") {
         return {Acao::Diagnostico, {}, {}, {}, {}};
     }
+    if (primeiro == "servir") {
+        if (argumentos.size() != 1) {
+            throw std::invalid_argument("uso: labd servir");
+        }
+        return {Acao::Servir, {}, {}, {}, {}};
+    }
     if (primeiro == "imagem") {
         return interpretarImagem(argumentos);
     }
@@ -77,6 +83,7 @@ Comando interpretar(const Args& argumentos) {
 const char* textoDeUso() noexcept {
     return "uso:\n"
            "  labd --versao | --diagnostico | --ajuda\n"
+           "  labd servir                           (protocolo local por stdin/stdout, usado pela Godot)\n"
            "  labd imagem construir <diretório>\n"
            "  labd lab criar <nome>\n"
            "  labd lab executar <nome> <usuário> -- <comando> [argumentos...]\n"

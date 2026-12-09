@@ -1,6 +1,6 @@
 extends Control
-## Tela inicial do M0: só prova que o projeto abre com a configuração de pixel art.
-## Mundo, terminal e conexão com o labd entram nos marcos M2 a M4 (docs/roadmap.md).
+## Tela inicial. Enter abre o terminal vivo (M2), ligado a um laboratório Linux de verdade.
+## Mundo e missões entram nos marcos M3 a M5 (docs/roadmap.md).
 
 const PROMPT := "penguin@antarctica:~$ whoami"
 const PISCAR_SEGUNDOS := 0.5
@@ -21,6 +21,11 @@ func _process(delta: float) -> void:
 		_tempo = 0.0
 		_cursor_visivel = not _cursor_visivel
 		_atualizar_linha()
+
+
+func _unhandled_input(evento: InputEvent) -> void:
+	if evento is InputEventKey and evento.pressed and evento.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		get_tree().change_scene_to_file("res://cenas/terminal.tscn")
 
 
 func _atualizar_linha() -> void:

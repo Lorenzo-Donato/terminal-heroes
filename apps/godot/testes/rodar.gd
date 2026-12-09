@@ -1,0 +1,65 @@
+extends SceneTree
+## Testes de unidade do frontend: godot --headless --path apps/godot --script res://testes/rodar.gd
+## Sai com 0 se tudo passou e 1 se algo falhou.
+
+var _falhas := 0
+
+
+func _initialize() -> void:
+	_testar_teclas()
+	_testar_mensagens()
+	_testar_grade()
+	print("godot: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
+	quit(0 if _falhas == 0 else 1)
+
+
+func conferir(certo: bool, mensagem: String) -> void:
+	if not certo:
+		_falhas += 1
+		printerr("FALHOU: ", mensagem)
+
+
+func _tecla(codigo: Key, unicode: int = 0, ctrl := false, shift := false) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.pressed = true
+	e.keycode = codigo
+	e.unicode = unicode
+	e.ctrl_pressed = ctrl
+	e.shift_pressed = shift
+	return e
+
+
+func _testar_teclas() -> void:
+	var enter := ProtocoloLabd.teclar(1, _tecla(KEY_ENTER))
+	conferir(enter.get("tecla") == "Enter" and enter.get("sessao") == 1, "Enter vira tecla")
+	var ctrl_c := ProtocoloLabd.teclar(1, _tecla(KEY_C, 0, true))
+	conferir(ctrl_c.get("tecla") == "c" and ctrl_c.get("modificadores") == ["ctrl"], "Ctrl+C vira tecla c com ctrl")
+	var letra := ProtocoloLabd.teclar(1, _tecla(KEY_L, "l".unicode_at(0)))
+	conferir(letra.get("texto") == "l" and not letra.has("tecla"), "letra vira texto")
+	var acento := ProtocoloLabd.teclar(1, _tecla(KEY_NONE, "é".unicode_at(0)))
+	conferir(acento.get("texto") == "é", "acento vira texto")
+	var seta := ProtocoloLabd.teclar(2, _tecla(KEY_UP, 0, false, true))
+	conferir(seta.get("tecla") == "Up" and seta.get("modificadores") == ["shift"], "Shift+seta")
+	var solta := _tecla(KEY_A, "a".unicode_at(0))
+	solta.pressed = false
+	conferir(ProtocoloLabd.teclar(1, solta).is_empty(), "soltar tecla não envia nada")
+	conferir(ProtocoloLabd.teclar(1, _tecla(KEY_SHIFT)).is_empty(), "Shift sozinho não envia nada")
+
+
+func _testar_mensagens() -> void:
+	var linha := ProtocoloLabd.codificar(ProtocoloLabd.abrir_sessao("treino", 80, 24))
+	conferir(linha.ends_with("\n") and linha.count("\n") == 1, "uma mensagem por linha")
+	var volta := ProtocoloLabd.decodificar(linha.strip_edges())
+	conferir(volta.get("missao") == "treino" and int(volta.get("colunas")) == 80, "ida e volta em JSON")
+	conferir(ProtocoloLabd.decodificar("lixo").is_empty(), "linha inválida vira {}")
+	conferir(ProtocoloLabd.decodificar("[1]").is_empty(), "JSON que não é objeto vira {}")
+	conferir(ProtocoloLabd.cor("#00ff00", Color.BLACK) == Color(0, 1, 0), "cor hexadecimal")
+	conferir(ProtocoloLabd.cor(null, Color.BLACK) == Color.BLACK, "sem cor usa o padrão")
+
+
+func _testar_grade() -> void:
+	var trechos := [{"c": 0, "t": "penguin@antarctica:~$"}, {"c": 22, "t": "ls"}]
+	conferir(GradeTerminal.texto_da_linha(trechos) == "penguin@antarctica:~$ ls", "texto da linha com lacuna")
+	var largo := [{"c": 0, "t": "a"}, {"c": 2, "l": 2, "t": "🐧"}, {"c": 4, "t": "b"}]
+	conferir(GradeTerminal.texto_da_linha(largo) == "a 🐧b", "caractere largo ocupa duas colunas")
+	conferir(GradeTerminal.texto_da_linha([]) == "", "linha vazia")

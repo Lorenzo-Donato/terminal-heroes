@@ -17,6 +17,7 @@ enum class Acao {
     LabReiniciar,
     LabRemover,
     LabLimpar,
+    Servir,
 };
 
 struct Comando {

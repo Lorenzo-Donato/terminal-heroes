@@ -12,6 +12,9 @@
 - Host do laboratório `antarctica` (`penguin@antarctica:~$`).
 - Testes: `pty_posix` e sessão real no `integracao_podman` (cd persistente, Ctrl+C, resize, exit).
 - libghostty-vt por sessão: porta `EmuladorTerminal`, módulo `sessao` (`SessaoTerminal`) e adaptador `vt/EmuladorGhostty`, atrás da opção `TH_GHOSTTY` do CMake (CI liga, com Zig 0.17.1).
+- Protocolo local versão 1 por stdio (`labd servir`), JSON Lines com nlohmann/json ([ADR 0009](docs/adr/0009-protocolo-por-stdio.md)): sessões, teclas nomeadas, colar seguro, redimensionar, ocultar/mostrar, grade em trechos.
+- Godot: o terminal vivo. Enter na tela inicial abre um bash de verdade no laboratório, com a grade desenhada, cores, cursor e teclado.
+- Testes: `protocolo` (unidade), testes GDScript (`apps/godot/testes/rodar.gd`) e ponta a ponta Godot → labd → Podman → libghostty-vt no CI.
 
 ### M1 — The First Process
 

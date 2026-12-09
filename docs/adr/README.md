@@ -12,6 +12,7 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido, as alternati
 | [0006](0006-validacao-por-estado-de-fora.md) | Validar missões pelo estado real, de fora da sessão do jogador | aceito |
 | [0007](0007-arquitetura-hexagonal-e-fitness.md) | labd em camadas com portas e adaptadores, vigiado por fitness functions | aceito |
 | [0008](0008-sessoes-por-pty-no-labd.md) | Sessões de terminal por PTY no labd | aceito |
+| [0009](0009-protocolo-por-stdio.md) | Protocolo local pelo stdio do labd, com nlohmann/json | aceito |
 
 ## Como propor um novo
 
