@@ -23,8 +23,11 @@ for pacote in podman uidmap passt fuse-overlayfs cmake g++ make git python3-venv
 done
 if [ "${#faltam[@]}" -gt 0 ]; then
     echo "== Instalando no WSL: ${faltam[*]} (o sudo vai pedir a sua senha do Linux)"
-    sudo apt-get update
-    sudo apt-get install -y "${faltam[@]}"
+    # Um espelho do Ubuntu no meio de uma sincronização faz o update falhar por alguns minutos. Os
+    # índices que já estão aqui continuam assinados e válidos, então a instalação segue com eles.
+    sudo apt-get -o Acquire::Retries=3 update || { sleep 15; sudo apt-get update; } ||
+        echo "aviso: a lista de pacotes não atualizou por completo; seguindo com a que já existe" >&2
+    sudo apt-get -o Acquire::Retries=3 install -y "${faltam[@]}"
 fi
 
 echo "== Conferindo o Podman sem root"
