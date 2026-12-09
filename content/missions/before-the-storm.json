@@ -1,0 +1,248 @@
+{
+  "nome": "before-the-storm",
+  "laboratorio": "th-before-the-storm",
+  "usuario": "penguin",
+  "host": "backup",
+  "titulo": "Before the Storm",
+  "preparacao": [
+    {
+      "como": "root",
+      "comando": [
+        "install",
+        "-d",
+        "-m",
+        "0755",
+        "-o",
+        "penguin",
+        "-g",
+        "penguin",
+        "/srv/backup"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "install",
+        "-d",
+        "-m",
+        "0700",
+        "/srv/.gabarito-backup/mapas/costa/sul"
+      ]
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "mkdir",
+        "-p",
+        "/home/penguin/estacao/mapas/costa/sul",
+        "/home/penguin/estacao/diario"
+      ]
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "tee",
+        "/home/penguin/estacao/mapas/ilha.txt"
+      ],
+      "entrada": "Ilha da estação Antarctica\nPorto ao sul, antenas ao norte.\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/.gabarito-backup/mapas/ilha.txt"
+      ],
+      "entrada": "Ilha da estação Antarctica\nPorto ao sul, antenas ao norte.\n"
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "tee",
+        "/home/penguin/estacao/mapas/costa/norte.txt"
+      ],
+      "entrada": "Costa norte: gelo fino perto das antenas.\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/.gabarito-backup/mapas/costa/norte.txt"
+      ],
+      "entrada": "Costa norte: gelo fino perto das antenas.\n"
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "tee",
+        "/home/penguin/estacao/mapas/costa/sul/farol.txt"
+      ],
+      "entrada": "Farol da costa sul: luz a cada 10 segundos.\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/.gabarito-backup/mapas/costa/sul/farol.txt"
+      ],
+      "entrada": "Farol da costa sul: luz a cada 10 segundos.\n"
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "tee",
+        "/home/penguin/estacao/diario/2026-12-06.txt"
+      ],
+      "entrada": "06/12: chegou o navio com peixe.\n"
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "tee",
+        "/home/penguin/estacao/diario/2026-12-07.txt"
+      ],
+      "entrada": "07/12: o vento virou para o sul.\n"
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "tee",
+        "/home/penguin/estacao/diario/2026-12-08.txt"
+      ],
+      "entrada": "08/12: o rádio anunciou a tempestade. Hora do backup.\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/.gabarito-backup/diario.txt"
+      ],
+      "entrada": "08/12: o rádio anunciou a tempestade. Hora do backup.\n"
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "tee",
+        "/home/penguin/estacao/LEIA-ME.txt"
+      ],
+      "entrada": "Vem tempestade aí, e o disco da estação pode não aguentar. O disco de backup fica em /srv/backup.\n\nO chefe pediu:\n  1. a pasta mapas inteira (com tudo que tem dentro) copiada para /srv/backup\n  2. o diário mais recente copiado para /srv/backup com o nome diario.txt\n  3. o caminho completo da pasta onde está o mapa do farol, gravado em ~/caminho.txt\n\nÉ cópia, não mudança: tudo continua aqui também.\nComandos que ajudam: cd, pwd, ls e cp.\n"
+    }
+  ],
+  "objetivos": [
+    {
+      "texto": "Copie a pasta ~/estacao/mapas inteira para /srv/backup",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "cmp",
+            "-s",
+            "/srv/backup/mapas/ilha.txt",
+            "/srv/.gabarito-backup/mapas/ilha.txt"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "root",
+          "comando": [
+            "cmp",
+            "-s",
+            "/srv/backup/mapas/costa/norte.txt",
+            "/srv/.gabarito-backup/mapas/costa/norte.txt"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "root",
+          "comando": [
+            "cmp",
+            "-s",
+            "/srv/backup/mapas/costa/sul/farol.txt",
+            "/srv/.gabarito-backup/mapas/costa/sul/farol.txt"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Copie o diário mais recente para /srv/backup/diario.txt",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "cmp",
+            "-s",
+            "/srv/backup/diario.txt",
+            "/srv/.gabarito-backup/diario.txt"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Grave em ~/caminho.txt o caminho completo da pasta do mapa do farol",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "grep",
+            "-qxE",
+            " */home/penguin/estacao/mapas/costa/sul/? *",
+            "/home/penguin/caminho.txt"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Os originais continuam no lugar",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "cmp",
+            "-s",
+            "/home/penguin/estacao/mapas/ilha.txt",
+            "/srv/.gabarito-backup/mapas/ilha.txt"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "root",
+          "comando": [
+            "cmp",
+            "-s",
+            "/home/penguin/estacao/mapas/costa/norte.txt",
+            "/srv/.gabarito-backup/mapas/costa/norte.txt"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "root",
+          "comando": [
+            "cmp",
+            "-s",
+            "/home/penguin/estacao/mapas/costa/sul/farol.txt",
+            "/srv/.gabarito-backup/mapas/costa/sul/farol.txt"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "root",
+          "comando": [
+            "cmp",
+            "-s",
+            "/home/penguin/estacao/diario/2026-12-08.txt",
+            "/srv/.gabarito-backup/diario.txt"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    }
+  ],
+  "dicas": [
+    "Comece pelo pedido do chefe: cat ~/estacao/LEIA-ME.txt. cd entra numa pasta, ls mostra o que tem nela e pwd diz onde você está.",
+    "cp origem destino copia um arquivo, e no destino dá para escolher outro nome. Uma pasta inteira, com o que tem dentro, precisa de cp -r.",
+    "Caminho absoluto começa com / e vale de qualquer lugar; relativo parte de onde você está. cd .. sobe uma pasta e cd sozinho volta para casa. Os diários têm a data no nome.",
+    "cp -r ~/estacao/mapas /srv/backup/, cp ~/estacao/diario/2026-12-08.txt /srv/backup/diario.txt e cd ~/estacao/mapas/costa/sul && pwd > ~/caminho.txt"
+  ]
+}

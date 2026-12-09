@@ -4,6 +4,12 @@
 
 - Licença MIT.
 
+### Before the Storm
+
+- Nova missão entre A Home for Everything e The Silent Radio, para fechar a lacuna de `cd`, `pwd` e `cp` na progressão básica: vem tempestade e o jogador copia a pasta `mapas` inteira (com subpastas) e o diário mais recente para o disco de backup em `/srv/backup`, e grava o caminho absoluto da pasta do farol.
+- Armadilhas: mover em vez de copiar, `cp` sem `-r` (as subpastas ficam de fora), o diário mais antigo e caminho relativo não passam. Copiar a pasta duas vezes não atrapalha.
+- Testes adversariais contra Podman real com três soluções diferentes e cinco jeitos errados; a estação passa pelas seis missões.
+
 ### The Silent Radio
 
 - Quinta missão da campanha, antes da Permission Gate: o rádio da base ficou mudo e o registro dele tem 60 linhas. O jogador separa as linhas de erro com grep e `>`, conta com `grep -c` ou `wc -l`, descobre com `|` qual antena falhou mais e corrige a frequência no `radio.conf` sem mexer no resto (sed ou editor).

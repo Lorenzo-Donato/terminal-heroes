@@ -241,7 +241,7 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		t.validacao.emit({"missao": t.missao, "objetivos": [true, true], "completa": true})
 		conferir(_estacao.progresso.completa("who-am-i") and _estacao.missao_atual() == "forgotten-manual", "concluída, o CRT passa à próxima")
 		conferir(not _estacao.porta_aberta and not _portao(porta).aberto, "a porta só abre na última missão")
-		for missao in ["forgotten-manual", "home-for-everything", "silent-radio", Campanha.PORTA]:
+		for missao in ["forgotten-manual", "home-for-everything", "before-the-storm", "silent-radio", Campanha.PORTA]:
 			_estacao.abrir_terminal(_estacao.missao_atual())
 			conferir(_estacao.terminal.missao == missao, "o CRT abre %s" % missao)
 			_estacao.terminal.validacao.emit({"missao": missao, "objetivos": [true], "completa": true})
