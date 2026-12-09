@@ -4,6 +4,15 @@
 
 - Licença MIT.
 
+### M4 — Context Is Everything
+
+- `RoteadorEntrada`: um contexto por vez (Exploration, Dialogue, TerminalDocked, TerminalFullscreen, Pause), com as transições permitidas e o que cada tecla faz em cada um. No terminal, só F10 (voltar à estação), F11 (tela cheia ou acoplado) e F12 (pausa) são do jogo; Esc e o resto vão para o shell.
+- O CRT abre o terminal por cima da estação, sem trocar de cena: acoplado na parte de baixo (a câmera desce para o pinguim continuar à vista) ou em tela cheia. Sair do terminal só o esconde (`ocultar`/`mostrar` no protocolo), e a sessão continua viva no laboratório até o `exit`.
+- O CRT manda ao labd só o nome da missão. O labd resolve laboratório, usuário, host, título e objetivos, e `sessao_aberta` passa a trazer `titulo` e `objetivos`.
+- Painel de objetivo no canto da tela, com o que o labd mandou; aparece na exploração e no terminal acoplado.
+- Pausa com Esc (ou F12 no terminal): o mundo para e o terminal continua recebendo a saída do laboratório.
+- Testes: unidade do roteador; estação com CRT, acoplado, tela cheia, F10, reabrir a mesma sessão, pausa, objetivo e `exit`; protocolo com título e objetivos; ponta a ponta confere que o contexto vem do labd.
+
 ### M3 — The First Penguin
 
 - Os cinco pinguins importados do PixelLab por `tools/sprites/importar.py`: uma folha 9x8 de células 64x64 por personagem, com os pés na mesma linha de base em todas as direções.

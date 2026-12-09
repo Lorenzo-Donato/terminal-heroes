@@ -1,6 +1,6 @@
 extends Control
 ## Tela inicial. Enter entra na estação polar (M3), onde o CRT abre o terminal vivo.
-## Missões entram nos marcos M4 e M5 (docs/roadmap.md).
+## O terminal abre por cima da estação (M4); as missões validadas chegam no M5 (docs/roadmap.md).
 
 const PROMPT := "penguin@antarctica:~$ whoami"
 const PISCAR_SEGUNDOS := 0.5

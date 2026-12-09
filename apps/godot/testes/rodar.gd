@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_testar_pinguins()
 	_testar_tiles()
 	_testar_gerador()
+	_testar_roteador()
 	print("godot: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 	quit(0 if _falhas == 0 else 1)
 
@@ -28,6 +29,7 @@ func _tecla(codigo: Key, unicode: int = 0, ctrl := false, shift := false) -> Inp
 	var e := InputEventKey.new()
 	e.pressed = true
 	e.keycode = codigo
+	e.physical_keycode = codigo
 	e.unicode = unicode
 	e.ctrl_pressed = ctrl
 	e.shift_pressed = shift
@@ -202,3 +204,34 @@ func _testar_gerador() -> void:
 				conferir(m.e_alto(cel), "semente %d: %s na parede" % [semente, o["id"]])
 			else:
 				conferir(not m.e_alto(cel), "semente %d: %s no chão" % [semente, o["id"]])
+
+
+func _testar_roteador() -> void:
+	Controles.registrar()
+	var C := RoteadorEntrada.Contexto
+	var r := RoteadorEntrada.new()
+	var mudancas: Array = []
+	r.mudou.connect(func(a: int, b: int) -> void: mudancas.append([a, b]))
+	conferir(r.atual == C.EXPLORACAO and r.movimento_livre() and r.nome() == "Exploration", "começa explorando")
+	conferir(r.acao(_tecla(KEY_E)) == "interagir" and r.acao(_tecla(KEY_ESCAPE)) == "pausar", "E interage, Esc pausa")
+	conferir(r.acao(_tecla(KEY_F10)) == "" and r.acao(_tecla(KEY_W)) == "", "F10 e andar não são ações do roteador na exploração")
+	conferir(r.ir(C.DIALOGO) and not r.movimento_livre(), "diálogo segura o pinguim")
+	conferir(r.acao(_tecla(KEY_E)) == "fechar" and r.acao(_tecla(KEY_ESCAPE)) == "fechar", "E ou Esc fecham a fala")
+	conferir(r.acao(_tecla(KEY_F12)) == "pausar", "F12 pausa no diálogo")
+	conferir(not r.ir(C.TERMINAL_ACOPLADO), "do diálogo não se vai direto ao terminal")
+	conferir(r.ir(C.EXPLORACAO) and r.ir(C.TERMINAL_ACOPLADO) and r.no_terminal(), "exploração abre o terminal")
+	for tecla in [KEY_E, KEY_ESCAPE, KEY_SPACE, KEY_W, KEY_C]:
+		conferir(r.acao(_tecla(tecla)) == "", "no terminal, a tecla %s vai para o shell" % OS.get_keycode_string(tecla))
+	conferir(r.acao(_tecla(KEY_F11)) == "terminal_alternar" and r.acao(_tecla(KEY_F10)) == "terminal_sair", "F11 e F10 no terminal")
+	conferir(r.acao(_tecla(KEY_F12)) == "pausar", "F12 pausa no terminal")
+	conferir(r.ir(C.TERMINAL_TELA_CHEIA) and r.nome() == "TerminalFullscreen", "acoplado vai para tela cheia")
+	conferir(r.pausar() and r.atual == C.PAUSA and not r.movimento_livre(), "pausa")
+	conferir(not r.ir(C.EXPLORACAO), "da pausa só se sai retomando")
+	conferir(r.acao(_tecla(KEY_ESCAPE)) == "retomar" and r.acao(_tecla(KEY_F12)) == "retomar", "Esc ou F12 retomam")
+	conferir(r.retomar() and r.atual == C.TERMINAL_TELA_CHEIA, "retomar volta ao contexto de antes")
+	conferir(not r.retomar(), "retomar sem pausa não faz nada")
+	conferir(not r.ir(C.TERMINAL_TELA_CHEIA), "ir para o mesmo contexto não muda")
+	var solta := _tecla(KEY_E)
+	solta.pressed = false
+	conferir(r.acao(solta) == "", "soltar tecla não é ação")
+	conferir(mudancas.size() == 6 and mudancas[0] == [C.EXPLORACAO, C.DIALOGO], "sinal a cada mudança (%d)" % mudancas.size())

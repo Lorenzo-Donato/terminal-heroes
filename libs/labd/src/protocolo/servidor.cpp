@@ -45,7 +45,7 @@ std::vector<std::string> Servidor::abrir(const std::string& missao, nucleo::Tama
     Estado& e = sessoes_[id];
     e.sessao = std::move(nova);
     e.revisaoEnviada = e.sessao->revisao();
-    return {mensagemSessaoAberta(id, abridor_.host(missao), tamanho), gradeDe(id, *e.sessao)};
+    return {mensagemSessaoAberta(id, abridor_.contexto(missao), tamanho), gradeDe(id, *e.sessao)};
 }
 
 std::vector<std::string> Servidor::tratar(std::string_view linha) {

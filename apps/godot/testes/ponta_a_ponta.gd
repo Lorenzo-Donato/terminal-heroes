@@ -9,6 +9,7 @@ var _terminal: TerminalVivo
 var _etapa := -1
 var _tempo := 0.0
 var _falha := ""
+var _contexto := {}
 
 
 func _initialize() -> void:
@@ -16,6 +17,7 @@ func _initialize() -> void:
 	_terminal.conectar_ao_abrir = false
 	_terminal.size = Vector2(640, 360)
 	_terminal.falha.connect(func(motivo: String) -> void: _falha = motivo)
+	_terminal.missao_aberta.connect(func(contexto: Dictionary) -> void: _contexto = contexto)
 	root.add_child(_terminal)
 
 
@@ -32,6 +34,8 @@ func _process(delta: float) -> bool:
 			_etapa = 0
 		0:
 			if tela.contains("penguin@antarctica:~$"):
+				if str(_contexto.get("titulo", "")).is_empty() or _contexto.get("objetivos", []).is_empty():
+					return _terminar(false, "o labd não mandou título e objetivos da missão: %s" % _contexto)
 				_digitar("echo PINGUIM-$((6*7))")
 				_etapa = 1
 		1:
@@ -55,7 +59,7 @@ func _process(delta: float) -> bool:
 				_etapa = 5
 		5:
 			if tela.contains("\nFIM-2") and GradeTerminal.no_fim(_terminal.grade):
-				return _terminar(true, "prompt, comando, cd persistente, histórico, seleção e volta ao fim na grade")
+				return _terminar(true, "contexto da missão vindo do labd, prompt, comando, cd persistente, histórico, seleção e volta ao fim na grade")
 	return false
 
 

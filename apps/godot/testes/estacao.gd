@@ -17,6 +17,8 @@ var _passo := Vector2i.ZERO
 
 func _initialize() -> void:
 	_estacao = load("res://cenas/estacao.tscn").instantiate()
+	_estacao.conectar_terminal = false
+	_estacao.teclado_move_jogador = false
 	root.add_child(_estacao)
 
 
@@ -44,7 +46,7 @@ func _etapa_0(j: Pinguim, mapa: Mapa) -> void:
 	conferir(j.sprite.animation == "parado_norte", "jogador começa parado, olhando a porta")
 	conferir(_estacao.interativo_perto().is_empty(), "nada perto no começo")
 	conferir(_estacao.terreno.get_used_cells().size() == mapa.largura * mapa.altura, "terreno cobre o mapa")
-	j.controlado = false # o teste escreve em entrada no lugar do teclado
+	conferir(not j.controlado, "o teste escreve em entrada no lugar do teclado")
 	_inicio = j.position
 	j.entrada = Vector2(1, 1).normalized()
 	_proxima()
@@ -143,12 +145,84 @@ func _etapa_7(j: Pinguim, mapa: Mapa) -> void:
 func _etapa_8(j: Pinguim, mapa: Mapa) -> void:
 	if _quadros == 30:
 		conferir(_estacao.fala_visivel() == "", "a fala fecha ao se afastar")
+		conferir(_estacao.roteador.atual == RoteadorEntrada.Contexto.EXPLORACAO, "fala fechada volta à exploração")
 		var camera: Camera2D = j.get_node("Camera")
 		conferir(camera.is_current() and camera.limit_right == mapa.largura * PECA and camera.limit_bottom == mapa.altura * PECA,
 			"câmera segue o jogador, presa ao mapa")
+		var crt: Vector2i = mapa.objetos_da("crt")[0]["celula"]
+		j.position = Estacao.centro(crt + Vector2i.DOWN)
+		_proxima()
+
+
+## M4: o CRT abre o terminal por cima da estação, sem trocar de cena.
+func _etapa_9(j: Pinguim, _mapa: Mapa) -> void:
+	if _quadros != 2:
+		return
+	var r := _estacao.roteador
+	conferir(_estacao.interagir() == "crt", "CRT ao alcance")
+	conferir(r.atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO, "CRT abre o terminal acoplado")
+	conferir(_estacao.is_inside_tree() and root.get_child_count() == 1, "sem troca de cena")
+	var t := _estacao.terminal
+	conferir(t != null and t.visible and t.missao == GeradorMapa.MISSAO_DO_CRT, "terminal da missão do CRT visível")
+	conferir(t.get_global_rect().position.y > 100 and t.get_global_rect().end.y <= 360, "acoplado na parte de baixo")
+	conferir((j.get_node("Camera") as Camera2D).offset.y > 50, "acoplado, a câmera desce para o pinguim aparecer em cima")
+	conferir(not j.controlado and r.acao(_tecla(KEY_E)) == "" and r.acao(_tecla(KEY_ESCAPE)) == "",
+		"no terminal, E e Esc vão para o shell")
+	_apertar(KEY_F11)
+	conferir(r.atual == RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA, "F11 vai para tela cheia")
+	conferir(t.get_global_rect().position.y < 4 and t.size.x > 600, "tela cheia ocupa a tela")
+	_apertar(KEY_F11)
+	conferir(r.atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO, "F11 volta para acoplado")
+	_apertar(KEY_F10)
+	conferir(r.atual == RoteadorEntrada.Contexto.EXPLORACAO and not t.visible, "F10 volta à estação e esconde o terminal")
+	conferir((j.get_node("Camera") as Camera2D).offset == Vector2.ZERO, "câmera volta ao centro")
+	conferir(_estacao.terminal == t, "a sessão continua (o mesmo terminal)")
+	_estacao.interagir()
+	conferir(_estacao.terminal == t and t.visible, "reabrir mostra a mesma sessão")
+	_apertar(KEY_F12)
+	conferir(r.atual == RoteadorEntrada.Contexto.PAUSA and paused, "F12 pausa no terminal")
+	_apertar(KEY_ESCAPE)
+	conferir(r.atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO and not paused, "Esc tira da pausa de volta ao terminal")
+	t.missao_aberta.emit({"titulo": "Primeiro contato", "objetivos": ["whoami", "ls"]})
+	conferir(_estacao.objetivo.visible, "painel de objetivo aparece com o contexto do labd")
+	t.sessao_encerrada.emit(0)
+	conferir(r.atual == RoteadorEntrada.Contexto.EXPLORACAO and _estacao.terminal == null, "exit fecha o terminal")
+	conferir(_estacao.objetivo.visible, "o objetivo continua na exploração")
+	_apertar(KEY_ESCAPE)
+	conferir(r.atual == RoteadorEntrada.Contexto.PAUSA and paused, "Esc pausa na exploração")
+	_proxima()
+
+
+func _etapa_10(j: Pinguim, _mapa: Mapa) -> void:
+	if _quadros == 5:
+		conferir(_estacao.roteador.atual == RoteadorEntrada.Contexto.PAUSA, "a pausa segura")
+		var parado := j.position
+		j.entrada = Vector2.RIGHT
+		_inicio = parado
+	elif _quadros == 20:
+		conferir(j.position == _inicio, "na pausa o pinguim não anda")
+		_apertar(KEY_ESCAPE)
+		conferir(_estacao.roteador.atual == RoteadorEntrada.Contexto.EXPLORACAO and not paused, "Esc retoma")
+	elif _quadros == 40:
+		conferir(j.position.x > _inicio.x, "depois da pausa anda de novo")
 		print("estacao: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 		quit(0 if _falhas == 0 else 1)
 		_etapa = -1
+
+
+func _tecla(codigo: Key) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.physical_keycode = codigo
+	e.keycode = codigo
+	e.pressed = true
+	return e
+
+
+func _apertar(codigo: Key) -> void:
+	root.push_input(_tecla(codigo))
+	var solta := _tecla(codigo)
+	solta.pressed = false
+	root.push_input(solta)
 
 
 func _ir(celula: Vector2i, direcao: Vector2) -> void:

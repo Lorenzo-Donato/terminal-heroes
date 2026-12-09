@@ -30,7 +30,7 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 - [x] Protocolo local frontend ↔ labd, por stdio ([ADR 0009](adr/0009-protocolo-por-stdio.md))
 - [x] Grade de células desenhada na Godot: cores, cursor, UTF-8, caracteres largos
 - [x] Teclas especiais, Ctrl+C/D/Z, resize, colar, rolar o histórico (roda e Shift+PageUp) e copiar com seleção (Ctrl+Shift+C)
-- [ ] Esconder e reabrir sem perder a sessão (protocolo pronto; falta a interface na Godot, no M4)
+- [x] Esconder e reabrir sem perder a sessão (interface na Godot feita no M4)
 - [x] Testar bash, less, man, nano, vim e htop
 
 ## M3 — The First Penguin (1–2 semanas)
@@ -43,9 +43,9 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 
 ## M4 — Context Is Everything (1–2 semanas)
 
-- [ ] Input router: Exploration, Dialogue, TerminalDocked, TerminalFullscreen, Pause
-- [ ] Interagir com o CRT abre a sessão da missão; o contexto é resolvido no labd
-- [ ] Painel de objetivo, modo docked e fullscreen
+- [x] Input router: Exploration, Dialogue, TerminalDocked, TerminalFullscreen, Pause (`RoteadorEntrada`)
+- [x] Interagir com o CRT abre a sessão da missão; o contexto (laboratório, usuário, host, título e objetivos) é resolvido no labd
+- [x] Painel de objetivo, modo docked e fullscreen; sair do terminal só o esconde e a sessão continua
 
 ## M5 — The Permission Gate (2–3 semanas)
 

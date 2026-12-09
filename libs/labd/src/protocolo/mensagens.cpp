@@ -205,8 +205,11 @@ std::string mensagemOla(std::string_view versaoLabd) {
     return json{{"tipo", "ola"}, {"versao", versaoProtocolo}, {"labd", versaoLabd}}.dump();
 }
 
-std::string mensagemSessaoAberta(std::uint32_t sessao, std::string_view host, nucleo::TamanhoTerminal t) {
-    return json{{"tipo", "sessao_aberta"}, {"sessao", sessao}, {"host", host}, {"colunas", t.colunas}, {"linhas", t.linhas}}
+std::string mensagemSessaoAberta(std::uint32_t sessao, const ContextoMissao& contexto, nucleo::TamanhoTerminal t) {
+    return json{{"tipo", "sessao_aberta"},     {"sessao", sessao},
+                {"host", contexto.host},       {"titulo", contexto.titulo},
+                {"objetivos", contexto.objetivos}, {"colunas", t.colunas},
+                {"linhas", t.linhas}}
         .dump();
 }
 

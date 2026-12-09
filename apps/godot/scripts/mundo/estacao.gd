@@ -1,14 +1,25 @@
 class_name Estacao
 extends Node2D
-## A estação polar (M3): mapa gerado pelo GeradorMapa, desenhado com o GerenciadorTiles (paredes
-## e água colidem), objetos do PixelLab e os pinguins. O jogador anda em 8 direções, a câmera o
-## segue presa ao mapa, e quatro coisas respondem ao botão de interagir: o CRT (abre o terminal
-## vivo), o pinguim da estação (conversa), a porta trancada do servidor e o painel ao lado dela.
+## A estação polar (M3 e M4): mapa gerado pelo GeradorMapa, desenhado com o GerenciadorTiles
+## (paredes e água colidem), objetos do PixelLab e os pinguins. O jogador anda em 8 direções, a
+## câmera o segue presa ao mapa, e quatro coisas respondem ao botão de interagir: o CRT, o pinguim
+## da estação (conversa), a porta trancada do servidor e o painel ao lado dela.
+##
+## M4: o RoteadorEntrada decide o contexto (exploração, diálogo, terminal acoplado ou em tela
+## cheia, pausa). O CRT abre o terminal por cima da estação, sem trocar de cena: sair dele só o
+## esconde, e a sessão continua viva no laboratório até o shell terminar. O jogo manda ao labd só
+## o nome da missão do CRT; o labd devolve host, título e objetivos, que vão para o painel.
 
 const ALCANCE := 40.0 # dos pés do jogador até o centro da célula do objeto
 
 const COR_TELA := Color("#0c1612")
 const COR_FOSFORO := Color("#85c78a")
+const COR_TEXTO := Color("#d5e9c2")
+const TELA := Vector2(640, 360)
+## Fração de baixo da tela que o terminal acoplado ocupa.
+const ACOPLADO := 0.58
+const DICA_TERMINAL := "F11: tela cheia/acoplado   F10: voltar à estação   F12: pausa"
+const DICA_PAUSA := "PAUSA\n\nEsc ou F12 para voltar"
 
 const FALAS := {
 	"npc": "Bem-vindo à estação Antarctica! Aquele CRT bege fala com o servidor. Experimenta um ls.",
@@ -24,6 +35,10 @@ const DICAS := {
 
 ## Semente do mapa: a mesma semente, a mesma estação.
 @export var semente := 7
+## O terminal inicia o labd ao abrir (desligado nos testes, que não têm labd).
+@export var conectar_terminal := true
+## O teclado move o jogador na exploração (desligado nos testes, que escrevem em jogador.entrada).
+@export var teclado_move_jogador := true
 
 var mapa: Mapa
 var tiles: GerenciadorTiles
@@ -32,28 +47,45 @@ var jogador: Pinguim
 var npc: Pinguim
 ## Coisas com que se interage: nome, ponto (centro da célula) e dica.
 var interativos: Array[Dictionary] = []
+var roteador := RoteadorEntrada.new()
+## O terminal da missão do CRT: criado no primeiro uso e mantido (escondido) até a sessão acabar.
+var terminal: TerminalVivo
+var objetivo: PanelContainer
 var _dica: Label
 var _caixa: PanelContainer
 var _fala: Label
+var _camada_terminal: CanvasLayer
+var _moldura: Panel
+var _dica_terminal: Label
+var _titulo_objetivo: Label
+var _lista_objetivo: Label
+var _pausa: Control
 
 
 func _ready() -> void:
 	Controles.registrar()
+	process_mode = Node.PROCESS_MODE_ALWAYS # a estação trata a pausa; o mundo dentro dela para
 	y_sort_enabled = true
 	tiles = GerenciadorTiles.carregar()
 	mapa = GeradorMapa.gerar(semente)
 	_desenhar_terreno()
 	for info in mapa.objetos:
-		add_child(Objeto.criar(info))
+		var o := Objeto.criar(info)
+		o.process_mode = Node.PROCESS_MODE_PAUSABLE
+		add_child(o)
 	npc = _criar_pinguim("peng-npc", centro(mapa.npc), 0)
 	jogador = _criar_pinguim("peng-000", centro(mapa.inicio), 4)
-	jogador.controlado = true
+	jogador.controlado = teclado_move_jogador
 	_criar_camera()
 	interativos.append({"nome": "npc", "ponto": npc.position, "dica": DICAS["npc"]})
 	for info in mapa.objetos:
 		if not str(info["interacao"]).is_empty():
-			interativos.append({"nome": info["interacao"], "ponto": centro(info["celula"]), "dica": DICAS[info["interacao"]]})
+			interativos.append({"nome": info["interacao"], "ponto": centro(info["celula"]), "dica": DICAS[info["interacao"]],
+				"missao": info.get("missao", "")})
 	_criar_interface()
+	_criar_camada_terminal()
+	roteador.mudou.connect(_ao_mudar_contexto)
+	_ao_mudar_contexto(roteador.atual, roteador.atual)
 
 
 ## Centro de uma célula em pixels (os pés de quem está nela).
@@ -93,15 +125,55 @@ func _liga(c: Vector2i, tipo_alto: String) -> bool:
 
 func _process(_delta: float) -> void:
 	var alvo := interativo_perto()
-	_dica.text = "" if alvo.is_empty() or _caixa.visible else str(alvo["dica"])
+	var explorando := roteador.atual == RoteadorEntrada.Contexto.EXPLORACAO
+	_dica.text = str(alvo["dica"]) if explorando and not alvo.is_empty() else ""
 	if _caixa.visible and alvo.is_empty():
-		_caixa.hide()
+		fechar_fala()
 
 
-func _unhandled_input(evento: InputEvent) -> void:
-	if evento.is_action_pressed("interagir"):
-		interagir()
-		get_viewport().set_input_as_handled()
+## Antes da interface: assim F10, F11 e F12 chegam aqui mesmo com o terminal focado. Tudo o que o
+## roteador não reconhece segue adiante (para o terminal, nos contextos de terminal).
+func _input(evento: InputEvent) -> void:
+	var acao := roteador.acao(evento)
+	if acao.is_empty():
+		return
+	get_viewport().set_input_as_handled()
+	match acao:
+		"interagir":
+			interagir()
+		"fechar":
+			fechar_fala()
+		"pausar":
+			roteador.pausar()
+		"retomar":
+			roteador.retomar()
+		"terminal_alternar":
+			alternar_terminal()
+		"terminal_sair":
+			sair_do_terminal()
+
+
+func _ao_mudar_contexto(_anterior: RoteadorEntrada.Contexto, atual: RoteadorEntrada.Contexto) -> void:
+	jogador.controlado = teclado_move_jogador and roteador.movimento_livre()
+	if not roteador.movimento_livre():
+		jogador.entrada = Vector2.ZERO
+	get_tree().paused = atual == RoteadorEntrada.Contexto.PAUSA
+	_pausa.visible = atual == RoteadorEntrada.Contexto.PAUSA
+	var no_terminal := roteador.no_terminal()
+	if terminal != null:
+		if no_terminal and not terminal.visible:
+			terminal.mostrar()
+		elif not no_terminal and terminal.visible and atual != RoteadorEntrada.Contexto.PAUSA:
+			terminal.ocultar()
+	_moldura.visible = no_terminal or (atual == RoteadorEntrada.Contexto.PAUSA and terminal != null and terminal.visible)
+	_posicionar_terminal(atual == RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA)
+	# Acoplado, a câmera desce para o pinguim ficar no meio da faixa da estação que sobra em cima.
+	var camera: Camera2D = jogador.get_node("Camera")
+	var acoplado := atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO or (
+		atual == RoteadorEntrada.Contexto.PAUSA and terminal != null and terminal.visible and _moldura.position.y > 0)
+	camera.offset = Vector2(0, roundf(TELA.y * ACOPLADO / 2.0)) if acoplado else Vector2.ZERO
+	objetivo.visible = not _titulo_objetivo.text.is_empty() and atual in [
+		RoteadorEntrada.Contexto.EXPLORACAO, RoteadorEntrada.Contexto.TERMINAL_ACOPLADO]
 
 
 ## O interativo mais perto dos pés do jogador, dentro do alcance, ou {}.
@@ -125,20 +197,72 @@ static func mais_proximo(origem: Vector2, pontos: Array, alcance: float) -> int:
 ## Faz o que o objeto perto faz. Devolve o nome do objeto, ou "" se não havia nenhum.
 func interagir() -> String:
 	if _caixa.visible:
-		_caixa.hide()
+		fechar_fala()
 		return ""
 	var alvo := interativo_perto()
 	if alvo.is_empty():
 		return ""
 	var nome: String = alvo["nome"]
 	if nome == "crt":
-		get_tree().change_scene_to_file.call_deferred("res://cenas/terminal.tscn")
+		abrir_terminal(str(alvo.get("missao", GeradorMapa.MISSAO_DO_CRT)))
 	else:
 		if nome == "npc":
 			npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
 		_fala.text = FALAS[nome]
 		_caixa.show()
+		roteador.ir(RoteadorEntrada.Contexto.DIALOGO)
 	return nome
+
+
+func fechar_fala() -> void:
+	_caixa.hide()
+	if roteador.atual == RoteadorEntrada.Contexto.DIALOGO:
+		roteador.ir(RoteadorEntrada.Contexto.EXPLORACAO)
+
+
+## Abre (ou reabre) o terminal da missão, acoplado. A primeira vez cria o terminal e pede a sessão
+## ao labd; depois só o mostra, com a sessão como estava.
+func abrir_terminal(missao: String) -> void:
+	if terminal == null:
+		terminal = TerminalVivo.new()
+		terminal.missao = missao
+		terminal.conectar_ao_abrir = conectar_terminal
+		terminal.missao_aberta.connect(_ao_abrir_missao)
+		terminal.sessao_encerrada.connect(_ao_encerrar_sessao)
+		terminal.hide()
+		_moldura.add_child(terminal)
+	roteador.ir(RoteadorEntrada.Contexto.TERMINAL_ACOPLADO)
+
+
+func alternar_terminal() -> void:
+	if roteador.atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO:
+		roteador.ir(RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA)
+	elif roteador.atual == RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA:
+		roteador.ir(RoteadorEntrada.Contexto.TERMINAL_ACOPLADO)
+
+
+func sair_do_terminal() -> void:
+	if roteador.no_terminal():
+		roteador.ir(RoteadorEntrada.Contexto.EXPLORACAO)
+
+
+## O labd mandou o contexto da missão: o painel de objetivo mostra o que ele disse.
+func _ao_abrir_missao(contexto: Dictionary) -> void:
+	_titulo_objetivo.text = str(contexto.get("titulo", ""))
+	var linhas := PackedStringArray()
+	for passo in contexto.get("objetivos", []):
+		linhas.append("• " + str(passo))
+	_lista_objetivo.text = "\n".join(linhas)
+	_ao_mudar_contexto(roteador.atual, roteador.atual)
+
+
+## O shell terminou (exit): volta à exploração e o próximo uso do CRT abre uma sessão nova.
+func _ao_encerrar_sessao(_codigo: int) -> void:
+	sair_do_terminal()
+	if terminal != null:
+		terminal.queue_free()
+		terminal = null
+	_ao_mudar_contexto(roteador.atual, roteador.atual)
 
 
 func fala_visivel() -> String:
@@ -147,6 +271,7 @@ func fala_visivel() -> String:
 
 func _criar_pinguim(personagem: String, posicao: Vector2, direcao: int) -> Pinguim:
 	var p := Pinguim.new()
+	p.process_mode = Node.PROCESS_MODE_PAUSABLE
 	p.personagem = personagem
 	p.position = posicao
 	p.direcao = direcao
@@ -191,3 +316,78 @@ func _criar_interface() -> void:
 	_caixa.add_child(_fala)
 	_caixa.hide()
 	camada.add_child(_caixa)
+
+
+func _criar_camada_terminal() -> void:
+	_camada_terminal = CanvasLayer.new()
+	_camada_terminal.layer = 10
+	add_child(_camada_terminal)
+	_moldura = Panel.new()
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = COR_TELA
+	estilo.border_color = COR_FOSFORO
+	estilo.border_width_top = 1
+	_moldura.add_theme_stylebox_override("panel", estilo)
+	_camada_terminal.add_child(_moldura)
+	_dica_terminal = Label.new()
+	_dica_terminal.text = DICA_TERMINAL
+	_dica_terminal.add_theme_font_size_override("font_size", 8)
+	_dica_terminal.add_theme_color_override("font_color", Color(COR_FOSFORO, 0.8))
+	_dica_terminal.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_moldura.add_child(_dica_terminal)
+	_criar_objetivo()
+	_pausa = ColorRect.new()
+	(_pausa as ColorRect).color = Color(0, 0, 0, 0.6)
+	_pausa.size = TELA
+	var aviso := Label.new()
+	aviso.text = DICA_PAUSA
+	aviso.size = TELA
+	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	aviso.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	aviso.add_theme_color_override("font_color", COR_FOSFORO)
+	aviso.add_theme_font_size_override("font_size", 14)
+	_pausa.add_child(aviso)
+	var camada_pausa := CanvasLayer.new()
+	camada_pausa.layer = 20
+	add_child(camada_pausa)
+	camada_pausa.add_child(_pausa)
+
+
+func _criar_objetivo() -> void:
+	objetivo = PanelContainer.new()
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color(COR_TELA, 0.85)
+	estilo.border_color = COR_FOSFORO
+	estilo.set_border_width_all(1)
+	estilo.set_content_margin_all(6)
+	objetivo.add_theme_stylebox_override("panel", estilo)
+	objetivo.position = Vector2(TELA.x - 196, 6)
+	objetivo.custom_minimum_size = Vector2(190, 0)
+	var coluna := VBoxContainer.new()
+	objetivo.add_child(coluna)
+	_titulo_objetivo = Label.new()
+	_titulo_objetivo.add_theme_font_size_override("font_size", 10)
+	_titulo_objetivo.add_theme_color_override("font_color", COR_FOSFORO)
+	coluna.add_child(_titulo_objetivo)
+	_lista_objetivo = Label.new()
+	_lista_objetivo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lista_objetivo.add_theme_font_size_override("font_size", 8)
+	_lista_objetivo.add_theme_color_override("font_color", COR_TEXTO)
+	coluna.add_child(_lista_objetivo)
+	objetivo.hide()
+	var camada := CanvasLayer.new()
+	camada.layer = 5
+	add_child(camada)
+	camada.add_child(objetivo)
+
+
+## Acoplado: a parte de baixo da tela, com a estação visível em cima. Tela cheia: tudo.
+func _posicionar_terminal(tela_cheia: bool) -> void:
+	var topo := 0.0 if tela_cheia else roundf(TELA.y * (1.0 - ACOPLADO))
+	_moldura.position = Vector2(0, topo)
+	_moldura.size = Vector2(TELA.x, TELA.y - topo)
+	_dica_terminal.position = Vector2(0, _moldura.size.y - 11)
+	_dica_terminal.size = Vector2(TELA.x - 4, 10)
+	if terminal != null:
+		terminal.position = Vector2(2, 2)
+		terminal.size = _moldura.size - Vector2(4, 14)

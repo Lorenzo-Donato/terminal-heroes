@@ -7,6 +7,8 @@ extends Control
 
 signal sessao_encerrada(codigo: int)
 signal falha(motivo: String)
+## O labd abriu a sessão e mandou o contexto da missão: host, título e objetivos.
+signal missao_aberta(contexto: Dictionary)
 
 const COR_FUNDO := Color("#0c1612")
 const COR_TEXTO := Color("#d5e9c2")
@@ -67,6 +69,21 @@ func conectar(caminho: String = ClienteLabd.caminho_padrao()) -> void:
 		cliente.enviar(ProtocoloLabd.abrir_sessao(missao, t.x, t.y))
 
 
+## Esconde o terminal sem fechar a sessão: o shell continua vivo no laboratório e o labd para de
+## mandar a grade até `mostrar`.
+func ocultar() -> void:
+	hide()
+	if sessao > 0:
+		cliente.enviar(ProtocoloLabd.simples("ocultar", sessao))
+
+
+func mostrar() -> void:
+	show()
+	grab_focus()
+	if sessao > 0:
+		cliente.enviar(ProtocoloLabd.simples("mostrar", sessao))
+
+
 func tamanho_em_celulas() -> Vector2i:
 	return Vector2i(maxi(10, int(size.x / _celula.x)), maxi(2, int(size.y / _celula.y)))
 
@@ -117,6 +134,7 @@ func _ao_receber(mensagem: Dictionary) -> void:
 	match mensagem.get("tipo", ""):
 		"sessao_aberta":
 			sessao = int(mensagem["sessao"])
+			missao_aberta.emit(mensagem)
 		"grade":
 			if int(mensagem.get("sessao", 0)) == sessao:
 				grade = mensagem
