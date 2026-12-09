@@ -1,6 +1,6 @@
 extends Control
-## Tela inicial. Enter abre o terminal vivo (M2), ligado a um laboratório Linux de verdade.
-## Mundo e missões entram nos marcos M3 a M5 (docs/roadmap.md).
+## Tela inicial. Enter entra na estação polar (M3), onde o CRT abre o terminal vivo.
+## Missões entram nos marcos M4 e M5 (docs/roadmap.md).
 
 const PROMPT := "penguin@antarctica:~$ whoami"
 const PISCAR_SEGUNDOS := 0.5
@@ -25,7 +25,7 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(evento: InputEvent) -> void:
 	if evento is InputEventKey and evento.pressed and evento.keycode in [KEY_ENTER, KEY_KP_ENTER]:
-		get_tree().change_scene_to_file("res://cenas/terminal.tscn")
+		get_tree().change_scene_to_file("res://cenas/estacao.tscn")
 
 
 func _atualizar_linha() -> void:

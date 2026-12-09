@@ -35,9 +35,9 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 
 ## M3 — The First Penguin (1–2 semanas)
 
-- [ ] Importar os cinco pinguins com âncora nos pés ([auditoria](assets/auditoria-sprites.md))
-- [ ] Movimento em 8 direções normalizado, câmera e colisão
-- [ ] Uma sala da estação polar com porta, CRT e NPC
+- [x] Importar os cinco pinguins com âncora nos pés ([auditoria](assets/auditoria-sprites.md), `tools/sprites/importar.py`)
+- [x] Movimento em 8 direções normalizado, câmera e colisão
+- [x] Uma sala da estação polar com porta, CRT e NPC
 
 ## M4 — Context Is Everything (1–2 semanas)
 

@@ -4,7 +4,15 @@
 
 - Licença MIT.
 
-### M2 — The Living Terminal (em andamento)
+### M3 — The First Penguin
+
+- Os cinco pinguins importados do PixelLab por `tools/sprites/importar.py`: uma folha 9x8 de células 64x64 por personagem, com os pés na mesma linha de base em todas as direções.
+- `Pinguins` (SpriteFrames com `parado_<direção>` e `andar_<direção>`) e `Pinguim` (CharacterBody2D com colisão nos pés e movimento em 8 direções normalizado).
+- Primeira sala da estação: paredes com colisão, câmera presa à sala, CRT que abre o terminal vivo, pinguim da estação que conversa e porta trancada da sala do servidor. WASD ou setas para andar; E ou espaço para interagir.
+- A tela inicial agora entra na estação.
+- Testes: `testes/estacao.gd` (física, colisão, câmera e interações), testes de unidade dos pinguins e do importador.
+
+### M2 — The Living Terminal
 
 - Laboratório em Debian 13 (trixie) slim, imagem `lab-debian:0.2`, com páginas de manual, `htop` e `tree`.
 - Sessões de terminal por PTY no labd: portas `AbridorDeTerminais` e `CanalTerminal`, adaptador `processo/pty_posix`, `Laboratorio::abrirSessao` ([ADR 0008](docs/adr/0008-sessoes-por-pty-no-labd.md)).

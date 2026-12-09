@@ -88,5 +88,13 @@ jobs:
       - name: Testes de unidade do frontend
         run: ./godot --headless --path apps/godot --script res://testes/rodar.gd
 
+      - name: Testes da estação (física, colisão e interações)
+        run: ./godot --headless --path apps/godot --script res://testes/estacao.gd
+
+      - name: Testes do importador de sprites
+        run: |
+          pip install --user pillow==13.0.0
+          python3 -m unittest discover -s tools/sprites -v
+
       - name: Abre a cena principal
         run: ./godot --headless --path apps/godot --quit-after 30

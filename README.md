@@ -25,7 +25,8 @@ O projeto está no **M2 — The Living Terminal**: o labd já cria, reseta e des
 | Arquitetura em portas e adaptadores com 11 fitness functions no CI | Implementado e testado |
 | Projeto Godot 4.7 com configuração de pixel art e tela inicial | Implementado, abre em modo headless |
 | Terminal desenhado na Godot (libghostty-vt e protocolo local) | Implementado; testado de ponta a ponta no CI |
-| Mundo, missões | Planejado (M3 a M5) |
+| Estação polar: cinco pinguins, movimento em 8 direções, primeira sala com CRT, NPC e porta | Implementado; testado com física no CI |
+| Missões | Planejado (M4 e M5) |
 | Máquinas virtuais QEMU, Windows | Planejado (M6) |
 
 Referência rápida: o [guia do projeto](docs/guia/index.html) (regras, comandos, receitas, roadmap) e o [painel de arquitetura](docs/painel/arquitetura.html) (acoplamento, complexidade ciclomática, testes). São HTML: abra no navegador a partir do clone.
