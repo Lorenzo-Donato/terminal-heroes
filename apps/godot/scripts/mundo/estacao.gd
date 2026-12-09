@@ -83,7 +83,9 @@ var _objetivos: Array = []
 var _cumpridos: Array = []
 var _validar_em := -1.0
 var _reiniciar_ao_abrir := false
-var _comemorar: Label
+var _comemorar: Aviso
+## A primeira validação depois de abrir a missão só mostra o estado; os avisos vêm das seguintes.
+var _avisar_cumpridos := false
 
 
 func _ready() -> void:
@@ -129,8 +131,8 @@ func _ao_redimensionar_tela() -> void:
 	_pausa.size = t
 	_pausa.get_child(0).size = t
 	objetivo.position = Vector2(t.x - 196, 6)
-	_comemorar.position = Vector2(0, 40)
-	_comemorar.size = Vector2(t.x, 24)
+	_comemorar.position = Vector2(40, 40)
+	_comemorar.size = Vector2(t.x - 80, 48)
 	_ao_mudar_contexto(roteador.atual, roteador.atual)
 
 
@@ -331,6 +333,7 @@ func _ao_abrir_missao(contexto: Dictionary) -> void:
 	_titulo_objetivo.text = str(contexto.get("titulo", ""))
 	_objetivos = contexto.get("objetivos", [])
 	_cumpridos = []
+	_avisar_cumpridos = false
 	_dicas = contexto.get("dicas", [])
 	_proxima_dica = 0
 	_desenhar_objetivos()
@@ -352,7 +355,13 @@ func _desenhar_objetivos() -> void:
 
 ## O labd conferiu os objetivos no laboratório.
 func _ao_validar(estado: Dictionary) -> void:
-	_cumpridos = estado.get("objetivos", [])
+	var cumpridos: Array = estado.get("objetivos", [])
+	if _avisar_cumpridos:
+		for i in Aviso.novos_cumpridos(_cumpridos, cumpridos):
+			if i < _objetivos.size():
+				_comemorar.avisar("✓ " + str(_objetivos[i]))
+	_avisar_cumpridos = true
+	_cumpridos = cumpridos
 	_desenhar_objetivos()
 	var missao := terminal.missao if terminal != null else ""
 	if estado.get("completa", false) and missao in Campanha.MISSOES and not progresso.completa(missao):
@@ -364,12 +373,11 @@ func _ao_validar(estado: Dictionary) -> void:
 func concluir_missao(missao: String) -> void:
 	progresso.marcar(missao, true)
 	npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
-	_comemorar.text = "Missão concluída: %s" % Campanha.TITULOS[missao]
+	var texto := "★ Missão concluída: %s ★" % Campanha.TITULOS[missao]
 	if missao == Campanha.PORTA:
 		_abrir_porta(true)
-		_comemorar.text += "\nPorta aberta!"
-	_comemorar.show()
-	get_tree().create_timer(3.5).timeout.connect(_comemorar.hide)
+		texto += "\nPorta aberta!"
+	_comemorar.avisar(texto, true)
 	_lista_objetivo.text += "\n\n" + Campanha.PARABENS[missao]
 
 
@@ -389,6 +397,7 @@ func reiniciar_missao() -> void:
 		for o in _objetos_da_missao():
 			o.fechar()
 	_cumpridos = []
+	_avisar_cumpridos = false
 	_desenhar_objetivos()
 	if terminal != null and terminal.sessao > 0:
 		terminal.reiniciar_missao()
@@ -469,11 +478,8 @@ func _criar_interface() -> void:
 	_caixa.add_child(_fala)
 	_caixa.hide()
 	camada.add_child(_caixa)
-	_comemorar = Label.new()
-	_comemorar.add_theme_font_size_override("font_size", 16)
+	_comemorar = Aviso.new()
 	_comemorar.add_theme_color_override("font_color", COR_FOSFORO)
-	_comemorar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_comemorar.hide()
 	camada.add_child(_comemorar)
 
 

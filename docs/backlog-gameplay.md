@@ -4,7 +4,7 @@ Ideias e prioridades anotadas depois do primeiro teste completo do jogo no Windo
 
 ## Checklist
 
-- [ ] Feedback imediato ao concluir objetivos e missões
+- [ ] Feedback imediato ao concluir objetivos e missões (primeira versão: aviso por objetivo e comemoração no fim; falta som e reação do mundo)
 - [ ] Engine de contexto e inteligência dos terminais
 - [ ] Consequências físicas das ações no Linux
 - [ ] Interações mais dinâmicas com o terminal

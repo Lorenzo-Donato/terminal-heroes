@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_testar_tiles()
 	_testar_gerador()
 	_testar_roteador()
+	_testar_aviso()
 	print("godot: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 	quit(0 if _falhas == 0 else 1)
 
@@ -273,3 +274,19 @@ func _testar_roteador() -> void:
 	solta.pressed = false
 	conferir(r.acao(solta) == "", "soltar tecla não é ação")
 	conferir(mudancas.size() == 6 and mudancas[0] == [C.EXPLORACAO, C.DIALOGO], "sinal a cada mudança (%d)" % mudancas.size())
+
+
+func _testar_aviso() -> void:
+	conferir(Aviso.novos_cumpridos([], [true, false, true]) == [0, 2], "aviso: tudo que já vem cumprido é novo contra o vazio")
+	conferir(Aviso.novos_cumpridos([true, false, true], [true, true, true]) == [1], "aviso: só o que acabou de ser cumprido")
+	conferir(Aviso.novos_cumpridos([true, true], [false, true]).is_empty(), "aviso: desfazer um objetivo não avisa")
+	var aviso := Aviso.new()
+	root.add_child(aviso)
+	aviso.avisar("✓ um")
+	aviso.avisar("✓ dois")
+	conferir(aviso.visible and aviso.text == "✓ um" and aviso.ocupado(), "aviso: mostra o primeiro e guarda o segundo")
+	aviso._process(Aviso.DURACAO + 0.01)
+	conferir(aviso.text == "✓ dois", "aviso: depois do tempo, o próximo da fila")
+	aviso._process(Aviso.DURACAO + 0.01)
+	conferir(not aviso.visible and not aviso.ocupado(), "aviso: fila vazia, some")
+	aviso.free()

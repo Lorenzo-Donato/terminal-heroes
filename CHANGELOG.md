@@ -4,6 +4,11 @@
 
 - Licença MIT.
 
+### Feedback ao cumprir objetivos
+
+- Cada objetivo cumprido aparece na hora num aviso com brilho de fósforo, e o fim da missão ganha uma comemoração maior. Os avisos entram numa fila (`Aviso`), um de cada vez.
+- A primeira conferência depois de abrir ou reiniciar a missão só mostra o estado, sem avisar o que já vinha cumprido.
+
 ### Before the Storm
 
 - Nova missão entre A Home for Everything e The Silent Radio, para fechar a lacuna de `cd`, `pwd` e `cp` na progressão básica: vem tempestade e o jogador copia a pasta `mapas` inteira (com subpastas) e o diário mais recente para o disco de backup em `/srv/backup`, e grava o caminho absoluto da pasta do farol.
