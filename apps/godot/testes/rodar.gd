@@ -289,6 +289,7 @@ func _testar_roteador() -> void:
 		conferir(r.acao(_tecla(tecla)) == "", "no terminal, a tecla %s vai para o shell" % OS.get_keycode_string(tecla))
 	conferir(r.acao(_tecla(KEY_F11)) == "terminal_alternar" and r.acao(_tecla(KEY_F10)) == "terminal_sair", "F11 e F10 no terminal")
 	conferir(r.acao(_tecla(KEY_F12)) == "pausar", "F12 pausa no terminal")
+	conferir(r.acao(_tecla(KEY_F1)) == "dica", "F1 pede uma dica no terminal")
 	conferir(r.ir(C.TERMINAL_TELA_CHEIA) and r.nome() == "TerminalFullscreen", "acoplado vai para tela cheia")
 	conferir(r.pausar() and r.atual == C.PAUSA and not r.movimento_livre(), "pausa")
 	conferir(not r.ir(C.EXPLORACAO), "da pausa só se sai retomando")

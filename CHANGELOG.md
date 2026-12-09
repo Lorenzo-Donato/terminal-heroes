@@ -4,6 +4,12 @@
 
 - Licença MIT.
 
+### Who Am I? redondinha
+
+- O terminal da primeira missão abre com um recado: o que é um comando, que se aperta Enter, por onde começar (`cat bem-vindo.txt`) e que F1 dá dica. A mensagem de boas-vindas ensina `echo` e `>` com um exemplo.
+- Objetivos em ordem de dificuldade: primeiro a palavra-código (só `cat` e `echo`), depois `whoami` e por fim `id`, reaproveitando o `>`. Aceita mais jeitos certos: maiúsculas e espaços em volta, e a saída inteira de `id` no `uid.txt`.
+- F1 no terminal mostra a próxima dica no painel de objetivos, de qualquer missão, sem precisar sair do terminal e ir até o pinguim da estação. As dicas da Who Am I? foram reescritas para quem nunca viu um terminal.
+
 ### Terminal sem travar e objetivos ao lado
 
 - A validação dos objetivos roda em segundo plano no labd. Antes, cada Enter disparava vários `podman exec` na mesma thread do terminal, e ele congelava até todos terminarem (pior no WSL). Pedidos que chegam durante uma validação viram uma só conferência a mais, e reiniciar a missão descarta resultados antigos.

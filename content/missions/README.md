@@ -29,7 +29,7 @@ Manifestos declarativos das missões, conforme o [ADR 0006](../../docs/adr/0006-
 | Missão | Ensina | Solução esperada | Recusado |
 | --- | --- | --- | --- |
 | `treino` | whoami, pwd, ls (só orientação, usada nos testes) | — | — |
-| `who-am-i` | cat, whoami, id, `>` | `whoami > ~/identidade.txt`, `id -u > ~/uid.txt`, a palavra-código em `~/resposta.txt` | outro usuário, uid errado |
+| `who-am-i` | cat, echo, whoami, id, `>` | a palavra-código em `~/resposta.txt` (primeiro, só com cat e echo), `whoami > ~/identidade.txt`, `id -u` ou `id` inteiro em `~/uid.txt`; maiúsculas e espaços em volta não importam | outro usuário, uid errado, a resposta no arquivo errado |
 | `forgotten-manual` | man, --help, ls -a, wc, sort | o código do arquivo oculto, a contagem de linhas (com ou sem o nome do arquivo), os nomes ordenados | o arquivo errado, contagem errada, nomes fora de ordem |
 | `home-for-everything` | mkdir, mv, rm, `*` | pastas `fotos` e `notas`, cada arquivo movido, os `.tmp` apagados | copiar em vez de mover, apagar tudo |
 | `before-the-storm` | cd, pwd, cp, `cp -r`, caminhos absolutos e relativos | a pasta `mapas` inteira em `/srv/backup`, o diário mais recente como `diario.txt`, o caminho absoluto da pasta do farol em `~/caminho.txt` | mover em vez de copiar, `cp` sem `-r`, o diário errado, caminho relativo ou pasta errada |

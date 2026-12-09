@@ -4,10 +4,10 @@ extends RefCounted
 ##   EXPLORACAO: o pinguim anda; interagir usa o objeto perto; Esc ou F12 pausa.
 ##   DIALOGO: uma fala aberta; o pinguim para; interagir ou Esc fecha.
 ##   TERMINAL_ACOPLADO: o terminal ocupa a parte de baixo da tela, por cima da estação, e recebe
-##     o teclado; F11 vai para tela cheia, F10 volta à exploração, F12 pausa.
+##     o teclado; F11 vai para tela cheia, F10 volta à exploração, F12 pausa, F1 dá uma dica.
 ##   TERMINAL_TELA_CHEIA: igual, com o terminal na tela toda; F11 volta para acoplado.
 ##   PAUSA: tudo para; Esc ou F12 volta ao contexto de antes.
-## Nos terminais, Esc e as outras teclas vão para o shell; só F10, F11 e F12 são do jogo.
+## Nos terminais, Esc e as outras teclas vão para o shell; só F1, F10, F11 e F12 são do jogo.
 
 signal mudou(anterior: Contexto, atual: Contexto)
 
@@ -74,7 +74,7 @@ func nome() -> String:
 
 
 ## O que um evento significa no contexto atual: "interagir", "fechar", "pausar", "retomar",
-## "terminal_alternar", "terminal_sair" ou "" (o evento não é do jogo: segue para quem tem foco,
+## "terminal_alternar", "terminal_sair", "dica" ou "" (o evento não é do jogo: segue para quem tem foco,
 ## como o terminal).
 func acao(evento: InputEvent) -> String:
 	if not evento.is_pressed() or evento.is_echo():
@@ -96,6 +96,8 @@ func acao(evento: InputEvent) -> String:
 				return "terminal_alternar"
 			if evento.is_action("terminal_sair"):
 				return "terminal_sair"
+			if evento.is_action("dica"):
+				return "dica"
 			if f12:
 				return "pausar"
 		Contexto.PAUSA:

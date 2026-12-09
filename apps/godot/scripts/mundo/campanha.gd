@@ -19,7 +19,7 @@ const TITULOS := {
 
 ## O que o pinguim da estação diz antes de você abrir o terminal da missão.
 const APRESENTACAO := {
-	"who-am-i": "Bem-vindo à estação Antarctica, recruta! O rádio da base só fala com quem se identifica. Usa aquele CRT bege e lê a mensagem que deixaram pra você.",
+	"who-am-i": "Bem-vindo à estação Antarctica, recruta! O rádio da base só fala com quem se identifica. Usa aquele CRT bege e lê a mensagem que deixaram pra você. Se travar, aperta F1 no terminal que eu te sopro uma dica.",
 	"forgotten-manual": "O bibliotecário sumiu e deixou um código escondido no arquivo. Ninguém decora todos os comandos: o segredo é saber ler o manual.",
 	"home-for-everything": "O depósito virou uma bagunça: fotos, notas e lixo, tudo misturado. Arruma pra mim? Uma pasta pra cada coisa.",
 	"before-the-storm": "Vem tempestade aí e o disco da estação pode não aguentar. Copia os mapas e o diário pro disco de backup antes que seja tarde. Copiar, hein, não mover!",
