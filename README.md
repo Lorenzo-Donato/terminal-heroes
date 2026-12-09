@@ -37,6 +37,15 @@ Referência rápida: o [guia do projeto](docs/guia/index.html) (regras, comandos
 
 A Godot desenha o mundo e o terminal; um processo C++20 separado, o **labd**, cuida dos laboratórios Linux, das sessões e da validação. O shell do jogador nunca roda no computador do jogador, só dentro do laboratório. Detalhes em [visão geral](docs/arquitetura/visao-geral.md) e nos [ADRs](docs/adr/README.md).
 
+## Instalar e jogar
+
+Não precisa compilar nada nem instalar a Godot ([ADR 0012](docs/adr/0012-distribuicao-por-release.md)). O mesmo comando instala e atualiza, e só baixa o que mudou.
+
+- **Windows 10/11:** baixe [Instalar-Terminal-Heroes.cmd](https://github.com/Lorenzo-Donato/terminal-heroes/releases/latest/download/Instalar-Terminal-Heroes.cmd) e abra. Se o WSL ainda não estiver instalado, ele instala, pede para reiniciar e criar o usuário do Ubuntu; rode de novo depois disso. Ou, no PowerShell: `irm https://github.com/Lorenzo-Donato/terminal-heroes/releases/latest/download/instalar.ps1 | iex`
+- **Linux (Ubuntu/Debian):** `curl -fsSL https://github.com/Lorenzo-Donato/terminal-heroes/releases/latest/download/instalar.sh | bash`
+
+Depois, abra "Terminal Heroes" pelo atalho. Para atualizar, use o atalho "Atualizar Terminal Heroes" (o menu do jogo avisa quando sai versão nova).
+
 ## Compilar o labd
 
 Requisitos: CMake 3.20+ e um compilador C++20 (GCC 12+, Clang 15+ ou MSVC 2022).
@@ -64,7 +73,7 @@ Para usar um laboratório na mão:
 
 Instale a [Godot 4.7](https://godotengine.org/download), compile o labd com o emulador (`-DTH_GHOSTTY=ON`, veja o [CONTRIBUTING](CONTRIBUTING.md)) e construa a imagem do laboratório. Depois abra `apps/godot/project.godot` e rode. Na tela inicial, Enter entra na estação: WASD ou setas para andar, E ou espaço para interagir. O CRT bege abre o terminal ligado a um laboratório Linux de verdade, por cima da estação: F11 alterna entre acoplado e tela cheia, F10 volta à estação (a sessão continua) e Esc ou F12 pausam. A Godot procura o labd em `build/libs/labd/labd`; para usar outro caminho, defina `TH_LABD`.
 
-No Windows, o labd roda dentro do WSL 2 ([ADR 0011](docs/adr/0011-labd-no-wsl.md)). Com uma distribuição Ubuntu ou Debian instalada, prepare uma vez com `tools\windows\preparar.cmd` (instala o Podman e o compilador no WSL, compila o labd e constrói a imagem) e abra o jogo normalmente.
+No Windows, o labd roda dentro do WSL 2 ([ADR 0011](docs/adr/0011-labd-no-wsl.md)). Para desenvolver com o labd compilado do repositório, com uma distribuição Ubuntu ou Debian instalada, prepare uma vez com `tools\windows\preparar.cmd` (instala o Podman e o compilador no WSL, compila o labd e constrói a imagem) e abra o jogo normalmente.
 
 ## Documentos
 

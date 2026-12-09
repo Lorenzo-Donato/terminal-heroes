@@ -14,7 +14,7 @@ Ideias e prioridades anotadas depois do primeiro teste completo do jogo no Windo
 - [ ] Currículo abrangente do básico ao Linux avançado
 - [ ] Investigar gargalos de desempenho
 - [ ] Reforçar segurança e isolamento dos laboratórios
-- [ ] Automatizar instalação e distribuição
+- [x] Automatizar instalação e distribuição ([ADR 0012](adr/0012-distribuicao-por-release.md))
 - [ ] Suporte ao teclado brasileiro ABNT2 (AltGr resolvido; falta testar as teclas mortas de acento no Windows)
 - [ ] Suporte a acentos, caracteres especiais e atalhos
 - [ ] Localização em português e inglês
@@ -81,7 +81,9 @@ Pergunta: dá para abrir o jogo com poucos cliques ou um só comando? Sim. O que
 | Podman | Sim | Sim, na arquitetura atual |
 | WSL 2 (Windows) | Sim | Sim, enquanto o labd rodar no WSL ([ADR 0011](adr/0011-labd-no-wsl.md)) |
 
-Caminho proposto:
+Feito no 0.2.0 ([ADR 0012](adr/0012-distribuicao-por-release.md)): release no GitHub com o jogo exportado, o labd portátil e a imagem em tarball; `instalar.sh` no Linux e `Instalar-Terminal-Heroes.cmd` no Windows instalam e atualizam baixando só o que mudou. Falta testar o instalador num Windows de verdade e com alguém que nunca instalou nada.
+
+Caminho proposto (original):
 
 1. Pacote por plataforma: jogo exportado + labd compilado + imagem do laboratório em tarball (`podman load`) ou publicada num registry.
 2. Linux: um script ou AppImage que confere o Podman e carrega a imagem na primeira execução.

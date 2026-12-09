@@ -7,6 +7,7 @@ var _falhas := 0
 
 func _initialize() -> void:
 	_testar_cliente()
+	_testar_atualizacao()
 	_testar_teclas()
 	_testar_mensagens()
 	_testar_grade()
@@ -40,7 +41,21 @@ func _tecla(codigo: Key, unicode: int = 0, ctrl := false, shift := false) -> Inp
 	return e
 
 
+func _testar_atualizacao() -> void:
+	conferir(Atualizacao.mais_nova("v0.3.0", "v0.2.0"), "0.3.0 é mais nova que 0.2.0")
+	conferir(Atualizacao.mais_nova("v0.10.0", "0.9.9"), "compara número a número, não texto")
+	conferir(Atualizacao.mais_nova("v1.0", "v0.9.9"), "partes faltando contam como zero")
+	conferir(not Atualizacao.mais_nova("v0.2.0", "v0.2.0"), "a mesma versão não é nova")
+	conferir(not Atualizacao.mais_nova("v0.1.9", "v0.2.0"), "uma versão velha não é nova")
+	conferir(not Atualizacao.mais_nova("nightly", "v0.2.0"), "tag que não é versão nunca é nova")
+	conferir(Atualizacao.mais_nova("v0.3.0-beta", "v0.2.0"), "sufixo depois do hífen é ignorado")
+	conferir(Atualizacao.tag_da_resposta('{"tag_name": "v0.3.0", "name": "x"}') == "v0.3.0", "lê a tag do release")
+	conferir(Atualizacao.tag_da_resposta("<html>") == "", "resposta estranha não vira tag")
+
+
 func _testar_cliente() -> void:
+	conferir(ClienteLabd.caminho_linux("/home/x", true) == "/home/x/.local/share/terminal-heroes/labd", "jogo exportado no Linux: labd instalado")
+	conferir(ClienteLabd.caminho_linux("/home/x", false) in [ProjectSettings.globalize_path("res://").path_join("../../build/libs/labd/labd").simplify_path(), "/home/x/.local/share/terminal-heroes/labd"], "editor: labd do repositório, se compilado")
 	var linux := ClienteLabd.comando("Linux", "/x/labd")
 	conferir(linux == PackedStringArray(["/x/labd", "servir"]), "no Linux, o labd roda direto")
 	var wsl := ClienteLabd.comando("Windows", ClienteLabd.LABD_NO_WSL)
