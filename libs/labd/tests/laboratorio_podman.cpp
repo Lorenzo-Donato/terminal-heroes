@@ -163,9 +163,7 @@ void dizSeEstaRodando() {
     for (const bool rodando : {true, false}) {
         ExecutorRoteirizado executor;
         respostasDeNosso(executor);
-        executor.responder(0, rodando ? "true
-" : "false
-");
+        executor.responder(0, rodando ? "true" : "false");
         th::laboratorio::LaboratorioPodman lab(executor, terminais, especificacao());
         conferir(lab.rodando() == rodando, "um laboratório parado não conta como rodando");
         conferir(executor.pedidos.size() == 4, "confere que é do jogo antes de consultar");
