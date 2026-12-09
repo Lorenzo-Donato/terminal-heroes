@@ -46,6 +46,7 @@ struct Manifesto {
     std::string titulo;
     std::vector<Passo> preparacao;
     std::vector<Objetivo> objetivos;
+    std::vector<std::string> dicas; // da mais vaga à mais direta; o jogo mostra uma por vez
 
     // Tem o que conferir: todos os objetivos têm pelo menos uma verificação.
     [[nodiscard]] bool validavel() const noexcept;

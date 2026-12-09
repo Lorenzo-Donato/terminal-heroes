@@ -102,7 +102,7 @@ Manifesto lerManifesto(std::string_view conteudo) {
         throw ErroManifesto("manifesto não é um objeto JSON");
     }
     Manifesto m{texto(j, "nome"), texto(j, "laboratorio"), texto(j, "usuario"), texto(j, "host"), texto(j, "titulo"),
-                {}, {}};
+                {}, {}, {}};
     if (m.nome.empty() || m.nome.size() > 64 || !nucleo::nomeLaboratorioValido(m.laboratorio) ||
         !nucleo::usuarioValido(m.usuario) || !nucleo::hostValido(m.host)) {
         throw ErroManifesto("nome, laboratório, usuário ou host inválido no manifesto " + m.nome);
@@ -112,6 +112,12 @@ Manifesto lerManifesto(std::string_view conteudo) {
     }
     for (const json& o : lista(j, "objetivos")) {
         m.objetivos.push_back(objetivoDe(o));
+    }
+    for (const json& dica : lista(j, "dicas")) {
+        if (!dica.is_string() || dica.get_ref<const std::string&>().size() > maximoTexto) {
+            throw ErroManifesto("dica deve ser um texto curto");
+        }
+        m.dicas.push_back(dica.get<std::string>());
     }
     if (m.objetivos.empty()) {
         throw ErroManifesto("manifesto sem objetivos: " + m.nome);

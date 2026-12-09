@@ -57,7 +57,7 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 ## Depois da vertical slice (Alpha)
 
 - [ ] M6 — Penguin Virtual Machine: QEMU headless, overlay qcow2, QMP isolado, sessão por SSH; depois WHPX no Windows
-- [ ] M7 — Missões Who Am I, The Forgotten Manual, A Home for Everything e The Silent Radio, e o primeiro chefe
+- [ ] M7 — Missões Who Am I, The Forgotten Manual e A Home for Everything (feitas, na campanha da vertical slice), The Silent Radio e o primeiro chefe
 - [ ] Uma rodada de pesquisa de assets, só para as salas do Alpha
 
 Fora do horizonte atual: regiões além de Phosphor Village e da estação polar, multi-host completo, editor de desafios, revisão espaçada, Android e o crossover com outros jogos da franquia.

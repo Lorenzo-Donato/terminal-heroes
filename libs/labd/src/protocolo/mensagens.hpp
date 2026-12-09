@@ -32,6 +32,7 @@ struct ContextoMissao {
     std::string titulo;                 // nome da missão no painel de objetivo
     std::vector<std::string> objetivos; // passos mostrados no painel
     bool validavel = false;             // o labd sabe conferir os objetivos (pedido validar)
+    std::vector<std::string> dicas;     // da mais vaga à mais direta
 };
 
 // Resultado de conferir os objetivos de uma missão no laboratório (ADR 0006).

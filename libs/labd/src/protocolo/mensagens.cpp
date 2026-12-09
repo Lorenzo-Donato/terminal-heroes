@@ -214,7 +214,7 @@ std::string mensagemOla(std::string_view versaoLabd) {
 std::string mensagemSessaoAberta(std::uint32_t sessao, const ContextoMissao& contexto, nucleo::TamanhoTerminal t) {
     return json{{"tipo", "sessao_aberta"},     {"sessao", sessao},
                 {"host", contexto.host},       {"titulo", contexto.titulo},
-                {"objetivos", contexto.objetivos}, {"validavel", contexto.validavel},
+                {"objetivos", contexto.objetivos}, {"validavel", contexto.validavel}, {"dicas", contexto.dicas},
                 {"colunas", t.colunas},        {"linhas", t.linhas}}
         .dump();
 }

@@ -4,6 +4,14 @@
 
 - Licença MIT.
 
+### Campanha da vertical slice
+
+- Quatro missões em ordem, cada uma num laboratório próprio e validada pelo labd: Who Am I? (cat, whoami, id, redirecionamento), The Forgotten Manual (man, --help, ls -a, wc, sort), A Home for Everything (mkdir, mv, rm, curingas) e The Permission Gate, que destrava a porta do servidor.
+- O CRT abre a primeira missão não concluída; ao concluir, o jogo salva, mostra "Missão concluída", o pinguim da estação parabeniza e o CRT passa à próxima.
+- Dicas progressivas no manifesto (`dicas`, da mais vaga à mais direta), mandadas em `sessao_aberta`; com o terminal da missão aberto, cada conversa com o pinguim da estação dá a próxima.
+- R na pausa reinicia a missão do terminal; só a Permission Gate fecha a porta de novo.
+- Testes: campanha e progresso na unidade; estação passando pelas quatro missões, dicas, porta e reinício; testes adversariais de cada missão nova contra Podman real (soluções diferentes passam, o jeito errado não).
+
 ### M5 — The Permission Gate (jogo)
 
 - O CRT abre a Permission Gate. Depois de cada comando (Enter) o jogo pede ao labd que confira os objetivos, e o painel marca com ✓ os cumpridos.

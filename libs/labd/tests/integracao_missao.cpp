@@ -31,8 +31,8 @@ using th::teste::conferir;
 const std::string imagem{th::laboratorio::imagemPadrao};
 const std::string arquivo = "/srv/oficina/porta.conf";
 
-th::missao::Manifesto manifesto() {
-    std::ifstream entrada(std::filesystem::path(TH_PASTA_MISSOES) / "permission-gate.json");
+th::missao::Manifesto manifesto(const std::string& nome = "permission-gate") {
+    std::ifstream entrada(std::filesystem::path(TH_PASTA_MISSOES) / (nome + ".json"));
     std::stringstream conteudo;
     conteudo << entrada.rdbuf();
     th::missao::Manifesto m = th::missao::lerManifesto(conteudo.str());
@@ -103,6 +103,73 @@ void conteudoAlterado(LaboratorioPodman& lab, const th::missao::Manifesto& m) {
     conferir(!completa(lab, m), "reiniciar volta ao estado inicial");
 }
 
+// O jogador digitando uma linha de shell no terminal.
+int shell(LaboratorioPodman& lab, const std::string& linha) {
+    return lab.executar({"penguin", {"bash", "-c", linha}, {}, 30s}).codigo;
+}
+
+// Uma missão das que vêm antes da porta: começa aberta, o jeito errado não passa, e soluções
+// diferentes passam.
+struct Caso {
+    std::string nome;
+    std::vector<std::string> erradas;               // cada uma sozinha, a partir do início
+    std::vector<std::vector<std::string>> solucoes; // cada uma, a partir do início, completa
+};
+
+void missaoDaCampanha(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais, const Caso& caso) {
+    const th::missao::Manifesto m = manifesto(caso.nome);
+    conferir(m.validavel() && m.dicas.size() >= 3, caso.nome + ": validável e com dicas");
+    LaboratorioPodman lab(executor, terminais, {m.laboratorio, imagem, {}, m.host});
+    lab.remover();
+    lab.criar();
+    try {
+        th::missao::preparar(lab, m);
+        conferir(!completa(lab, m), caso.nome + ": começa aberta");
+        for (const std::string& errada : caso.erradas) {
+            shell(lab, errada);
+            conferir(!completa(lab, m), caso.nome + ": não passa com " + errada);
+            recomecar(lab, m);
+        }
+        for (const auto& solucao : caso.solucoes) {
+            for (const std::string& linha : solucao) {
+                conferir(shell(lab, linha) == 0, caso.nome + ": o comando funciona: " + linha);
+            }
+            const auto r = th::missao::validar(lab, m);
+            conferir(r.completa, caso.nome + ": completa com " + solucao.back());
+            recomecar(lab, m);
+        }
+    } catch (...) {
+        lab.remover();
+        throw;
+    }
+    lab.remover();
+}
+
+void campanha(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
+    missaoDaCampanha(executor, terminais, {"who-am-i",
+        {"echo root > ~/identidade.txt; id -u > ~/uid.txt; echo aurora > ~/resposta.txt",
+         "whoami > ~/identidade.txt; echo 0 > ~/uid.txt; echo aurora > ~/resposta.txt"},
+        {{"whoami > ~/identidade.txt", "id -u > ~/uid.txt", "echo aurora > ~/resposta.txt"},
+         {"printf penguin > ~/identidade.txt", "echo 1000 > ~/uid.txt", "echo AURORA > ~/resposta.txt"}}});
+    missaoDaCampanha(executor, terminais, {"forgotten-manual",
+        {"cat ~/arquivo/LEIA-ME.txt > ~/codigo.txt; wc -l < /srv/biblioteca/registro.log > ~/linhas.txt; sort ~/nomes.txt > ~/ordenados.txt",
+         "cat ~/arquivo/.codigo-secreto > ~/codigo.txt; echo 36 > ~/linhas.txt; sort ~/nomes.txt > ~/ordenados.txt",
+         "cat ~/arquivo/.codigo-secreto > ~/codigo.txt; wc -l < /srv/biblioteca/registro.log > ~/linhas.txt; cp ~/nomes.txt ~/ordenados.txt"},
+        {{"cat ~/arquivo/.codigo-secreto > ~/codigo.txt", "wc -l < /srv/biblioteca/registro.log > ~/linhas.txt",
+          "sort ~/nomes.txt > ~/ordenados.txt"},
+         {"cp ~/arquivo/.codigo-secreto ~/codigo.txt", "wc -l /srv/biblioteca/registro.log > ~/linhas.txt",
+          "sort -o ~/ordenados.txt ~/nomes.txt"}}});
+    missaoDaCampanha(executor, terminais, {"home-for-everything",
+        {"mkdir -p ~/organizado/fotos ~/organizado/notas && cp ~/bagunca/*.png ~/organizado/fotos/ && cp ~/bagunca/*.txt ~/organizado/notas/ && rm ~/bagunca/*.tmp",
+         "mkdir -p ~/organizado/fotos ~/organizado/notas && mv ~/bagunca/*.png ~/organizado/fotos/ && mv ~/bagunca/*.txt ~/organizado/notas/",
+         "rm -r ~/bagunca && mkdir -p ~/organizado/fotos ~/organizado/notas"},
+        {{"mkdir -p ~/organizado/fotos ~/organizado/notas", "mv ~/bagunca/*.png ~/organizado/fotos/",
+          "mv ~/bagunca/*.txt ~/organizado/notas/", "rm ~/bagunca/*.tmp"},
+         {"mkdir ~/organizado", "cd ~/organizado && mkdir fotos notas",
+          "find ~/bagunca -name '*.png' -exec mv {} ~/organizado/fotos/ \\;",
+          "mv ~/bagunca/nota-* ~/organizado/notas/ && find ~ -name '*.tmp' -delete"}}});
+}
+
 void cenario(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
     if (!th::laboratorio::imagemExiste(executor, imagem)) {
         std::cout << "construindo " << imagem << " (só na primeira vez)\n";
@@ -141,6 +208,7 @@ int main() {
     try {
         th::processo::AbridorPty terminais;
         cenario(executor, terminais);
+        campanha(executor, terminais);
     } catch (const std::exception& erro) {
         std::cerr << "erro: " << erro.what() << '\n';
         return EXIT_FAILURE;

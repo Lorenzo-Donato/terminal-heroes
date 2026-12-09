@@ -72,6 +72,17 @@ func _testar_mensagens() -> void:
 	conferir(ProtocoloLabd.validar("permission-gate") == {"tipo": "validar", "missao": "permission-gate"}, "pedido validar")
 	conferir(ProtocoloLabd.reiniciar("permission-gate") == {"tipo": "reiniciar", "missao": "permission-gate"}, "pedido reiniciar")
 	var arquivo := "user://teste-rodar-progresso.json"
+	var campanha := Progresso.carregar(arquivo)
+	conferir(Campanha.proxima(campanha) == "who-am-i", "a campanha começa por Who Am I?")
+	campanha.marcar("who-am-i", true)
+	campanha.marcar("home-for-everything", true)
+	conferir(Campanha.proxima(campanha) == "forgotten-manual" and Campanha.concluidas(campanha) == 2, "a próxima é a primeira não concluída")
+	for missao in Campanha.MISSOES:
+		campanha.marcar(missao, true)
+	conferir(Campanha.proxima(campanha) == Campanha.PORTA, "com tudo concluído, o CRT abre a Permission Gate de novo")
+	conferir(Campanha.MISSOES.back() == Campanha.PORTA, "a porta é a última missão")
+	for missao in Campanha.MISSOES:
+		conferir(Campanha.TITULOS.has(missao) and Campanha.APRESENTACAO.has(missao) and Campanha.PARABENS.has(missao), "%s tem título e falas" % missao)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
 	var p := Progresso.carregar(arquivo)
 	conferir(not p.completa("permission-gate"), "progresso começa vazio")

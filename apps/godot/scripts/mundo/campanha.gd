@@ -1,0 +1,45 @@
+class_name Campanha
+extends RefCounted
+## A campanha da vertical slice: as missões em ordem, cada uma num laboratório próprio, validadas
+## pelo labd. O CRT abre a primeira que ainda não foi concluída; a última é a Permission Gate, que
+## destrava a porta do servidor. O que cada missão pede e confere está nos manifestos do labd
+## (content/missions); aqui ficam só a ordem e o que o pinguim da estação fala sobre cada uma.
+
+const PORTA := "permission-gate"
+const MISSOES := ["who-am-i", "forgotten-manual", "home-for-everything", PORTA]
+
+const TITULOS := {
+	"who-am-i": "Who Am I?",
+	"forgotten-manual": "The Forgotten Manual",
+	"home-for-everything": "A Home for Everything",
+	PORTA: "The Permission Gate",
+}
+
+## O que o pinguim da estação diz antes de você abrir o terminal da missão.
+const APRESENTACAO := {
+	"who-am-i": "Bem-vindo à estação Antarctica, recruta! O rádio da base só fala com quem se identifica. Usa aquele CRT bege e lê a mensagem que deixaram pra você.",
+	"forgotten-manual": "O bibliotecário sumiu e deixou um código escondido no arquivo. Ninguém decora todos os comandos: o segredo é saber ler o manual.",
+	"home-for-everything": "O depósito virou uma bagunça: fotos, notas e lixo, tudo misturado. Arruma pra mim? Uma pasta pra cada coisa.",
+	PORTA: "A porta do servidor travou depois que alguém mexeu nas permissões da configuração dela. O controlador da porta precisa ler o arquivo, mas ninguém de fora pode.",
+}
+
+## O que ele diz quando a missão acaba.
+const PARABENS := {
+	"who-am-i": "O rádio reconheceu você, penguin! Agora a biblioteca precisa de ajuda: volta ao CRT.",
+	"forgotten-manual": "Achou o código e ainda leu o manual! Quem sabe procurar não precisa decorar. Próxima: o depósito.",
+	"home-for-everything": "Que diferença! Cada coisa no seu lugar. Agora o desafio de verdade: a porta do servidor.",
+	PORTA: "Você conseguiu! O controlador lê a configuração, ninguém de fora lê, e a porta abriu. Isso é permissão certa, não permissão demais.",
+}
+
+
+## A primeira missão ainda não concluída; com tudo concluído, a última (para jogar de novo).
+static func proxima(progresso: Progresso) -> String:
+	for missao in MISSOES:
+		if not progresso.completa(missao):
+			return missao
+	return MISSOES.back()
+
+
+## Quantas missões da campanha já foram concluídas.
+static func concluidas(progresso: Progresso) -> int:
+	return MISSOES.filter(func(m: String) -> bool: return progresso.completa(m)).size()
