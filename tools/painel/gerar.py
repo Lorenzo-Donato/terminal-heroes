@@ -321,7 +321,12 @@ def tiles(itens: list[tuple[str, str]]) -> str:
 
 
 def svg_camadas(modulos: dict[str, Modulo]) -> str:
-    niveis = {"nucleo": 3, "processo": 2, "laboratorio": 2, "sessao": 2, "vt": 2, "protocolo": 1, "missao": 1, "app": 0}
+    # Nível de cada módulo derivado de CAMADAS (app embaixo, nucleo no alto): módulo novo não quebra o desenho.
+    profundidade: dict[str, int] = {}
+    for nome in ORDEM:
+        profundidade[nome] = 1 + max((profundidade[d] for d in CAMADAS[nome]), default=-1)
+    topo = max(profundidade.values())
+    niveis = {nome: topo - p for nome, p in profundidade.items()}
     largura, altura, caixa_l, caixa_a = 900, 400, 180, 56
     posicoes, por_nivel = {}, defaultdict(list)
     for nome in ORDEM:
