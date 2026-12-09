@@ -11,6 +11,18 @@
 - A imagem do laboratório fica no cache do CI, renovada quando o Containerfile muda e uma vez por mês.
 - Toda missão validável de `content/missions` precisa ter casos adversariais no teste de integração, senão o teste falha.
 
+### Terminal mais amigável
+
+- Ctrl+C copia quando há texto selecionado (sem seleção continua interrompendo o programa) e Ctrl+V cola, como no Windows Terminal; Ctrl+Shift+C e Ctrl+Shift+V seguem valendo. O botão direito copia a seleção ou, sem seleção, cola.
+- Ctrl+= e Ctrl+- mudam o tamanho da letra (de 8 a 24) e Ctrl+0 volta ao normal; o tamanho vale para todos os terminais da partida.
+- Teclado ABNT2: AltGr chega como Ctrl+Alt no Windows, e agora o caractere dele (AltGr+Q é "/", AltGr+E é "°") vai ao shell em vez de virar atalho.
+- Margem entre a borda e o texto, e a barra de dicas do terminal mostra os atalhos novos.
+
+### Feedback ao cumprir objetivos
+
+- Cada objetivo cumprido aparece na hora num aviso com brilho de fósforo, e o fim da missão ganha uma comemoração maior. Os avisos entram numa fila (`Aviso`), um de cada vez.
+- A primeira conferência depois de abrir ou reiniciar a missão só mostra o estado, sem avisar o que já vinha cumprido.
+
 ### Before the Storm
 
 - Nova missão entre A Home for Everything e The Silent Radio, para fechar a lacuna de `cd`, `pwd` e `cp` na progressão básica: vem tempestade e o jogador copia a pasta `mapas` inteira (com subpastas) e o diário mais recente para o disco de backup em `/srv/backup`, e grava o caminho absoluto da pasta do farol.
