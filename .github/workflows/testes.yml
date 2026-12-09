@@ -23,20 +23,15 @@ jobs:
           ln -sf "$(python3 -c 'import ziglang, os; print(os.path.dirname(ziglang.__file__))')/zig" "$HOME/.local/bin/zig"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      # O zig build guarda os objetos da libghostty-vt no cache local; apontado para fora da pasta build,
-      # ele entra no cache do Actions e a recompilação (4 a 7 min) só acontece quando o commit fixado da
-      # Ghostty ou o Zig mudam. A CPU fica fixa em baseline (CMakeLists) para o cache valer em qualquer runner.
-      - name: Chave do cache do Zig
+      - name: Chave do cache da libghostty-vt
         id: zig
         run: echo "ghostty=$(sed -n 's/^set(TH_GHOSTTY_COMMIT \([0-9a-f]*\).*/\1/p' libs/labd/CMakeLists.txt)" >> "$GITHUB_OUTPUT"
 
-      - name: Cache do Zig (dependências e objetos da libghostty-vt)
+      - name: Cache do Zig (dependências da libghostty-vt)
         uses: actions/cache@v4
         with:
-          path: |
-            ~/.cache/zig
-            ~/.cache/zig-local
-          key: zig-0.17.1-baseline-${{ steps.zig.outputs.ghostty }}
+          path: ~/.cache/zig
+          key: zig-0.17.1-deps-${{ steps.zig.outputs.ghostty }}
           restore-keys: zig-0.17.1-
 
       # Imagem do laboratório: reconstruída quando o Containerfile muda e uma vez por mês (pacotes do
@@ -57,14 +52,32 @@ jobs:
           podman --version
           if [ -f ~/imagem-lab.tar ]; then podman load --quiet --input ~/imagem-lab.tar; fi
 
+      - name: Configura
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DTH_GHOSTTY=ON
+
+      # A libghostty-vt pronta (zig-out) vai para o cache pela chave do commit fixado da Ghostty: com ela
+      # no lugar, o CMake pula o zig build, que levava de 4 a 7 min em toda execução. O cache de objetos
+      # do próprio Zig não bastava (ele recompilava mesmo com o cache restaurado).
+      - name: Restaura a libghostty-vt compilada
+        id: ghostty-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: build/_deps/ghostty-src/zig-out
+          key: libghostty-vt-zig-0.17.1-release-baseline-${{ steps.zig.outputs.ghostty }}
+
       - name: Compila
         shell: bash
         run: |
           zig version
-          export ZIG_LOCAL_CACHE_DIR="$HOME/.cache/zig-local"
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DTH_GHOSTTY=ON
           cmake --build build --parallel 2>&1 | tee build.log
           if grep -E "warning:" build.log | grep -q "libs/labd"; then echo "::error::A compilação gerou warnings."; exit 1; fi
+
+      - name: Guarda a libghostty-vt compilada
+        if: steps.ghostty-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build/_deps/ghostty-src/zig-out
+          key: ${{ steps.ghostty-cache.outputs.cache-primary-key }}
 
       # Em paralelo: a fixture imagem_lab prepara a imagem uma vez e as missões rodam cada uma no seu
       # contêiner. Nenhum teste pode ser ignorado no CI.
