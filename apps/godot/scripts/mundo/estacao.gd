@@ -80,6 +80,9 @@ var _pausa: Control
 var progresso: Progresso
 ## A porta do servidor está aberta (a Permission Gate foi concluída).
 var porta_aberta := false
+var clima: Clima
+## O que o pinguim da estação diz na próxima conversa, deixado por um evento de missão.
+var _fala_pendente := ""
 var _dicas: Array = []
 var _proxima_dica := 0
 var _objetivos: Array = []
@@ -112,9 +115,10 @@ func _ready() -> void:
 			interativos.append({"nome": info["interacao"], "ponto": centro(info["celula"]), "dica": DICAS[info["interacao"]]})
 	_criar_interface()
 	_criar_camada_terminal()
+	clima = Clima.new()
+	add_child(clima)
 	progresso = Progresso.carregar(arquivo_progresso)
-	if progresso.completa(Campanha.PORTA):
-		_abrir_porta(false)
+	aplicar_mundo(false)
 	roteador.mudou.connect(_ao_mudar_contexto)
 	get_viewport().size_changed.connect(_ao_redimensionar_tela)
 	_ao_redimensionar_tela()
@@ -135,6 +139,7 @@ func _ao_redimensionar_tela() -> void:
 	_pausa.get_child(0).size = t
 	_comemorar.position = Vector2(40, 40)
 	_comemorar.size = Vector2(t.x - 80, 48)
+	clima.ajustar(t)
 	_ao_mudar_contexto(roteador.atual, roteador.atual)
 
 
@@ -281,6 +286,10 @@ func missao_atual() -> String:
 
 ## O pinguim da estação: apresenta a missão; com o terminal dela aberto, dá a próxima dica.
 func fala_do_npc() -> String:
+	if not _fala_pendente.is_empty():
+		var fala := _fala_pendente
+		_fala_pendente = ""
+		return fala
 	if Campanha.concluidas(progresso) == Campanha.MISSOES.size():
 		return FALA_FIM
 	var missao := missao_atual()
@@ -383,6 +392,7 @@ func _ao_validar(estado: Dictionary) -> void:
 		for i in Aviso.novos_cumpridos(_cumpridos, cumpridos):
 			if i < _objetivos.size():
 				_comemorar.avisar("✓ " + str(_objetivos[i]))
+				executar(EventosMissao.acoes(terminal.missao if terminal != null else "", "objetivo_concluido", i))
 	_avisar_cumpridos = true
 	_cumpridos = cumpridos
 	_desenhar_objetivos()
@@ -391,35 +401,50 @@ func _ao_validar(estado: Dictionary) -> void:
 		concluir_missao(missao)
 
 
-## Missão cumprida: fica salva, o pinguim da estação comemora e o CRT passa a abrir a próxima.
-## A Permission Gate também abre o portão do servidor e deixa a luz do painel verde.
+## Missão cumprida: fica salva, o pinguim da estação comemora, o CRT passa a abrir a próxima e o
+## mundo reage pelos eventos da missão (a Permission Gate abre o servidor, a tempestade começa...).
 func concluir_missao(missao: String) -> void:
 	progresso.marcar(missao, true)
 	_dica_objetivo.hide()
 	npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
-	var texto := "★ Missão concluída: %s ★" % Campanha.TITULOS[missao]
-	if missao == Campanha.PORTA:
-		_abrir_porta(true)
-		texto += "\nPorta aberta!"
-	_comemorar.avisar(texto, true)
+	_comemorar.avisar("★ Missão concluída: %s ★" % Campanha.TITULOS[missao], true)
 	_lista_objetivo.text += "\n\n" + Campanha.PARABENS[missao]
+	_fala_pendente = "" # a fala de uma missão anterior já não vale
+	executar(EventosMissao.de_momento(EventosMissao.acoes(missao, "missao_concluida")))
+	aplicar_mundo(true)
 
 
-func _abrir_porta(animado: bool) -> void:
-	porta_aberta = true
-	for o in _objetos_da_missao():
-		o.abrir(animado)
+## Põe a estação no estado que o progresso pede: servidor aberto ou trancado, tempo limpo ou
+## tempestade. Usado ao carregar, ao concluir e ao reiniciar uma missão.
+func aplicar_mundo(animado: bool) -> void:
+	var mundo := EventosMissao.estado(progresso)
+	if mundo["servidor_aberto"] != porta_aberta:
+		porta_aberta = mundo["servidor_aberto"]
+		for o in _objetos_da_missao():
+			if porta_aberta:
+				o.abrir(animado)
+			else:
+				o.fechar()
+	if mundo["clima"] != clima.atual:
+		clima.definir(mundo["clima"], animado)
 
 
-## Volta a missão do terminal (ou a atual) ao início: laboratório (pelo labd) e progresso; se for a
-## Permission Gate, o portão fecha e a luz volta ao vermelho.
+## As ações de momento de um evento: avisos na tela e falas para o pinguim da estação.
+func executar(acoes: Array) -> void:
+	for acao in acoes:
+		match acao.get("tipo", ""):
+			"aviso":
+				_comemorar.avisar(str(acao["texto"]))
+			"fala":
+				_fala_pendente = str(acao["texto"])
+
+
+## Volta a missão do terminal (ou a atual) ao início: laboratório (pelo labd), progresso e o que
+## os eventos dela tinham mudado no mundo (o portão fecha, a tempestade volta...).
 func reiniciar_missao() -> void:
 	var missao := terminal.missao if terminal != null else missao_atual()
 	progresso.marcar(missao, false)
-	if missao == Campanha.PORTA:
-		porta_aberta = false
-		for o in _objetos_da_missao():
-			o.fechar()
+	aplicar_mundo(false)
 	_cumpridos = []
 	_avisar_cumpridos = false
 	_desenhar_objetivos()

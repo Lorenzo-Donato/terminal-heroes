@@ -4,6 +4,12 @@
 
 - Licença MIT.
 
+### Eventos das missões e uma história contínua
+
+- Eventos declarados por missão (`EventosMissao`): ao cumprir um objetivo ou concluir a missão, o mundo reage. Ações de estado (`abrir`, `clima`) são refeitas ao carregar e ao reiniciar; ações de momento (`aviso`, `fala`) acontecem na hora. A Permission Gate deixou de ser um caso especial na estação.
+- Before the Storm termina com a nevasca começando (neve caindo e luz mais fria) e o rádio caindo; a The Silent Radio começa por causa da tempestade, e terminar ela traz o rádio de volta e o tempo limpo. O pinguim da estação comenta o que aconteceu na conversa seguinte.
+- Validador: código 125 (podman), 126 e 127 (exec) ou morte por sinal não contam mais como "acesso negado" numa verificação que espera falha.
+
 ### Who Am I? redondinha
 
 - O terminal da primeira missão abre com um recado: o que é um comando, que se aperta Enter, por onde começar (`cat bem-vindo.txt`) e que F1 dá dica. A mensagem de boas-vindas ensina `echo` e `>` com um exemplo.

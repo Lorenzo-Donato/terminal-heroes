@@ -255,6 +255,11 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 			_estacao.abrir_terminal(_estacao.missao_atual())
 			conferir(_estacao.terminal.missao == missao, "o CRT abre %s" % missao)
 			_estacao.terminal.validacao.emit({"missao": missao, "objetivos": [true], "completa": true})
+			if missao == "before-the-storm":
+				conferir(_estacao.clima.atual == Clima.TEMPESTADE, "Before the Storm concluída: a nevasca começa")
+				conferir(_estacao.fala_do_npc().contains("rádio caiu"), "e o pinguim da estação comenta na próxima conversa")
+			elif missao == "silent-radio":
+				conferir(_estacao.clima.atual == Clima.LIMPO, "The Silent Radio concluída: a tempestade passa")
 		_apertar(KEY_F10)
 		conferir(_estacao.porta_aberta and _portao(porta).aberto, "Permission Gate concluída: o portão abre")
 		conferir(_painel().luz.color == Objeto.LUZ_LIBERADO, "a luz do painel fica verde")

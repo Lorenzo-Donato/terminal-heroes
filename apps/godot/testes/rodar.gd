@@ -17,6 +17,7 @@ func _initialize() -> void:
 	_testar_gerador()
 	_testar_roteador()
 	_testar_aviso()
+	_testar_eventos()
 	print("godot: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 	quit(0 if _falhas == 0 else 1)
 
@@ -318,3 +319,24 @@ func _testar_aviso() -> void:
 	aviso._process(Aviso.DURACAO + 0.01)
 	conferir(not aviso.visible and not aviso.ocupado(), "aviso: fila vazia, some")
 	aviso.free()
+
+
+func _testar_eventos() -> void:
+	var p := Progresso.carregar("user://teste-rodar-eventos.json")
+	conferir(EventosMissao.estado(p) == EventosMissao.ESTADO_INICIAL, "eventos: sem progresso, o mundo começa trancado e limpo")
+	p.marcar("before-the-storm", true)
+	conferir(EventosMissao.estado(p)["clima"] == "tempestade", "eventos: depois do backup, tempestade")
+	p.marcar("silent-radio", true)
+	conferir(EventosMissao.estado(p)["clima"] == "limpo", "eventos: com o rádio de volta, a tempestade passa")
+	conferir(not EventosMissao.estado(p)["servidor_aberto"], "eventos: o servidor só abre com a Permission Gate")
+	p.marcar(Campanha.PORTA, true)
+	conferir(EventosMissao.estado(p)["servidor_aberto"], "eventos: Permission Gate abre o servidor")
+	p.marcar("silent-radio", false)
+	conferir(EventosMissao.estado(p)["clima"] == "tempestade", "eventos: reiniciar o rádio traz a tempestade de volta")
+	var momento := EventosMissao.de_momento(EventosMissao.acoes("before-the-storm", "missao_concluida"))
+	conferir(momento.size() == 2 and momento.all(func(a: Dictionary) -> bool: return a["tipo"] in ["aviso", "fala"]),
+		"eventos: só avisos e falas acontecem na hora; o clima é estado")
+	conferir(EventosMissao.acoes("silent-radio", "objetivo_concluido", 0).size() == 1, "eventos: objetivo cumprido tem reação própria")
+	conferir(EventosMissao.acoes("silent-radio", "objetivo_concluido", 2).is_empty(), "eventos: só o objetivo declarado reage")
+	for missao in EventosMissao.EVENTOS:
+		conferir(missao in Campanha.MISSOES, "eventos: %s é uma missão da campanha" % missao)

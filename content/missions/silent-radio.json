@@ -79,7 +79,7 @@
         "tee",
         "/home/penguin/radio/LEIA-ME.txt"
       ],
-      "entrada": "O rádio da base ficou mudo esta noite. O registro dele fica em /srv/radio/registro.log,\nmas tem linha demais para ler uma por uma: deixe os comandos procurarem por você.\n\nO técnico pediu:\n  1. só as linhas de erro, em ~/erros.log\n  2. quantos erros foram, em ~/total.txt\n  3. qual antena falhou mais vezes, em ~/antena.txt\n  4. a frequência certa em ~/radio/radio.conf (ela está no registro)\n\nComandos que ajudam: grep, wc, head, sed ou nano. O | liga a saída de um à entrada do outro.\n"
+      "entrada": "A tempestade derrubou o rádio da base. O registro dele fica em /srv/radio/registro.log,\nmas tem linha demais para ler uma por uma: deixe os comandos procurarem por você.\n\nO técnico pediu:\n  1. só as linhas de erro, em ~/erros.log\n  2. quantos erros foram, em ~/total.txt\n  3. qual antena falhou mais vezes, em ~/antena.txt\n  4. a frequência certa em ~/radio/radio.conf (ela está no registro)\n\nComandos que ajudam: grep, wc, head, sed ou nano. O | liga a saída de um à entrada do outro.\n"
     }
   ],
   "objetivos": [

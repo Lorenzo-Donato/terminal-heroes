@@ -23,7 +23,7 @@ const APRESENTACAO := {
 	"forgotten-manual": "O bibliotecário sumiu e deixou um código escondido no arquivo. Ninguém decora todos os comandos: o segredo é saber ler o manual.",
 	"home-for-everything": "O depósito virou uma bagunça: fotos, notas e lixo, tudo misturado. Arruma pra mim? Uma pasta pra cada coisa.",
 	"before-the-storm": "Vem tempestade aí e o disco da estação pode não aguentar. Copia os mapas e o diário pro disco de backup antes que seja tarde. Copiar, hein, não mover!",
-	"silent-radio": "O rádio da base ficou mudo esta noite. O registro dele tem linha demais pra ler no olho: deixa os comandos procurarem por você.",
+	"silent-radio": "A tempestade derrubou o rádio da base. O registro dele tem linha demais pra ler no olho: deixa os comandos procurarem por você.",
 	PORTA: "A porta do servidor travou depois que alguém mexeu nas permissões da configuração dela. O controlador da porta precisa ler o arquivo, mas ninguém de fora pode.",
 }
 
@@ -32,7 +32,7 @@ const PARABENS := {
 	"who-am-i": "O rádio reconheceu você, penguin! Agora a biblioteca precisa de ajuda: volta ao CRT.",
 	"forgotten-manual": "Achou o código e ainda leu o manual! Quem sabe procurar não precisa decorar. Próxima: o depósito.",
 	"home-for-everything": "Que diferença! Cada coisa no seu lugar. Mas olha o céu: vem tempestade. Precisamos de um backup.",
-	"before-the-storm": "Backup feito, e com os originais no lugar! Agora você anda pelas pastas sem se perder. Só que o rádio parou de falar...",
+	"before-the-storm": "Backup feito, e com os originais no lugar! Agora você anda pelas pastas sem se perder. Bem a tempo: olha lá fora.",
 	"silent-radio": "O rádio voltou! Achar a agulha no palheiro com grep e encadear comandos com | é metade do trabalho num servidor. Agora o desafio de verdade: a porta do servidor.",
 	PORTA: "Você conseguiu! O controlador lê a configuração, ninguém de fora lê, e a porta abriu. Isso é permissão certa, não permissão demais.",
 }
