@@ -2,6 +2,8 @@ class_name TerminalVivo
 extends Control
 ## Desenha a grade de células que o labd envia e manda o teclado de volta (M2).
 ## A grade chega pronta da libghostty-vt: aqui só há desenho e entrada, nenhuma interpretação de ANSI.
+## Roda do mouse e Shift+PageUp/PageDown/Home/End rolam o histórico; arrastar seleciona, clique
+## duplo seleciona a palavra e Ctrl+Shift+C copia.
 
 signal sessao_encerrada(codigo: int)
 signal falha(motivo: String)
@@ -9,6 +11,9 @@ signal falha(motivo: String)
 const COR_FUNDO := Color("#0c1612")
 const COR_TEXTO := Color("#d5e9c2")
 const COR_CURSOR := Color("#85c78a")
+const COR_SELECAO := Color(0.52, 0.78, 0.54, 0.35)
+const COR_BARRA := Color(0.52, 0.78, 0.54, 0.5)
+const LINHAS_POR_RODA := 3
 const NEGRITO := 1
 const SUBLINHADO := 8
 const INVERSO := 16
@@ -30,6 +35,11 @@ var _tempo := 0.0
 var _cursor_aceso := true
 var _tamanho_enviado := Vector2i.ZERO
 var _aviso := ""
+## Seleção em (coluna, linha no histórico): acompanha o texto quando a tela rola.
+var _sel_inicio := Vector2i.ZERO
+var _sel_fim := Vector2i.ZERO
+var _tem_selecao := false
+var _arrastando := false
 
 
 func _ready() -> void:
@@ -67,6 +77,26 @@ func texto_visivel() -> String:
 	for trechos in grade.get("conteudo", []):
 		linhas.append(GradeTerminal.texto_da_linha(trechos))
 	return "\n".join(linhas)
+
+
+## Texto selecionado (vazio sem seleção).
+func texto_da_selecao() -> String:
+	return GradeTerminal.texto_selecionado(grade, _sel_inicio, _sel_fim) if _tem_selecao else ""
+
+
+## Copia a seleção para a área de transferência. Devolve false se não havia o que copiar.
+func copiar() -> bool:
+	var texto := texto_da_selecao()
+	if texto.is_empty():
+		return false
+	DisplayServer.clipboard_set(texto)
+	return true
+
+
+func limpar_selecao() -> void:
+	if _tem_selecao:
+		_tem_selecao = false
+		queue_redraw()
 
 
 func _fonte_mono(peso: int) -> SystemFont:
@@ -110,9 +140,29 @@ func _ao_redimensionar() -> void:
 
 
 func _gui_input(evento: InputEvent) -> void:
-	if sessao == 0 or not evento is InputEventKey:
+	if sessao == 0:
 		return
-	var tecla := evento as InputEventKey
+	if evento is InputEventMouseButton:
+		_ao_clicar(evento as InputEventMouseButton)
+	elif evento is InputEventMouseMotion and _arrastando:
+		_sel_fim = _posicao_na_grade(evento.position)
+		_tem_selecao = _sel_fim != _sel_inicio
+		queue_redraw()
+		accept_event()
+	elif evento is InputEventKey:
+		_ao_teclar(evento as InputEventKey)
+
+
+func _ao_teclar(tecla: InputEventKey) -> void:
+	if ProtocoloLabd.e_copiar(tecla):
+		copiar()
+		accept_event()
+		return
+	var rolagem := ProtocoloLabd.rolagem_do_atalho(sessao, tecla, int(grade.get("linhas", 24)))
+	if not rolagem.is_empty():
+		cliente.enviar(rolagem)
+		accept_event()
+		return
 	if tecla.pressed and tecla.ctrl_pressed and tecla.shift_pressed and tecla.keycode == KEY_V:
 		cliente.enviar(ProtocoloLabd.colar(sessao, DisplayServer.clipboard_get()))
 	else:
@@ -120,9 +170,57 @@ func _gui_input(evento: InputEvent) -> void:
 		if pedido.is_empty():
 			return
 		cliente.enviar(pedido)
+	# Digitar volta a vista ao fim (o labd cuida disso) e desfaz a seleção.
+	limpar_selecao()
 	accept_event()
 	_cursor_aceso = true
 	_tempo = 0.0
+
+
+func _ao_clicar(botao: InputEventMouseButton) -> void:
+	if not botao.pressed and botao.button_index != MOUSE_BUTTON_LEFT:
+		return
+	match botao.button_index:
+		MOUSE_BUTTON_WHEEL_UP:
+			cliente.enviar(ProtocoloLabd.rolar(sessao, -LINHAS_POR_RODA))
+		MOUSE_BUTTON_WHEEL_DOWN:
+			cliente.enviar(ProtocoloLabd.rolar(sessao, LINHAS_POR_RODA))
+		MOUSE_BUTTON_LEFT:
+			grab_focus()
+			if not botao.pressed:
+				_arrastando = false
+			elif botao.double_click:
+				_selecionar_palavra(_posicao_na_grade(botao.position))
+			else:
+				_sel_inicio = _posicao_na_grade(botao.position)
+				_sel_fim = _sel_inicio
+				_arrastando = true
+				limpar_selecao()
+		_:
+			return
+	accept_event()
+
+
+func _selecionar_palavra(posicao: Vector2i) -> void:
+	var conteudo: Array = grade.get("conteudo", [])
+	var linha := posicao.y - GradeTerminal.deslocamento(grade)
+	if linha < 0 or linha >= conteudo.size():
+		return
+	var colunas := GradeTerminal.palavra(conteudo[linha], int(grade.get("colunas", 0)), posicao.x)
+	_sel_inicio = Vector2i(colunas.x, posicao.y)
+	_sel_fim = Vector2i(colunas.y, posicao.y)
+	_tem_selecao = true
+	_arrastando = false
+	queue_redraw()
+
+
+## Célula sob um ponto do controle, em (coluna, linha no histórico).
+func _posicao_na_grade(ponto: Vector2) -> Vector2i:
+	var colunas := maxi(1, int(grade.get("colunas", 1)))
+	var linhas := maxi(1, int(grade.get("linhas", 1)))
+	var coluna := clampi(int(ponto.x / _celula.x), 0, colunas - 1)
+	var linha := clampi(int(ponto.y / _celula.y), 0, linhas - 1)
+	return Vector2i(coluna, GradeTerminal.deslocamento(grade) + linha)
 
 
 func _process(delta: float) -> void:
@@ -140,7 +238,9 @@ func _draw() -> void:
 		for trecho in trechos:
 			_desenhar_trecho(trecho, linha)
 		linha += 1
+	_desenhar_selecao()
 	_desenhar_cursor()
+	_desenhar_barra()
 	if not _aviso.is_empty():
 		var y := size.y - _celula.y + _ascendente
 		draw_string(_fonte, Vector2(0, y), "labd: " + _aviso, HORIZONTAL_ALIGNMENT_LEFT, size.x, tamanho_fonte, Color("#e07a6e"))
@@ -175,3 +275,29 @@ func _desenhar_cursor() -> void:
 		return
 	var origem := Vector2(int(cursor["coluna"]) * _celula.x, int(cursor["linha"]) * _celula.y)
 	draw_rect(Rect2(origem, _celula), Color(COR_CURSOR, 0.7))
+
+
+func _desenhar_selecao() -> void:
+	if not _tem_selecao:
+		return
+	var pontas := GradeTerminal.ordenar(_sel_inicio, _sel_fim)
+	var colunas := int(grade.get("colunas", 0))
+	var topo := GradeTerminal.deslocamento(grade)
+	var visiveis: int = grade.get("conteudo", []).size()
+	for absoluta in range(maxi(pontas[0].y, topo), mini(pontas[1].y, topo + visiveis - 1) + 1):
+		var de := pontas[0].x if absoluta == pontas[0].y else 0
+		var ate := pontas[1].x if absoluta == pontas[1].y else colunas - 1
+		var origem := Vector2(de * _celula.x, (absoluta - topo) * _celula.y)
+		draw_rect(Rect2(origem, Vector2((ate - de + 1) * _celula.x, _celula.y)), COR_SELECAO)
+
+
+## Barra fina à direita enquanto a vista está no histórico: mostra onde se está e lembra que
+## digitar (ou Shift+End) volta ao fim.
+func _desenhar_barra() -> void:
+	if GradeTerminal.no_fim(grade):
+		return
+	var rolagem: Dictionary = grade["rolagem"]
+	var total := maxf(1.0, float(rolagem["total"]))
+	var altura := maxf(_celula.y, size.y * float(rolagem["visivel"]) / total)
+	var y := (size.y - altura) * float(rolagem["deslocamento"]) / maxf(1.0, total - float(rolagem["visivel"]))
+	draw_rect(Rect2(size.x - 4, y, 3, altura), COR_BARRA)

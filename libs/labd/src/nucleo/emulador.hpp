@@ -50,10 +50,23 @@ struct Cursor {
     friend bool operator==(const Cursor&, const Cursor&) = default;
 };
 
+// Onde a vista está no histórico (scrollback), contado em linhas a partir do topo do histórico.
+struct Rolagem {
+    std::uint64_t total = 0;        // histórico + tela
+    std::uint64_t deslocamento = 0; // primeira linha visível
+    std::uint64_t visivel = 0;      // linhas na tela
+
+    // true quando a vista mostra o fim, onde o programa escreve.
+    [[nodiscard]] bool noFim() const noexcept { return deslocamento + visivel >= total; }
+
+    friend bool operator==(const Rolagem&, const Rolagem&) = default;
+};
+
 struct Grade {
     TamanhoTerminal tamanho;
     std::vector<std::vector<Celula>> linhas; // tamanho.linhas linhas de tamanho.colunas células
     Cursor cursor;
+    Rolagem rolagem;
 
     // Texto de uma linha, sem espaços à direita: útil em testes e na validação.
     [[nodiscard]] std::string textoDaLinha(std::size_t linha) const {
@@ -90,7 +103,14 @@ public:
     // Lança std::invalid_argument se o tamanho for inválido.
     virtual void redimensionar(TamanhoTerminal tamanho) = 0;
 
-    // Fotografia da tela visível.
+    // Move a vista pelo histórico: linhas < 0 sobe, > 0 desce, sem passar do topo nem do fim.
+    // Devolve true se a vista mudou.
+    virtual bool rolar(std::int32_t linhas) = 0;
+
+    // Volta a vista ao fim, onde o programa escreve. Devolve true se a vista mudou.
+    virtual bool rolarParaFim() = 0;
+
+    // Fotografia da tela visível (a parte do histórico onde a vista está).
     [[nodiscard]] virtual Grade grade() = 0;
 
     // Bytes que o terminal precisa devolver ao programa (respostas a consultas como a posição do

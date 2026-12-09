@@ -1,5 +1,6 @@
 // Testes de unidade do protocolo local: teclas, validação de pedidos, formato da grade e o
 // servidor com sessões falsas (sem Podman, sem PTY, sem libghostty-vt).
+#include <algorithm>
 #include "protocolo/mensagens.hpp"
 #include "protocolo/servidor.hpp"
 #include "protocolo/teclas.hpp"
@@ -52,6 +53,9 @@ void pedidos() {
     conferir(tecla.tecla == "c" && tecla.modificadores.ctrl && tecla.sessao == 1, "teclar com modificador");
     const auto texto = interpretarPedido(R"({"tipo":"teclar","sessao":1,"texto":"ls"})");
     conferir(texto.texto == "ls", "teclar texto");
+    const auto sobe = interpretarPedido(R"({"tipo":"rolar","sessao":1,"linhas":-3})");
+    conferir(sobe.tipo == TipoPedido::Rolar && sobe.linhas == -3 && !sobe.fim, "rolar para cima");
+    conferir(interpretarPedido(R"({"tipo":"rolar","sessao":1,"fim":true})").fim, "rolar ao fim");
 
     using th::protocolo::ErroProtocolo;
     conferir(lanca<ErroProtocolo>([] { (void)interpretarPedido("isto não é json"); }), "JSON inválido");
@@ -66,6 +70,15 @@ void pedidos() {
     conferir(lanca<ErroProtocolo>([] { (void)interpretarPedido(R"({"tipo":"abrir_sessao","missao":7,"colunas":80,"linhas":24})"); }),
              "missão não textual");
     conferir(lanca<ErroProtocolo>([] { (void)interpretarPedido(std::string(70 * 1024, ' ')); }), "linha grande demais");
+    conferir(lanca<ErroProtocolo>([] { (void)interpretarPedido(R"({"tipo":"rolar","sessao":1})"); }), "rolar sem nada");
+    conferir(lanca<ErroProtocolo>([] { (void)interpretarPedido(R"({"tipo":"rolar","sessao":1,"linhas":-1,"fim":true})"); }),
+             "rolar com linhas e fim");
+    conferir(lanca<ErroProtocolo>([] { (void)interpretarPedido(R"({"tipo":"rolar","sessao":1,"linhas":-99999})"); }),
+             "rolar além do limite");
+    conferir(lanca<ErroProtocolo>([] { (void)interpretarPedido(R"({"tipo":"rolar","sessao":1,"linhas":"-3"})"); }),
+             "rolar com texto");
+    conferir(lanca<ErroProtocolo>([] { (void)interpretarPedido(R"({"tipo":"rolar","sessao":1,"linhas":1.5})"); }),
+             "rolar com fração");
     // O frontend não escolhe usuário, imagem nem comando: campos extras são ignorados.
     const auto extra = interpretarPedido(R"({"tipo":"abrir_sessao","missao":"treino","colunas":80,"linhas":24,"usuario":"root"})");
     conferir(extra.missao == "treino", "campos extras ignorados");
@@ -136,9 +149,16 @@ class EmuladorTexto final : public th::nucleo::EmuladorTerminal {
 public:
     void alimentar(std::string_view b) override { texto_ += b; }
     void redimensionar(th::nucleo::TamanhoTerminal t) override { t_ = t; }
+    // Histórico falso de 100 linhas acima da tela.
+    bool rolar(std::int32_t linhas) override {
+        const int nova = std::clamp(acima_ - linhas, 0, 100);
+        return std::exchange(acima_, nova) != nova;
+    }
+    bool rolarParaFim() override { return std::exchange(acima_, 0) != 0; }
     th::nucleo::Grade grade() override {
         th::nucleo::Grade g;
         g.tamanho = t_;
+        g.rolagem = {100u + t_.linhas, static_cast<std::uint64_t>(100 - acima_), t_.linhas};
         g.linhas.assign(t_.linhas, std::vector<th::nucleo::Celula>(t_.colunas));
         for (std::size_t i = 0; i < texto_.size() && i < t_.colunas; ++i) {
             g.linhas[0][i].texto = std::string(1, texto_[i]);
@@ -150,6 +170,7 @@ public:
 private:
     std::string texto_;
     th::nucleo::TamanhoTerminal t_;
+    int acima_ = 0;
 };
 
 class AbridorFalso final : public th::protocolo::AbridorDeSessoes {
@@ -201,6 +222,22 @@ void servidor() {
     conferir(mundo.recebido == "ls\recho oi\r[2J", "teclas e colagem chegam seguras ao processo");
     conferir(contem(uma(s.receber(R"({"tipo":"teclar","sessao":9,"texto":"x"})")), "sessão desconhecida"),
              "sessão inexistente vira erro");
+
+    conferir(s.receber(R"({"tipo":"rolar","sessao":1,"linhas":-10})").empty(), "rolar não responde na hora");
+    const auto rolada = s.bombear(0ms);
+    conferir(rolada.size() == 1 && contem(rolada[0], R"("rolagem":{"deslocamento":90,"total":103,"visivel":3})"),
+             "rolar manda a grade com a posição no histórico");
+    s.receber(R"({"tipo":"rolar","sessao":1,"linhas":5})");
+    conferir(s.bombear(0ms).size() == 1, "descer também redesenha");
+    s.receber(R"({"tipo":"rolar","sessao":1,"fim":true})");
+    conferir(contem(uma(s.bombear(0ms)), R"("deslocamento":100)"), "fim volta ao fim");
+    s.receber(R"({"tipo":"rolar","sessao":1,"linhas":3})");
+    conferir(s.bombear(0ms).empty(), "no fim, descer não manda grade");
+    s.receber(R"({"tipo":"rolar","sessao":1,"linhas":-4})");
+    s.bombear(0ms);
+    s.receber(R"({"tipo":"teclar","sessao":1,"texto":"q"})");
+    conferir(contem(uma(s.bombear(0ms)), R"("deslocamento":100)"), "digitar volta ao fim");
+    mundo.recebido.clear();
 
     s.receber(R"({"tipo":"ocultar","sessao":1})");
     mundo.saida.push_back("oculto");

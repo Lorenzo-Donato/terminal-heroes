@@ -22,8 +22,13 @@ public:
     // respostas do terminal. Devolve true se a tela mudou.
     bool bombear(std::chrono::milliseconds espera);
 
-    // Envia bytes de teclado ao processo.
+    // Envia bytes de teclado ao processo. Como num terminal comum, digitar traz a vista de volta
+    // ao fim do histórico.
     void teclar(std::string_view bytes);
+
+    // Move a vista pelo histórico (linhas < 0 sobe). Devolve true se a tela mudou.
+    bool rolar(std::int32_t linhas);
+    bool rolarParaFim();
 
     // Muda o tamanho do processo e da tela juntos.
     void redimensionar(nucleo::TamanhoTerminal tamanho);

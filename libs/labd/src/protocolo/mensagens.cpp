@@ -12,12 +12,13 @@ namespace {
 
 using json = nlohmann::json;
 
-constexpr std::array<std::pair<std::string_view, TipoPedido>, 8> tipos{{
+constexpr std::array<std::pair<std::string_view, TipoPedido>, 9> tipos{{
     {"ola", TipoPedido::Ola},
     {"abrir_sessao", TipoPedido::AbrirSessao},
     {"teclar", TipoPedido::Teclar},
     {"colar", TipoPedido::Colar},
     {"redimensionar", TipoPedido::Redimensionar},
+    {"rolar", TipoPedido::Rolar},
     {"ocultar", TipoPedido::Ocultar},
     {"mostrar", TipoPedido::Mostrar},
     {"fechar", TipoPedido::Fechar},
@@ -59,6 +60,17 @@ std::uint32_t inteiro(const json& j, const char* campo, std::uint32_t maximo) {
         throw ErroProtocolo(std::string("campo fora do limite: ") + campo);
     }
     return static_cast<std::uint32_t>(valor);
+}
+
+std::int32_t inteiroComSinal(const json& j, const char* campo, std::int32_t maximo) {
+    if (!j.at(campo).is_number_integer()) {
+        throw ErroProtocolo(std::string("campo deve ser inteiro: ") + campo);
+    }
+    const auto valor = j.at(campo).get<std::int64_t>();
+    if (valor > maximo || valor < -maximo) {
+        throw ErroProtocolo(std::string("campo fora do limite: ") + campo);
+    }
+    return static_cast<std::int32_t>(valor);
 }
 
 nucleo::TamanhoTerminal tamanhoDe(const json& j) {
@@ -105,6 +117,17 @@ void lerCampos(const json& j, Pedido& p) {
         break;
     case TipoPedido::Redimensionar:
         p.tamanho = tamanhoDe(j);
+        break;
+    case TipoPedido::Rolar:
+        if (const auto it = j.find("fim"); it != j.end()) {
+            p.fim = it->is_boolean() && it->get<bool>();
+        }
+        if (p.fim == j.contains("linhas")) {
+            throw ErroProtocolo("rolar precisa de linhas ou de fim, não dos dois");
+        }
+        if (!p.fim) {
+            p.linhas = inteiroComSinal(j, "linhas", maximoRolagem);
+        }
         break;
     default:
         break;
@@ -201,10 +224,13 @@ std::string mensagemGrade(std::uint32_t sessao, std::uint64_t revisao, const nuc
         linhas.push_back(trechosDaLinha(linha));
     }
     const json cursor{{"coluna", grade.cursor.coluna}, {"linha", grade.cursor.linha}, {"visivel", grade.cursor.visivel}};
+    const json rolagem{{"total", grade.rolagem.total},
+                       {"deslocamento", grade.rolagem.deslocamento},
+                       {"visivel", grade.rolagem.visivel}};
     const json mensagem{{"tipo", "grade"},  {"sessao", sessao},
                         {"revisao", revisao}, {"colunas", grade.tamanho.colunas},
                         {"linhas", grade.tamanho.linhas}, {"cursor", cursor},
-                        {"conteudo", linhas}};
+                        {"rolagem", rolagem}, {"conteudo", linhas}};
     // UTF-8 inválido vindo do programa não derruba o labd: vira U+FFFD.
     return mensagem.dump(-1, ' ', false, json::error_handler_t::replace);
 }

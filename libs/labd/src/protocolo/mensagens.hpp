@@ -16,13 +16,14 @@ namespace th::protocolo {
 inline constexpr int versaoProtocolo = 1;
 inline constexpr std::size_t maximoLinha = 64 * 1024;  // bytes por mensagem recebida
 inline constexpr std::size_t maximoTexto = 16 * 1024;  // bytes de texto por mensagem
+inline constexpr std::int32_t maximoRolagem = 10000;   // linhas por pedido de rolar
 
 class ErroProtocolo : public std::invalid_argument {
 public:
     using std::invalid_argument::invalid_argument;
 };
 
-enum class TipoPedido { Ola, AbrirSessao, Teclar, Colar, Redimensionar, Ocultar, Mostrar, Fechar };
+enum class TipoPedido { Ola, AbrirSessao, Teclar, Colar, Redimensionar, Rolar, Ocultar, Mostrar, Fechar };
 
 struct Pedido {
     TipoPedido tipo = TipoPedido::Ola;
@@ -33,6 +34,8 @@ struct Pedido {
     std::string tecla;            // teclar (tecla especial)
     Modificadores modificadores;  // teclar
     nucleo::TamanhoTerminal tamanho; // abrir_sessao e redimensionar
+    std::int32_t linhas = 0;      // rolar: < 0 sobe no histórico, > 0 desce
+    bool fim = false;             // rolar: volta ao fim do histórico
 };
 
 // Lança ErroProtocolo com uma mensagem curta se a linha não for um pedido válido.

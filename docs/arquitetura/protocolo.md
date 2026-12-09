@@ -33,9 +33,10 @@ O frontend envia **intenções** com identificadores do conteúdo (`missao`). O 
 | jogo → labd | `teclar` | `sessao` e **ou** `texto` (digitado) **ou** `tecla` (nome) com `modificadores` (`ctrl`, `alt`, `shift`) |
 | jogo → labd | `colar` | `sessao`, `texto` |
 | jogo → labd | `redimensionar` | `sessao`, `colunas`, `linhas` |
+| jogo → labd | `rolar` | `sessao` e **ou** `linhas` (inteiro; negativo sobe no histórico, até ±10.000) **ou** `fim: true` (volta ao fim) |
 | jogo → labd | `ocultar` / `mostrar` | `sessao`. Oculta, a sessão continua viva, mas não manda grade; `mostrar` manda a grade atual. |
 | jogo → labd | `fechar` | `sessao` |
-| labd → jogo | `grade` | `sessao`, `revisao`, `colunas`, `linhas`, `cursor` (`coluna`, `linha`, `visivel`), `conteudo` |
+| labd → jogo | `grade` | `sessao`, `revisao`, `colunas`, `linhas`, `cursor` (`coluna`, `linha`, `visivel`), `rolagem` (`total`, `deslocamento`, `visivel`), `conteudo` |
 | labd → jogo | `sessao_encerrada` | `sessao`, `codigo` (código de saída do shell) |
 | labd → jogo | `erro` | `motivo` |
 
@@ -58,6 +59,10 @@ Texto digitado ou colado passa por um filtro: quebras de linha viram Enter e car
 | `f`, `b` | cor do texto e do fundo em `#rrggbb`; ausente = cor padrão do tema |
 | `e` | bits de estilo: 1 negrito, 2 itálico, 4 fraco, 8 sublinhado, 16 inverso, 32 riscado, 64 invisível |
 | `l` | 2 para caractere largo (emoji, CJK), que ocupa duas colunas |
+
+`rolagem` diz onde a vista está no histórico de 10.000 linhas, contado do topo: `total` linhas ao todo, a primeira visível é `deslocamento` e a tela tem `visivel` linhas. A vista está no fim quando `deslocamento + visivel >= total`. Com a vista no histórico, o cursor vem com `visivel: false`, a saída nova não puxa a vista, e qualquer `teclar` ou `colar` a traz de volta ao fim. Programas de tela cheia (`less`, `vim`) usam a tela alternativa, que não tem histórico: lá `rolar` não muda nada.
+
+A seleção e a cópia ficam na Godot, sobre a grade: o labd não guarda seleção. A Godot guarda a seleção em (coluna, linha do histórico), então ela acompanha o texto quando a tela rola, e copia as linhas que estão na vista.
 
 Células em branco sem cor de fundo não viram trecho. A `revisao` só cresce. Uma grade nova só é enviada quando ela muda e a sessão está visível.
 

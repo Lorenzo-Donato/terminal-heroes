@@ -9,6 +9,8 @@ func _initialize() -> void:
 	_testar_teclas()
 	_testar_mensagens()
 	_testar_grade()
+	_testar_rolagem()
+	_testar_selecao()
 	print("godot: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 	quit(0 if _falhas == 0 else 1)
 
@@ -63,3 +65,48 @@ func _testar_grade() -> void:
 	var largo := [{"c": 0, "t": "a"}, {"c": 2, "l": 2, "t": "🐧"}, {"c": 4, "t": "b"}]
 	conferir(GradeTerminal.texto_da_linha(largo) == "a 🐧b", "caractere largo ocupa duas colunas")
 	conferir(GradeTerminal.texto_da_linha([]) == "", "linha vazia")
+
+
+func _testar_rolagem() -> void:
+	var sobe := ProtocoloLabd.rolar(1, -3)
+	conferir(sobe == {"tipo": "rolar", "sessao": 1, "linhas": -3}, "rolar para cima")
+	conferir(ProtocoloLabd.rolar(1, -99999)["linhas"] == -10000, "rolar limitado a 10.000 linhas")
+	conferir(ProtocoloLabd.rolar_ao_fim(2) == {"tipo": "rolar", "sessao": 2, "fim": true}, "rolar ao fim")
+	var pagina := ProtocoloLabd.rolagem_do_atalho(1, _tecla(KEY_PAGEUP, 0, false, true), 24)
+	conferir(pagina.get("linhas") == -23, "Shift+PageUp sobe uma tela menos uma linha")
+	conferir(ProtocoloLabd.rolagem_do_atalho(1, _tecla(KEY_PAGEDOWN, 0, false, true), 24).get("linhas") == 23,
+		"Shift+PageDown desce")
+	conferir(ProtocoloLabd.rolagem_do_atalho(1, _tecla(KEY_HOME, 0, false, true), 24).get("linhas") == -10000,
+		"Shift+Home vai ao topo")
+	conferir(ProtocoloLabd.rolagem_do_atalho(1, _tecla(KEY_END, 0, false, true), 24).get("fim") == true,
+		"Shift+End volta ao fim")
+	conferir(ProtocoloLabd.rolagem_do_atalho(1, _tecla(KEY_PAGEUP), 24).is_empty(), "PageUp sem Shift vai ao programa")
+	conferir(ProtocoloLabd.e_copiar(_tecla(KEY_C, 0, true, true)), "Ctrl+Shift+C copia")
+	conferir(not ProtocoloLabd.e_copiar(_tecla(KEY_C, 0, true)), "Ctrl+C continua indo ao programa")
+	conferir(GradeTerminal.no_fim({}), "sem rolagem, no fim")
+	conferir(GradeTerminal.no_fim({"rolagem": {"total": 50, "deslocamento": 26, "visivel": 24}}), "no fim do histórico")
+	var rolada := {"rolagem": {"total": 50, "deslocamento": 10, "visivel": 24}}
+	conferir(not GradeTerminal.no_fim(rolada) and GradeTerminal.deslocamento(rolada) == 10, "vista no histórico")
+
+
+func _testar_selecao() -> void:
+	var celulas := GradeTerminal.celulas_da_linha([{"c": 0, "t": "a"}, {"c": 2, "l": 2, "t": "🐧"}], 5)
+	conferir(celulas == PackedStringArray(["a", " ", "🐧", "", " "]), "células com caractere largo")
+	var grade := {
+		"colunas": 12, "linhas": 3,
+		"rolagem": {"total": 103, "deslocamento": 100, "visivel": 3},
+		"conteudo": [
+			[{"c": 0, "t": "$ ls"}],
+			[{"c": 0, "t": "radio.txt"}, {"c": 10, "t": "x"}],
+			[{"c": 0, "t": "$"}],
+		],
+	}
+	conferir(GradeTerminal.texto_selecionado(grade, Vector2i(2, 100), Vector2i(3, 100)) == "ls", "seleção numa linha")
+	conferir(GradeTerminal.texto_selecionado(grade, Vector2i(4, 101), Vector2i(2, 100)) == "ls\nradio",
+		"seleção de trás para a frente, em duas linhas")
+	conferir(GradeTerminal.texto_selecionado(grade, Vector2i(0, 102), Vector2i(11, 102)) == "$",
+		"espaços à direita removidos")
+	conferir(GradeTerminal.texto_selecionado(grade, Vector2i(0, 90), Vector2i(3, 100)) == "$ ls",
+		"linhas fora da vista ficam de fora")
+	conferir(GradeTerminal.palavra(grade["conteudo"][1], 12, 3) == Vector2i(0, 8), "clique duplo pega a palavra")
+	conferir(GradeTerminal.palavra(grade["conteudo"][1], 12, 9) == Vector2i(9, 9), "clique duplo no espaço")
