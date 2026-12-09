@@ -1,5 +1,6 @@
 // Testes de unidade do backend Podman com um executor falso: conferem a ordem das chamadas
 // e o tratamento de cada código de saída sem precisar do Podman instalado.
+#include <algorithm>
 #include "laboratorio/laboratorio_podman.hpp"
 #include "verificacao.hpp"
 
@@ -168,11 +169,15 @@ void executarDevolveCodigoDoComando() {
     const PedidoProcesso& pedido = executor.pedidos.at(3);
     conferir(pedido.entrada == "dados" && pedido.prazo == std::chrono::seconds(3), "entrada e prazo repassados");
     conferir(pedido.argumentos.back() == "/srv/a b", "caminho com espaço continua um argumento");
+    conferir(pedido.argumentos.at(2) == "--interactive", "com entrada, o podman exec repassa o stdin");
 
     executor.responder(125, {}, "no such container");
     conferir(lanca<th::laboratorio::ErroLaboratorio>([&] { (void)lab.executar({"penguin", {"id"}, {}, std::chrono::seconds(1)}); }),
              "125 do podman exec vira erro do laboratório");
     conferir(executor.pedidos.size() == 5, "o rótulo é conferido uma vez só");
+    const auto& semEntrada = executor.pedidos.at(4).argumentos;
+    conferir(std::find(semEntrada.begin(), semEntrada.end(), "--interactive") == semEntrada.end(),
+             "sem entrada, sem --interactive");
     conferir(lanca([&] { (void)lab.executar({"root:0", {"id"}, {}, std::chrono::seconds(1)}); }),
              "usuário inválido é recusado antes de chamar o podman");
 }

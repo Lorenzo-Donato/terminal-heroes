@@ -29,6 +29,12 @@ public:
 
     // Host, título e objetivos da missão, para o jogo mostrar.
     [[nodiscard]] virtual ContextoMissao contexto(const std::string& missao) = 0;
+
+    // Confere os objetivos no laboratório da missão, de fora da sessão do jogador.
+    [[nodiscard]] virtual EstadoMissao validar(const std::string& missao) = 0;
+
+    // Volta o laboratório da missão ao estado inicial. Quem chama já fechou as sessões dela.
+    virtual void reiniciar(const std::string& missao) = 0;
 };
 
 class Servidor {
@@ -49,12 +55,15 @@ public:
 private:
     struct Estado {
         std::unique_ptr<sessao::SessaoTerminal> sessao;
+        std::string missao;
         std::uint64_t revisaoEnviada = 0;
         bool visivel = true;
     };
 
     std::vector<std::string> tratar(std::string_view linha);
     std::vector<std::string> abrir(const std::string& missao, nucleo::TamanhoTerminal tamanho);
+    std::vector<std::string> reiniciar(const std::string& missao);
+    std::vector<std::string> tratarSessao(const Pedido& p);
     Estado& estado(std::uint32_t id);
 
     AbridorDeSessoes& abridor_;

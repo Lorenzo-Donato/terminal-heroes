@@ -44,8 +44,25 @@ std::vector<std::string> Servidor::abrir(const std::string& missao, nucleo::Tama
     const std::uint32_t id = proximoId_++;
     Estado& e = sessoes_[id];
     e.sessao = std::move(nova);
+    e.missao = missao;
     e.revisaoEnviada = e.sessao->revisao();
     return {mensagemSessaoAberta(id, abridor_.contexto(missao), tamanho), gradeDe(id, *e.sessao)};
+}
+
+// Fecha as sessões da missão (avisando o jogo) e volta o laboratório ao estado inicial.
+std::vector<std::string> Servidor::reiniciar(const std::string& missao) {
+    std::vector<std::string> saida;
+    for (auto it = sessoes_.begin(); it != sessoes_.end();) {
+        if (it->second.missao == missao) {
+            saida.push_back(mensagemSessaoEncerrada(it->first, it->second.sessao->encerrar()));
+            it = sessoes_.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    abridor_.reiniciar(missao);
+    saida.push_back(mensagemMissaoReiniciada(missao));
+    return saida;
 }
 
 std::vector<std::string> Servidor::tratar(std::string_view linha) {
@@ -60,9 +77,19 @@ std::vector<std::string> Servidor::tratar(std::string_view linha) {
     if (!cumprimentado_) {
         throw ErroProtocolo("comece com ola");
     }
-    if (p.tipo == TipoPedido::AbrirSessao) {
+    switch (p.tipo) {
+    case TipoPedido::AbrirSessao:
         return abrir(p.missao, p.tamanho);
+    case TipoPedido::Validar:
+        return {mensagemValidacao(p.missao, abridor_.validar(p.missao))};
+    case TipoPedido::Reiniciar:
+        return reiniciar(p.missao);
+    default:
+        return tratarSessao(p);
     }
+}
+
+std::vector<std::string> Servidor::tratarSessao(const Pedido& p) {
     Estado& e = estado(p.sessao);
     switch (p.tipo) {
     case TipoPedido::Teclar:

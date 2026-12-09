@@ -1,3 +1,31 @@
 # Missões
 
-Manifestos declarativos das missões (estado inicial, invariantes, estado final, dicas, reset), conforme o [ADR 0006](../../docs/adr/0006-validacao-por-estado-de-fora.md). O formato será definido no M5, com The Permission Gate como primeira missão.
+Manifestos declarativos das missões, conforme o [ADR 0006](../../docs/adr/0006-validacao-por-estado-de-fora.md). Cada `<nome>.json` é embutido no labd na compilação; o jogo manda só o nome da missão.
+
+```json
+{
+  "nome": "permission-gate",            // o que o jogo manda em abrir_sessao (igual ao nome do arquivo)
+  "laboratorio": "th-permission-gate",  // contêiner da missão
+  "usuario": "penguin",                 // quem joga (nunca root)
+  "host": "oficina",                    // rótulo no prompt
+  "titulo": "The Permission Gate",
+  "preparacao": [                       // estado inicial, rodado ao criar e ao reiniciar o laboratório
+    {"como": "root", "comando": ["tee", "/srv/oficina/porta.conf"], "entrada": "..."}
+  ],
+  "objetivos": [
+    "Texto só de orientação",           // sem conferência
+    {"texto": "A porta lê a configuração",
+     "verificacoes": [{"como": "porta", "comando": ["cat", "/srv/oficina/porta.conf"], "espera": "sucesso", "saida": "..."}]}
+  ]
+}
+```
+
+- **Comandos** são vetores de argumentos, sem shell. A raiz do laboratório é só leitura: usuários e grupos nascem na imagem ([lab-debian](../../environments/lab-debian/Containerfile)); a preparação cria arquivos em `/home`, `/srv` e `/tmp`.
+- **Verificações** rodam cada uma como a identidade dela (`podman exec --user`), fora da sessão do jogador. Conferem o acesso efetivo: `espera: sucesso` quando aquela identidade deve conseguir, `falha` quando deve continuar impedida. `saida`, se presente, precisa ser o stdout exato.
+- **Completa** quando todos os objetivos têm verificações e todas passam. Uma missão só de orientação (como `treino`) não é validável.
+- Toda missão validável traz testes adversariais contra Podman real (`libs/labd/tests/integracao_missao.cpp`): soluções diferentes passam e permissão demais não passa.
+
+| Missão | Ensina | Solução esperada | Recusado |
+| --- | --- | --- | --- |
+| `treino` | whoami, pwd, ls | — | — |
+| `permission-gate` | ls -l, stat, id, groups, chmod, chgrp, setfacl | arquivo do grupo `oficina` com 640, ou ACL `u:porta:r` | 777, 644, 660, mexer no conteúdo |

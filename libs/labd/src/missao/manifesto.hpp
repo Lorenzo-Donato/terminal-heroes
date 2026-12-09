@@ -1,0 +1,57 @@
+#pragma once
+
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// Manifesto declarativo de uma missão (ADR 0006): o laboratório, quem joga, como preparar o estado
+// inicial e como conferir cada objetivo pelo acesso efetivo, de fora da sessão do jogador.
+// Os manifestos ficam em content/missions/*.json e são embutidos no labd na compilação.
+namespace th::missao {
+
+class ErroManifesto : public std::invalid_argument {
+public:
+    using std::invalid_argument::invalid_argument;
+};
+
+// Um comando rodado como `como` no laboratório, sem shell, com stdin opcional.
+struct Passo {
+    std::string como;
+    std::vector<std::string> comando;
+    std::string entrada;
+};
+
+enum class Espera { Sucesso, Falha };
+
+// Confere uma coisa pelo resultado de um comando rodado como outra identidade: por exemplo,
+// "visitante não consegue ler o arquivo" é `cat arquivo` como visitante esperando falha.
+struct Verificacao {
+    Passo passo;
+    Espera espera = Espera::Sucesso;
+    std::optional<std::string> saida; // se presente, o stdout precisa ser exatamente este
+};
+
+struct Objetivo {
+    std::string texto;
+    std::vector<Verificacao> verificacoes; // vazio: objetivo só de orientação, sem conferência
+};
+
+struct Manifesto {
+    std::string nome;        // o que o jogo manda em abrir_sessao
+    std::string laboratorio; // nome do contêiner (th-...)
+    std::string usuario;     // quem joga
+    std::string host;        // rótulo no prompt
+    std::string titulo;
+    std::vector<Passo> preparacao;
+    std::vector<Objetivo> objetivos;
+
+    // Tem o que conferir: todos os objetivos têm pelo menos uma verificação.
+    [[nodiscard]] bool validavel() const noexcept;
+};
+
+// Lê e valida um manifesto em JSON. Lança ErroManifesto com o motivo.
+[[nodiscard]] Manifesto lerManifesto(std::string_view json);
+
+} // namespace th::missao

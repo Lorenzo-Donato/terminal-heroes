@@ -4,6 +4,15 @@
 
 - Licença MIT.
 
+### M5 — The Permission Gate (labd)
+
+- Manifesto declarativo das missões em `content/missions/*.json`, embutido no labd na compilação: laboratório, usuário, host, título, preparação do estado inicial e objetivos com verificações. `treino` e `permission-gate` são as primeiras.
+- Módulo `missao` no labd: lê e valida o manifesto, prepara o laboratório e confere cada objetivo pelo acesso efetivo, com um processo por identidade (`podman exec --user`) fora da sessão do jogador ([ADR 0006](docs/adr/0006-validacao-por-estado-de-fora.md)).
+- Protocolo: `validar` → `validacao` (um booleano por objetivo e `completa`), `reiniciar` → `missao_reiniciada`, e `validavel` em `sessao_aberta`.
+- Imagem `lab-debian:0.3`: grupo `oficina`, usuários `porta` (controlador da porta, sem login) e `visitante`, e `penguin` no grupo `oficina`.
+- O `podman exec` repassa o stdin quando há entrada (antes ela se perdia).
+- Testes: unidade do manifesto e do validador; protocolo com validar e reiniciar; integração contra Podman real com chmod 777, 644 e 660 recusados, soluções por grupo e por ACL aceitas, conteúdo alterado recusado e reinício.
+
 ### M4 — Context Is Everything
 
 - `RoteadorEntrada`: um contexto por vez (Exploration, Dialogue, TerminalDocked, TerminalFullscreen, Pause), com as transições permitidas e o que cada tecla faz em cada um. No terminal, só F10 (voltar à estação), F11 (tela cheia ou acoplado) e F12 (pausa) são do jogo; Esc e o resto vão para o shell.

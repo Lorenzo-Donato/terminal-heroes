@@ -114,6 +114,10 @@ void LaboratorioPodman::criar() {
 
 nucleo::ResultadoProcesso LaboratorioPodman::executar(const Execucao& execucao) {
     auto argumentos = argumentosExecutar(nome(), execucao.usuario, execucao.comando, false);
+    if (!execucao.entrada.empty()) {
+        // Sem --interactive o podman exec não repassa o stdin ao comando.
+        argumentos.insert(argumentos.begin() + 2, "--interactive");
+    }
     exigirNosso();
     nucleo::ResultadoProcesso resultado = rodar(executor_, std::move(argumentos), execucao.prazo, execucao.entrada);
     // 125: erro do próprio podman exec (laboratório parado ou inexistente), não do comando.

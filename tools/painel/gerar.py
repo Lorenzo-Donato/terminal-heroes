@@ -41,9 +41,10 @@ CAMADAS = {
     "sessao": {"nucleo"},
     "vt": {"nucleo"},
     "protocolo": {"nucleo", "sessao"},
-    "app": {"nucleo", "processo", "laboratorio", "sessao", "vt", "protocolo"},
+    "missao": {"nucleo", "laboratorio"},
+    "app": {"nucleo", "processo", "laboratorio", "sessao", "vt", "protocolo", "missao"},
 }
-ORDEM = ["nucleo", "processo", "laboratorio", "sessao", "vt", "protocolo", "app"]
+ORDEM = ["nucleo", "processo", "laboratorio", "sessao", "vt", "protocolo", "missao", "app"]
 DESCRICAO = {
     "nucleo": "vocabulário, portas e validação de identificadores",
     "processo": "adaptador POSIX: fork/exec, prazo, limite de saída",
@@ -51,6 +52,7 @@ DESCRICAO = {
     "sessao": "sessão de terminal: processo + tela, revisões",
     "vt": "adaptador do emulador de terminal (libghostty-vt)",
     "protocolo": "protocolo local JSON Lines: pedidos, teclas, grade, servidor",
+    "missao": "manifesto, preparação e validação por acesso efetivo",
     "app": "executável labd e linha de comando",
 }
 INCLUDE_LOCAL = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
