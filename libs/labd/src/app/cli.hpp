@@ -13,6 +13,7 @@ enum class Acao {
     ImagemConstruir,
     LabCriar,
     LabExecutar,
+    LabSessao,
     LabReiniciar,
     LabRemover,
     LabLimpar,
@@ -21,7 +22,7 @@ enum class Acao {
 struct Comando {
     Acao acao = Acao::Ajuda;
     std::string nome;                 // laboratório (lab ...)
-    std::string usuario;              // lab executar
+    std::string usuario;              // lab executar, lab sessao
     std::vector<std::string> comando; // lab executar, depois de "--"
     std::string contexto;             // imagem construir
 };

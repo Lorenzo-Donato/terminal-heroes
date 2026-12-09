@@ -1,11 +1,11 @@
 #include "processo/executor_posix.hpp"
+#include "processo/posix_comum.hpp"
 
 #include <array>
 #include <cerrno>
 #include <chrono>
 #include <csignal>
 #include <fcntl.h>
-#include <mutex>
 #include <poll.h>
 #include <stdexcept>
 #include <sys/wait.h>
@@ -15,40 +15,9 @@ namespace th::processo {
 namespace {
 
 using Relogio = std::chrono::steady_clock;
-
-class Descritor {
-public:
-    Descritor() = default;
-    explicit Descritor(int fd) noexcept : fd_(fd) {}
-    Descritor(const Descritor&) = delete;
-    Descritor& operator=(const Descritor&) = delete;
-    Descritor(Descritor&& outro) noexcept : fd_(outro.soltar()) {}
-    Descritor& operator=(Descritor&& outro) noexcept {
-        if (this != &outro) {
-            fechar();
-            fd_ = outro.soltar();
-        }
-        return *this;
-    }
-    ~Descritor() { fechar(); }
-
-    [[nodiscard]] int get() const noexcept { return fd_; }
-    [[nodiscard]] bool aberto() const noexcept { return fd_ >= 0; }
-    int soltar() noexcept {
-        const int fd = fd_;
-        fd_ = -1;
-        return fd;
-    }
-    void fechar() noexcept {
-        if (fd_ >= 0) {
-            ::close(fd_);
-            fd_ = -1;
-        }
-    }
-
-private:
-    int fd_ = -1;
-};
+using detalhe::argvDe;
+using detalhe::codigoDe;
+using detalhe::Descritor;
 
 struct Cano {
     Descritor leitura;
@@ -63,16 +32,6 @@ Cano criarCano() {
     return {Descritor(fds[0]), Descritor(fds[1])};
 }
 
-std::vector<char*> argvDe(const std::vector<std::string>& argumentos) {
-    std::vector<char*> argv;
-    argv.reserve(argumentos.size() + 1);
-    for (const std::string& argumento : argumentos) {
-        argv.push_back(const_cast<char*>(argumento.c_str()));
-    }
-    argv.push_back(nullptr);
-    return argv;
-}
-
 // Roda no filho entre fork e exec: só chamadas async-signal-safe.
 [[noreturn]] void virarFilho(Cano& entrada, Cano& saida, Cano& erro, char* const* argv) {
     ::setpgid(0, 0);
@@ -82,16 +41,6 @@ std::vector<char*> argvDe(const std::vector<std::string>& argumentos) {
     ::signal(SIGPIPE, SIG_DFL);
     ::execvp(argv[0], argv);
     ::_exit(127);
-}
-
-int codigoDe(int status) noexcept {
-    if (WIFEXITED(status)) {
-        return WEXITSTATUS(status);
-    }
-    if (WIFSIGNALED(status)) {
-        return 128 + WTERMSIG(status);
-    }
-    return -1;
 }
 
 // Laço de E/S: envia a entrada, coleta stdout e stderr, respeita prazo e limite de saída.
@@ -192,8 +141,7 @@ int aguardar(pid_t pid) {
 } // namespace
 
 ExecutorPosix::ExecutorPosix() {
-    static std::once_flag uma;
-    std::call_once(uma, [] { ::signal(SIGPIPE, SIG_IGN); });
+    detalhe::ignorarSigpipe();
 }
 
 nucleo::ResultadoProcesso ExecutorPosix::executar(const nucleo::PedidoProcesso& pedido) {

@@ -11,6 +11,7 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido, as alternati
 | [0005](0005-shell-nunca-no-host.md) | O shell do jogador nunca roda no host | aceito |
 | [0006](0006-validacao-por-estado-de-fora.md) | Validar missões pelo estado real, de fora da sessão do jogador | aceito |
 | [0007](0007-arquitetura-hexagonal-e-fitness.md) | labd em camadas com portas e adaptadores, vigiado por fitness functions | aceito |
+| [0008](0008-sessoes-por-pty-no-labd.md) | Sessões de terminal por PTY no labd | aceito |
 
 ## Como propor um novo
 

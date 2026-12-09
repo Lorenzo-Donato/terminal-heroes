@@ -13,17 +13,19 @@ Um RPG educacional de exploração em que pequenos pinguins aprendem Linux, Bash
 
 ## Estado
 
-O projeto está no **M1 — The First Process**: o labd já cria, executa, reseta e destrói laboratórios Linux reais em contêineres Podman rootless. Ainda não há jogo jogável. O plano completo está no [roadmap](docs/roadmap.md).
+O projeto está no **M2 — The Living Terminal**: o labd já cria, reseta e destrói laboratórios Linux reais em contêineres Podman rootless e abre neles um terminal interativo de verdade. Ainda não há jogo jogável na Godot. O plano completo está no [roadmap](docs/roadmap.md).
 
 | Parte | Estado |
 | --- | --- |
 | ADRs, modelo de ameaças, direção de arte, auditoria dos sprites | Implementado |
 | labd: laboratório Podman rootless sem rede, com limites, reset e limpeza de órfãos | Implementado e testado contra Podman real |
 | labd: execução de comandos como usuários específicos, com prazo e limite de saída | Implementado e testado |
-| Imagem do laboratório (`environments/lab-debian`) | Implementado; construída no CI |
+| labd: sessão de terminal interativa (PTY) no laboratório, `labd lab sessao` | Implementado e testado contra Podman real |
+| Imagem do laboratório (`environments/lab-debian`, Debian 13) | Implementado; construída no CI |
 | Arquitetura em portas e adaptadores com 11 fitness functions no CI | Implementado e testado |
 | Projeto Godot 4.7 com configuração de pixel art e tela inicial | Implementado, abre em modo headless |
-| Sessões de terminal, mundo, missões | Planejado (M2 a M5) |
+| Terminal desenhado na Godot (libghostty-vt e protocolo local) | Em andamento (M2) |
+| Mundo, missões | Planejado (M3 a M5) |
 | Máquinas virtuais QEMU, Windows | Planejado (M6) |
 
 Referência rápida: o [guia do projeto](docs/guia/index.html) (regras, comandos, receitas, roadmap) e o [painel de arquitetura](docs/painel/arquitetura.html) (acoplamento, complexidade ciclomática, testes). São HTML: abra no navegador a partir do clone.
@@ -49,9 +51,10 @@ Para usar um laboratório na mão:
 
 ```sh
 ./build/libs/labd/labd imagem construir environments/lab-debian
-./build/libs/labd/labd lab criar treino
-./build/libs/labd/labd lab executar treino penguin -- whoami
-./build/libs/labd/labd lab remover treino
+./build/libs/labd/labd lab criar th-treino
+./build/libs/labd/labd lab executar th-treino penguin -- whoami
+./build/libs/labd/labd lab sessao th-treino penguin   # terminal interativo; saia com exit
+./build/libs/labd/labd lab remover th-treino
 ```
 
 ## Abrir o jogo

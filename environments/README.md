@@ -4,7 +4,7 @@ Imagens Linux versionadas dos laboratórios ([ADR 0004](../docs/adr/0004-podman-
 
 | Imagem | Tag | Base | Uso |
 | --- | --- | --- | --- |
-| [lab-debian](lab-debian/Containerfile) | `localhost/terminal-heroes/lab-debian:0.1` | Debian 12 slim fixado por digest | Backend Podman, M1 a M5 |
+| [lab-debian](lab-debian/Containerfile) | `localhost/terminal-heroes/lab-debian:0.2` | Debian 13 (trixie) slim fixado por digest | Backend Podman, M1 a M5 |
 
 Para construir:
 

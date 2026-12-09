@@ -44,8 +44,9 @@ bool simOuNao(std::string_view acao, const nucleo::ResultadoProcesso& resultado)
 
 } // namespace
 
-LaboratorioPodman::LaboratorioPodman(nucleo::ExecutorDeProcessos& executor, EspecificacaoLaboratorio especificacao)
-    : executor_(executor), especificacao_(std::move(especificacao)) {
+LaboratorioPodman::LaboratorioPodman(nucleo::ExecutorDeProcessos& executor, nucleo::AbridorDeTerminais& terminais,
+                                     EspecificacaoLaboratorio especificacao)
+    : executor_(executor), terminais_(terminais), especificacao_(std::move(especificacao)) {
     argumentosCriar(especificacao_); // valida nome, imagem e limites já na construção
 }
 
@@ -76,6 +77,15 @@ nucleo::ResultadoProcesso LaboratorioPodman::executar(const Execucao& execucao) 
         falhar("executar no laboratório", resultado);
     }
     return resultado;
+}
+
+std::unique_ptr<nucleo::CanalTerminal> LaboratorioPodman::abrirSessao(const std::string& usuario,
+                                                                      nucleo::TamanhoTerminal tamanho) {
+    auto argumentos = argumentosSessao(nome(), usuario); // valida o usuário antes de tocar no Podman
+    if (!existe()) {
+        throw ErroLaboratorio("laboratório " + nome() + " não existe");
+    }
+    return terminais_.abrir({std::move(argumentos), tamanho});
 }
 
 void LaboratorioPodman::reiniciar() {

@@ -1,20 +1,28 @@
 # Imagem do laboratório Linux de Terminal Heroes (ADR 0004).
-# Debian 12 slim fixado por digest para builds reproduzíveis. Sem credenciais nem segredos.
-FROM docker.io/library/debian@sha256:311f7a192fd9a92b165a86b32fa3aae9005b11849bfb1db2d4fd784559ee464f
+# Debian 13 (trixie) slim fixado por digest (índice multiarquitetura) para builds reproduzíveis. Sem credenciais nem segredos.
+FROM docker.io/library/debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 LABEL org.opencontainers.image.title="terminal-heroes-lab-debian" \
-      org.opencontainers.image.version="0.1.0" \
+      org.opencontainers.image.version="0.2.0" \
       org.opencontainers.image.licenses="MIT" \
       terminal-heroes.imagem="lab-debian"
 
 ENV LANG=C.UTF-8 \
     DEBIAN_FRONTEND=noninteractive
 
-# Ferramentas das primeiras missões: permissões (acl), leitura (less, file), edição (nano, vim-tiny),
-# processos (procps). Nada de sudo, ssh ou compiladores nesta versão.
-RUN apt-get update \
- && apt-get install -y --no-install-recommends acl file less nano procps vim-tiny \
+# A variante slim descarta as páginas de manual. O jogo ensina a usar o man, então elas voltam:
+# tiramos a exclusão e reinstalamos os pacotes das primeiras missões para recuperar as páginas.
+# Ferramentas: permissões (acl), leitura (less, file), edição (nano, vim-tiny), processos (procps, htop),
+# navegação (tree) e manuais (man-db, manpages). Nada de sudo, ssh ou compiladores nesta versão.
+RUN sed -i '\#^path-exclude /usr/share/man/#d' /etc/dpkg/dpkg.cfg.d/docker \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends acl file htop less man-db manpages nano procps tree vim-tiny \
+ && apt-get install -y --no-install-recommends --reinstall bash coreutils findutils grep sed \
+ && mandb --quiet \
  && rm -rf /var/lib/apt/lists/*
+
+# Marca da imagem oficial: os testes de integração só exigem as ferramentas acima quando ela existe.
+RUN echo "0.2.0" > /etc/terminal-heroes-lab
 
 # O jogador começa como penguin, sem privilégios administrativos (ADR 0006).
 RUN useradd --create-home --uid 1000 --shell /bin/bash penguin

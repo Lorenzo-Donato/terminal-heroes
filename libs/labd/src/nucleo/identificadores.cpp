@@ -39,6 +39,13 @@ bool usuarioValido(std::string_view usuario) noexcept {
     return todosPermitidos(usuario, [](char c) { return minusculaOuDigito(c) || c == '_' || c == '-'; });
 }
 
+bool hostValido(std::string_view host) noexcept {
+    if (host.empty() || host.size() > 63 || host.front() == '-' || host.back() == '-') {
+        return false;
+    }
+    return todosPermitidos(host, [](char c) { return minusculaOuDigito(c) || c == '-'; });
+}
+
 bool imagemValida(std::string_view imagem) noexcept {
     if (imagem.empty() || imagem.size() > 200 || imagem.front() == '-' || imagem.front() == '/') {
         return false;

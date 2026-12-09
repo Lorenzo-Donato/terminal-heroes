@@ -42,6 +42,10 @@ std::vector<std::string> argumentosCriar(const EspecificacaoLaboratorio& especif
     exigirNome(especificacao.nome);
     exigirImagem(especificacao.imagem);
     exigirLimites(especificacao.limites);
+    const std::string& host = especificacao.host.empty() ? especificacao.nome : especificacao.host;
+    if (!nucleo::hostValido(host)) {
+        throw std::invalid_argument("nome de host inválido");
+    }
     const Limites& limites = especificacao.limites;
     return {
         std::string(programaPodman),
@@ -49,7 +53,7 @@ std::vector<std::string> argumentosCriar(const EspecificacaoLaboratorio& especif
         "--detach",
         "--init",
         "--name=" + especificacao.nome,
-        "--hostname=" + especificacao.nome,
+        "--hostname=" + host,
         "--network=none",
         "--memory=" + std::to_string(limites.memoriaMiB) + "m",
         "--memory-swap=" + std::to_string(limites.memoriaMiB) + "m",
@@ -82,6 +86,13 @@ std::vector<std::string> argumentosExecutar(const std::string& nome, const std::
     argumentos.push_back("--user=" + usuario);
     argumentos.push_back(nome);
     argumentos.insert(argumentos.end(), comando.begin(), comando.end());
+    return argumentos;
+}
+
+std::vector<std::string> argumentosSessao(const std::string& nome, const std::string& usuario) {
+    std::vector<std::string> argumentos = argumentosExecutar(nome, usuario, {"bash", "--login"}, true);
+    const auto posicaoDoNome = argumentos.end() - 3; // ..., nome, "bash", "--login"
+    argumentos.insert(posicaoDoNome, {"--env=TERM=xterm-256color", "--env=LANG=C.UTF-8"});
     return argumentos;
 }
 

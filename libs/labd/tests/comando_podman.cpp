@@ -31,6 +31,10 @@ void identificadores() {
     conferir(!nomeLaboratorioValido("th-"), "nome vazio recusado");
     conferir(!nomeLaboratorioValido("th--x"), "hífen no início recusado");
     conferir(!nomeLaboratorioValido("th-Gate"), "maiúscula recusada");
+    conferir(hostValido("antarctica") && hostValido("srv-01"), "hosts comuns aceitos");
+    conferir(!hostValido("") && !hostValido("-x") && !hostValido("x-") && !hostValido("Polo") && !hostValido("a.b"),
+             "hosts inválidos recusados");
+    conferir(!hostValido(std::string(64, 'a')), "host com mais de 63 caracteres recusado");
     conferir(!nomeLaboratorioValido("th-a;rm -rf ~"), "metacaracteres recusados");
     conferir(!nomeLaboratorioValido("th-" + std::string(41, 'a')), "nome longo recusado");
 
@@ -55,6 +59,12 @@ void criar() {
     conferir(contem(argumentos, "--security-opt=no-new-privileges"), "no-new-privileges");
     conferir(contem(argumentos, "--cap-drop=ALL"), "derruba todas as capacidades");
     conferir(contem(argumentos, "--init"), "init reaproveita processos órfãos");
+    conferir(contem(argumentos, "--hostname=th-permission-gate"), "host padrão é o nome do laboratório");
+    EspecificacaoLaboratorio comHost = especificacao;
+    comHost.host = "antarctica";
+    conferir(contem(argumentosCriar(comHost), "--hostname=antarctica"), "host do jogo no prompt");
+    comHost.host = "Polo Sul";
+    conferir(th::teste::lanca([&] { (void)argumentosCriar(comHost); }), "host inválido recusado");
     conferir(contem(argumentos, "--label=terminal-heroes=laboratorio"), "rótulo para limpeza de órfãos");
     conferir(contem(argumentos, "--memory=256m") && contem(argumentos, "--memory-swap=256m"), "memória limitada");
     conferir(contem(argumentos, "--pids-limit=128"), "processos limitados");
@@ -98,6 +108,18 @@ void executar() {
     conferir(lanca([] { argumentosRemover("../x"); }), "remoção com nome inválido lança");
 }
 
+void sessao() {
+    const auto a = th::laboratorio::argumentosSessao("th-gate", "penguin");
+    const std::vector<std::string> esperado{"podman", "exec", "--interactive", "--tty", "--user=penguin",
+                                            "--env=TERM=xterm-256color", "--env=LANG=C.UTF-8", "th-gate", "bash",
+                                            "--login"};
+    conferir(a == esperado, "sessão: shell de login com PTY, TERM e usuário");
+    conferir(th::teste::lanca([] { (void)th::laboratorio::argumentosSessao("th-gate", "pen guin"); }),
+             "sessão: usuário inválido");
+    conferir(th::teste::lanca([] { (void)th::laboratorio::argumentosSessao("gate", "penguin"); }),
+             "sessão: nome inválido");
+}
+
 void consultasEImagem() {
     using namespace th::laboratorio;
     const std::vector<std::string> existe{"podman", "container", "exists", "th-gate"};
@@ -118,6 +140,7 @@ int main() {
     identificadores();
     criar();
     executar();
+    sessao();
     consultasEImagem();
     return th::teste::encerrar("comando_podman");
 }

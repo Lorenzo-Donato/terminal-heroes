@@ -2,6 +2,8 @@
 #include "app/diagnostico.hpp"
 #include "laboratorio/laboratorio_podman.hpp"
 #include "processo/executor_posix.hpp"
+#include "processo/pty_posix.hpp"
+#include "processo/terminal_local.hpp"
 
 #include <cstdlib>
 #include <filesystem>
@@ -18,12 +20,19 @@ namespace {
 
 using namespace th;
 
-laboratorio::LaboratorioPodman abrirLab(nucleo::ExecutorDeProcessos& executor, const std::string& nome) {
-    return {executor, {nome, std::string(laboratorio::imagemPadrao), {}}};
+// Adaptadores reais, montados uma vez e injetados no domínio (ADR 0007).
+struct Adaptadores {
+    processo::ExecutorPosix executor;
+    processo::AbridorPty terminais;
+};
+
+laboratorio::LaboratorioPodman abrirLab(Adaptadores& a, const std::string& nome) {
+    return {a.executor, a.terminais,
+            {nome, std::string(laboratorio::imagemPadrao), {}, std::string(laboratorio::hostPadrao)}};
 }
 
-int executarNoLab(nucleo::ExecutorDeProcessos& executor, const app::Comando& comando) {
-    auto lab = abrirLab(executor, comando.nome);
+int executarNoLab(Adaptadores& a, const app::Comando& comando) {
+    auto lab = abrirLab(a, comando.nome);
     const nucleo::ResultadoProcesso resultado = lab.executar({comando.usuario, comando.comando, {}, std::chrono::seconds(60)});
     std::cout << resultado.saida;
     std::cerr << resultado.erro;
@@ -31,6 +40,12 @@ int executarNoLab(nucleo::ExecutorDeProcessos& executor, const app::Comando& com
         std::cerr << "labd: prazo esgotado\n";
     }
     return resultado.codigo;
+}
+
+int sessao(Adaptadores& a, const app::Comando& comando) {
+    auto lab = abrirLab(a, comando.nome);
+    auto canal = lab.abrirSessao(comando.usuario, processo::tamanhoTerminalLocal().value_or(nucleo::TamanhoTerminal{}));
+    return processo::conectarTerminalLocal(*canal);
 }
 
 int construir(nucleo::ExecutorDeProcessos& executor, const std::string& contexto) {
@@ -47,23 +62,25 @@ int limpar(nucleo::ExecutorDeProcessos& executor) {
     return EXIT_SUCCESS;
 }
 
-int executarLab(nucleo::ExecutorDeProcessos& executor, const app::Comando& comando) {
+int executarLab(Adaptadores& a, const app::Comando& comando) {
     using app::Acao;
     switch (comando.acao) {
     case Acao::ImagemConstruir:
-        return construir(executor, comando.contexto);
+        return construir(a.executor, comando.contexto);
     case Acao::LabExecutar:
-        return executarNoLab(executor, comando);
+        return executarNoLab(a, comando);
+    case Acao::LabSessao:
+        return sessao(a, comando);
     case Acao::LabLimpar:
-        return limpar(executor);
+        return limpar(a.executor);
     case Acao::LabCriar:
-        abrirLab(executor, comando.nome).criar();
+        abrirLab(a, comando.nome).criar();
         break;
     case Acao::LabReiniciar:
-        abrirLab(executor, comando.nome).reiniciar();
+        abrirLab(a, comando.nome).reiniciar();
         break;
     default:
-        abrirLab(executor, comando.nome).remover();
+        abrirLab(a, comando.nome).remover();
         break;
     }
     return EXIT_SUCCESS;
@@ -81,8 +98,8 @@ int despachar(const app::Comando& comando) {
         app::diagnosticar(std::cout, TH_VERSAO);
         return EXIT_SUCCESS;
     default: {
-        processo::ExecutorPosix executor;
-        return executarLab(executor, comando);
+        Adaptadores adaptadores;
+        return executarLab(adaptadores, comando);
     }
     }
 }

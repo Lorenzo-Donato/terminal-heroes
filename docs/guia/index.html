@@ -55,10 +55,10 @@ details[open] summary { margin-bottom: 8px; }
 <main>
 
 <h1>TERMINAL HEROES // GUIA DE REFERÊNCIA</h1>
-<p class="sub">Tudo o que alguém (pessoa ou agente) precisa para trabalhar no projeto sem quebrar nada. Este guia é escrito à mão e serve de referência; as métricas vivas ficam no <a href="../painel/arquitetura.html">painel de arquitetura</a>, gerado por <code>tools/painel/gerar.py</code>. Atualizado no M1, em dezembro de 2026.</p>
+<p class="sub">Tudo o que alguém (pessoa ou agente) precisa para trabalhar no projeto sem quebrar nada. Este guia é escrito à mão e serve de referência; as métricas vivas ficam no <a href="../painel/arquitetura.html">painel de arquitetura</a>, gerado por <code>tools/painel/gerar.py</code>. Atualizado no M2, em dezembro de 2026.</p>
 
 <div class="tiles">
-  <div class="tile"><b>M1</b><span>marco atual: The First Process</span></div>
+  <div class="tile"><b>M2</b><span>marco atual: The Living Terminal</span></div>
   <div class="tile"><b>11</b><span>fitness functions no CI</span></div>
   <div class="tile"><b>≤ 15</b><span>complexidade ciclomática por função</span></div>
   <div class="tile"><b>4</b><span>camadas no labd: nucleo, processo, laboratorio, app</span></div>
@@ -120,10 +120,11 @@ details[open] summary { margin-bottom: 8px; }
   <div class="cartao"><h3>labd na linha de comando</h3>
 <pre><code><span class="prompt">$ </span>labd --diagnostico
 <span class="prompt">$ </span>labd imagem construir environments/lab-debian
-<span class="prompt">$ </span>labd lab criar treino
-<span class="prompt">$ </span>labd lab executar treino penguin -- whoami
-<span class="prompt">$ </span>labd lab reiniciar treino
-<span class="prompt">$ </span>labd lab remover treino
+<span class="prompt">$ </span>labd lab criar th-treino
+<span class="prompt">$ </span>labd lab executar th-treino penguin -- whoami
+<span class="prompt">$ </span>labd lab sessao th-treino penguin    <span style="color:#93A898"># terminal interativo</span>
+<span class="prompt">$ </span>labd lab reiniciar th-treino
+<span class="prompt">$ </span>labd lab remover th-treino
 <span class="prompt">$ </span>labd lab limpar</code></pre>
   <p class="nota">Saída 0 sucesso, 1 erro do laboratório, 2 uso inválido.</p></div>
   <div class="cartao"><h3>Godot</h3>
@@ -212,8 +213,8 @@ details[open] summary { margin-bottom: 8px; }
 <table style="margin-top:16px">
   <tr><th>Rótulo CTest</th><th>O que cobre</th><th>Precisa de</th></tr>
   <tr><td><code>unidade</code></td><td>argv do Podman, backend com executor roteirizado, CLI</td><td>nada</td></tr>
-  <tr><td><code>integracao</code></td><td>Executor POSIX com processos reais: prazo mata netos, limite de saída, stdin grande, código 127</td><td>Linux ou macOS</td></tr>
-  <tr><td><code>integracao</code> + <code>podman</code></td><td>Lab real: identidade, isolamento (só <code>lo</code>, NoNewPrivs, arquivos e HOME do host invisíveis), limites, prazo, reset, remoção</td><td>Podman; constrói a imagem se faltar</td></tr>
+  <tr><td><code>integracao</code></td><td>Executor POSIX e PTY com processos reais: prazo mata netos, limite de saída, stdin grande, código 127, terminal com Ctrl+C e resize</td><td>Linux ou macOS</td></tr>
+  <tr><td><code>integracao</code> + <code>podman</code></td><td>Lab real: identidade, isolamento (só <code>lo</code>, NoNewPrivs, arquivos e HOME do host invisíveis), limites, sessão interativa (cd persiste, Ctrl+C, resize), ferramentas e manuais, prazo, reset, remoção</td><td>Podman; constrói a imagem se faltar</td></tr>
   <tr><td><code>fumaca</code></td><td><code>labd --versao</code>, <code>--diagnostico</code>, opção inválida</td><td>nada</td></tr>
   <tr><td><code>fitness</code></td><td><code>gerar.py --checar</code></td><td>Python 3 e lizard (sem lizard: ignorado)</td></tr>
 </table>
@@ -259,8 +260,8 @@ details[open] summary { margin-bottom: 8px; }
   <svg viewBox="0 0 900 270" role="img" aria-label="Itens concluídos por marco do roadmap">
     <text x="0" y="14">itens concluídos por marco, segundo docs/roadmap.md</text>
     <g transform="translate(0,34)"><text class="rotulo" x="0" y="15">M0 Genesis</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><rect x="260" y="3" width="520" height="16" rx="3" fill="#85C78A"/><text x="790" y="15">5/5</text></g>
-    <g transform="translate(0,72)"><text class="rotulo" x="0" y="15">M1 The First Process</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><rect x="260" y="3" width="446" height="16" rx="3" fill="#85C78A"/><text x="790" y="15">6/7</text></g>
-    <g transform="translate(0,110)"><text class="rotulo" x="0" y="15">M2 The Living Terminal</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><text x="790" y="15">0/6</text></g>
+    <g transform="translate(0,72)"><text class="rotulo" x="0" y="15">M1 The First Process</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><rect x="260" y="3" width="520" height="16" rx="3" fill="#85C78A"/><text x="790" y="15">7/7</text></g>
+    <g transform="translate(0,110)"><text class="rotulo" x="0" y="15">M2 The Living Terminal</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><rect x="260" y="3" width="130" height="16" rx="3" fill="#85C78A"/><text x="790" y="15">2/8</text></g>
     <g transform="translate(0,148)"><text class="rotulo" x="0" y="15">M3 The First Penguin</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><text x="790" y="15">0/3</text></g>
     <g transform="translate(0,186)"><text class="rotulo" x="0" y="15">M4 Context Is Everything</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><text x="790" y="15">0/3</text></g>
     <g transform="translate(0,224)"><text class="rotulo" x="0" y="15">M5 The Permission Gate</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><text x="790" y="15">0/4</text></g>
@@ -269,8 +270,8 @@ details[open] summary { margin-bottom: 8px; }
 <table style="margin-top:16px">
   <tr><th>Marco</th><th>Estado</th><th>Entrega principal</th></tr>
   <tr><td>M0 Genesis</td><td><span class="selo feito">concluído</span></td><td>ADRs, modelo de ameaças, esqueleto Godot + labd, CI</td></tr>
-  <tr><td>M1 The First Process</td><td><span class="selo andamento">em revisão</span></td><td>Lab Podman rootless: criar, executar, resetar, destruir; fitness functions</td></tr>
-  <tr><td>M2 The Living Terminal</td><td><span class="selo plano">planejado</span></td><td>PTY, libghostty-vt, terminal desenhado na Godot</td></tr>
+  <tr><td>M1 The First Process</td><td><span class="selo feito">concluído</span></td><td>Lab Podman rootless: criar, executar, resetar, destruir; fitness functions</td></tr>
+  <tr><td>M2 The Living Terminal</td><td><span class="selo andamento">em andamento</span></td><td>PTY e sessões prontos; falta libghostty-vt, protocolo e terminal desenhado na Godot</td></tr>
   <tr><td>M3 The First Penguin</td><td><span class="selo plano">planejado</span></td><td>Pinguins, movimento, primeira sala</td></tr>
   <tr><td>M4 Context Is Everything</td><td><span class="selo plano">planejado</span></td><td>Input router, CRT abre a sessão</td></tr>
   <tr><td>M5 The Permission Gate</td><td><span class="selo plano">planejado</span></td><td>Primeira missão validada por estado real</td></tr>

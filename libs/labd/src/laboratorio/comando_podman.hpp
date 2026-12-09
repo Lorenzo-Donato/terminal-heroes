@@ -20,6 +20,8 @@ struct EspecificacaoLaboratorio {
     std::string nome;   // validado por nucleo::nomeLaboratorioValido
     std::string imagem; // validado por nucleo::imagemValida
     Limites limites;
+    std::string host{}; // nome no prompt; vazio = o nome do laboratório. Validado por nucleo::hostValido
+
 };
 
 // Cria o contêiner em segundo plano, sem rede, sem volumes, com limites e capacidades mínimas.
@@ -30,6 +32,10 @@ std::vector<std::string> argumentosCriar(const EspecificacaoLaboratorio& especif
 // O comando é passado como vetor; o primeiro elemento não pode começar com '-'.
 std::vector<std::string> argumentosExecutar(const std::string& nome, const std::string& usuario,
                                             const std::vector<std::string>& comando, bool interativo);
+
+// Abre um shell de login interativo (bash --login) como `usuario`, com PTY e TERM definido.
+// É a sessão de terminal do jogador (M2): o diretório inicial é o WORKDIR da imagem.
+std::vector<std::string> argumentosSessao(const std::string& nome, const std::string& usuario);
 
 // Remove o laboratório imediatamente, mesmo em execução.
 std::vector<std::string> argumentosRemover(const std::string& nome);

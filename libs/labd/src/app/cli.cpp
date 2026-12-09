@@ -33,6 +33,10 @@ Comando interpretarLab(const Args& args) {
     if (sub == "executar") {
         return interpretarExecutar(args);
     }
+    if (sub == "sessao") {
+        exigirQuantidade(args, 4, "labd lab sessao <nome> <usuário>");
+        return {Acao::LabSessao, args[2], args[3], {}, {}};
+    }
     if (sub == "limpar") {
         exigirQuantidade(args, 2, "labd lab limpar");
         return {Acao::LabLimpar, {}, {}, {}, {}};
@@ -76,6 +80,7 @@ const char* textoDeUso() noexcept {
            "  labd imagem construir <diretório>\n"
            "  labd lab criar <nome>\n"
            "  labd lab executar <nome> <usuário> -- <comando> [argumentos...]\n"
+           "  labd lab sessao <nome> <usuário>      (terminal interativo; saia com exit)\n"
            "  labd lab reiniciar <nome>\n"
            "  labd lab remover <nome>\n"
            "  labd lab limpar\n"
