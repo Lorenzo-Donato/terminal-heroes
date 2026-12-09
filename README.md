@@ -28,7 +28,7 @@ O projeto concluiu o **M3 — The First Penguin**: o labd cria, reseta e destró
 | Estação polar: cinco pinguins, movimento em 8 direções, câmera e colisão | Implementado; testado com física no CI |
 | Mapa gerado por semente com os tilesets e objetos do PixelLab: ilha, salas, portas, CRT, NPC, servidor trancado | Implementado; testado em várias sementes no CI |
 | Roteador de input, terminal acoplado ou em tela cheia sobre a estação, objetivo da missão vindo do labd | Implementado; testado no CI |
-| Missões com validação | The Permission Gate (M5) |
+| Missões com validação | Who Am I?, The Forgotten Manual, A Home for Everything, Before the Storm, The Silent Radio e The Permission Gate |
 | Máquinas virtuais QEMU, Windows | Planejado (M6) |
 
 Referência rápida: o [guia do projeto](docs/guia/index.html) (regras, comandos, receitas, roadmap) e o [painel de arquitetura](docs/painel/arquitetura.html) (acoplamento, complexidade ciclomática, testes). São HTML: abra no navegador a partir do clone.
