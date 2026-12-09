@@ -7,7 +7,7 @@ Ideias e prioridades anotadas depois do primeiro teste completo do jogo no Windo
 - [ ] Feedback imediato ao concluir objetivos e missões (primeira versão: aviso por objetivo e comemoração no fim; falta som e reação do mundo)
 - [ ] Engine de contexto e inteligência dos terminais
 - [ ] Consequências físicas das ações no Linux
-- [ ] Interações mais dinâmicas com o terminal
+- [ ] Interações mais dinâmicas com o terminal (primeiro passo: copiar e colar como no Windows, botão direito, tamanho da letra)
 - [ ] Diário, rádio e instruções contextuais
 - [ ] Polir completamente a primeira missão
 - [ ] Aceitar diferentes estratégias válidas de resolução
@@ -15,7 +15,7 @@ Ideias e prioridades anotadas depois do primeiro teste completo do jogo no Windo
 - [ ] Investigar gargalos de desempenho
 - [ ] Reforçar segurança e isolamento dos laboratórios
 - [ ] Automatizar instalação e distribuição
-- [ ] Suporte ao teclado brasileiro ABNT2
+- [ ] Suporte ao teclado brasileiro ABNT2 (AltGr resolvido; falta testar as teclas mortas de acento no Windows)
 - [ ] Suporte a acentos, caracteres especiais e atalhos
 - [ ] Localização em português e inglês
 - [ ] Padronizar dimensões dos sprites e objetos

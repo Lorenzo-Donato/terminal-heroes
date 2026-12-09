@@ -4,6 +4,13 @@
 
 - Licença MIT.
 
+### Terminal mais amigável
+
+- Ctrl+C copia quando há texto selecionado (sem seleção continua interrompendo o programa) e Ctrl+V cola, como no Windows Terminal; Ctrl+Shift+C e Ctrl+Shift+V seguem valendo. O botão direito copia a seleção ou, sem seleção, cola.
+- Ctrl+= e Ctrl+- mudam o tamanho da letra (de 8 a 24) e Ctrl+0 volta ao normal; o tamanho vale para todos os terminais da partida.
+- Teclado ABNT2: AltGr chega como Ctrl+Alt no Windows, e agora o caractere dele (AltGr+Q é "/", AltGr+E é "°") vai ao shell em vez de virar atalho.
+- Margem entre a borda e o texto, e a barra de dicas do terminal mostra os atalhos novos.
+
 ### Feedback ao cumprir objetivos
 
 - Cada objetivo cumprido aparece na hora num aviso com brilho de fósforo, e o fim da missão ganha uma comemoração maior. Os avisos entram numa fila (`Aviso`), um de cada vez.

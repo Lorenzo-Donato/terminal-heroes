@@ -3,7 +3,8 @@ extends Control
 ## Desenha a grade de células que o labd envia e manda o teclado de volta (M2).
 ## A grade chega pronta da libghostty-vt: aqui só há desenho e entrada, nenhuma interpretação de ANSI.
 ## Roda do mouse e Shift+PageUp/PageDown/Home/End rolam o histórico; arrastar seleciona, clique
-## duplo seleciona a palavra e Ctrl+Shift+C copia.
+## duplo seleciona a palavra, Ctrl+C copia a seleção e Ctrl+V cola (AtalhosTerminal). O botão
+## direito copia a seleção ou, sem seleção, cola. Ctrl+= e Ctrl+- mudam o tamanho da letra.
 
 signal sessao_encerrada(codigo: int)
 signal falha(motivo: String)
@@ -24,9 +25,14 @@ const NEGRITO := 1
 const SUBLINHADO := 8
 const INVERSO := 16
 const PISCAR_SEGUNDOS := 0.5
+## Respiro entre a borda e o texto.
+const MARGEM := 6.0
+
+## O tamanho de letra escolhido com Ctrl+= e Ctrl+- vale para todos os terminais da partida.
+static var fonte_escolhida := AtalhosTerminal.FONTE_PADRAO
 
 @export var missao := "treino"
-@export var tamanho_fonte := 12
+@export var tamanho_fonte := 0  ## 0: o escolhido pelo jogador (fonte_escolhida)
 ## Inicia o labd e abre a sessão assim que entra na árvore (desligado nos testes).
 @export var conectar_ao_abrir := true
 
@@ -52,6 +58,8 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
 	_fonte = _fonte_mono(400)
 	_fonte_negrito = _fonte_mono(700)
+	if tamanho_fonte <= 0:
+		tamanho_fonte = fonte_escolhida
 	_medir_celula()
 	resized.connect(_ao_redimensionar)
 	if cliente == null:
@@ -101,7 +109,8 @@ func mostrar() -> void:
 
 
 func tamanho_em_celulas() -> Vector2i:
-	return Vector2i(maxi(10, int(size.x / _celula.x)), maxi(2, int(size.y / _celula.y)))
+	var util := size - Vector2.ONE * MARGEM * 2.0
+	return Vector2i(maxi(10, int(util.x / _celula.x)), maxi(2, int(util.y / _celula.y)))
 
 
 ## Texto visível da grade, linha a linha (usado nos testes de ponta a ponta).
@@ -123,7 +132,26 @@ func copiar() -> bool:
 	if texto.is_empty():
 		return false
 	DisplayServer.clipboard_set(texto)
+	limpar_selecao()
 	return true
+
+
+func colar() -> void:
+	var texto := DisplayServer.clipboard_get()
+	if sessao > 0 and not texto.is_empty():
+		cliente.enviar(ProtocoloLabd.colar(sessao, texto))
+
+
+## Muda o tamanho da letra; a grade se refaz com o novo número de colunas e linhas.
+func mudar_fonte(tamanho: int) -> void:
+	tamanho = clampi(tamanho, AtalhosTerminal.FONTE_MINIMA, AtalhosTerminal.FONTE_MAXIMA)
+	fonte_escolhida = tamanho
+	if tamanho == tamanho_fonte:
+		return
+	tamanho_fonte = tamanho
+	_medir_celula()
+	_ao_redimensionar()
+	queue_redraw()
 
 
 func limpar_selecao() -> void:
@@ -192,8 +220,7 @@ func _gui_input(evento: InputEvent) -> void:
 
 
 func _ao_teclar(tecla: InputEventKey) -> void:
-	if ProtocoloLabd.e_copiar(tecla):
-		copiar()
+	if _atalho(AtalhosTerminal.acao(tecla, _tem_selecao)):
 		accept_event()
 		return
 	var rolagem := ProtocoloLabd.rolagem_do_atalho(sessao, tecla, int(grade.get("linhas", 24)))
@@ -201,20 +228,31 @@ func _ao_teclar(tecla: InputEventKey) -> void:
 		cliente.enviar(rolagem)
 		accept_event()
 		return
-	if tecla.pressed and tecla.ctrl_pressed and tecla.shift_pressed and tecla.keycode == KEY_V:
-		cliente.enviar(ProtocoloLabd.colar(sessao, DisplayServer.clipboard_get()))
-	else:
-		var pedido := ProtocoloLabd.teclar(sessao, tecla)
-		if pedido.is_empty():
-			return
-		cliente.enviar(pedido)
-		if pedido.get("tecla", "") == "Enter":
-			comando_enviado.emit()
+	var pedido := ProtocoloLabd.teclar(sessao, tecla)
+	if pedido.is_empty():
+		return
+	cliente.enviar(pedido)
+	if pedido.get("tecla", "") == "Enter":
+		comando_enviado.emit()
 	# Digitar volta a vista ao fim (o labd cuida disso) e desfaz a seleção.
 	limpar_selecao()
 	accept_event()
 	_cursor_aceso = true
 	_tempo = 0.0
+
+
+## Executa um atalho do terminal. Devolve false se não era atalho.
+func _atalho(acao: String) -> bool:
+	match acao:
+		"":
+			return false
+		AtalhosTerminal.COPIAR:
+			copiar()
+		AtalhosTerminal.COLAR:
+			colar()
+		_:
+			mudar_fonte(AtalhosTerminal.tamanho_fonte(tamanho_fonte, acao))
+	return true
 
 
 func _ao_clicar(botao: InputEventMouseButton) -> void:
@@ -225,6 +263,9 @@ func _ao_clicar(botao: InputEventMouseButton) -> void:
 			cliente.enviar(ProtocoloLabd.rolar(sessao, -LINHAS_POR_RODA))
 		MOUSE_BUTTON_WHEEL_DOWN:
 			cliente.enviar(ProtocoloLabd.rolar(sessao, LINHAS_POR_RODA))
+		MOUSE_BUTTON_RIGHT:
+			if not copiar():
+				colar()
 		MOUSE_BUTTON_LEFT:
 			grab_focus()
 			if not botao.pressed:
@@ -258,8 +299,9 @@ func _selecionar_palavra(posicao: Vector2i) -> void:
 func _posicao_na_grade(ponto: Vector2) -> Vector2i:
 	var colunas := maxi(1, int(grade.get("colunas", 1)))
 	var linhas := maxi(1, int(grade.get("linhas", 1)))
-	var coluna := clampi(int(ponto.x / _celula.x), 0, colunas - 1)
-	var linha := clampi(int(ponto.y / _celula.y), 0, linhas - 1)
+	var dentro := ponto - Vector2.ONE * MARGEM
+	var coluna := clampi(int(dentro.x / _celula.x), 0, colunas - 1)
+	var linha := clampi(int(dentro.y / _celula.y), 0, linhas - 1)
 	return Vector2i(coluna, GradeTerminal.deslocamento(grade) + linha)
 
 
@@ -273,6 +315,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), COR_FUNDO)
+	draw_set_transform(Vector2.ONE * MARGEM)
 	var linha := 0
 	for trechos in grade.get("conteudo", []):
 		for trecho in trechos:
@@ -280,6 +323,7 @@ func _draw() -> void:
 		linha += 1
 	_desenhar_selecao()
 	_desenhar_cursor()
+	draw_set_transform(Vector2.ZERO)
 	_desenhar_barra()
 	if not _aviso.is_empty():
 		var y := size.y - _celula.y + _ascendente

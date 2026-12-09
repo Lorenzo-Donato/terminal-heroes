@@ -70,11 +70,6 @@ static func rolagem_do_atalho(sessao: int, evento: InputEventKey, linhas_tela: i
 	return {}
 
 
-## Ctrl+Shift+C copia a seleção; nunca vai ao programa (Ctrl+C sozinho continua sendo SIGINT).
-static func e_copiar(evento: InputEventKey) -> bool:
-	return evento.pressed and evento.ctrl_pressed and evento.shift_pressed and evento.keycode == KEY_C
-
-
 static func simples(tipo: String, sessao: int) -> Dictionary:
 	return {"tipo": tipo, "sessao": sessao}
 
@@ -97,6 +92,10 @@ static func teclar(sessao: int, evento: InputEventKey) -> Dictionary:
 	var mods := modificadores(evento)
 	if TECLAS.has(evento.keycode):
 		return {"tipo": "teclar", "sessao": sessao, "tecla": TECLAS[evento.keycode], "modificadores": mods}
+	# AltGr chega como Ctrl+Alt (Windows): no ABNT2, AltGr+Q é "/" e AltGr+E é "°". Com caractere
+	# para imprimir, vale o caractere, não o atalho.
+	if evento.ctrl_pressed and evento.alt_pressed and evento.unicode >= 32:
+		return {"tipo": "teclar", "sessao": sessao, "texto": String.chr(evento.unicode)}
 	if (evento.ctrl_pressed or evento.alt_pressed) and evento.keycode >= KEY_A and evento.keycode <= KEY_Z:
 		var letra := String.chr(evento.keycode).to_lower()
 		return {"tipo": "teclar", "sessao": sessao, "tecla": letra, "modificadores": mods}

@@ -24,7 +24,7 @@ const COR_TEXTO := Color("#d5e9c2")
 const TELA := Vector2(640, 360) # tamanho mínimo; numa janela de outra proporção sobra mais estação
 ## Fração de baixo da tela que o terminal acoplado ocupa.
 const ACOPLADO := 0.58
-const DICA_TERMINAL := "F11: tela cheia/acoplado   F10: voltar à estação   F12: pausa"
+const DICA_TERMINAL := "F10: voltar à estação   F11: tela cheia   F12: pausa   Ctrl+C/V: copiar/colar   Ctrl+=/-: letra"
 const DICA_PAUSA := "PAUSA\n\nEsc ou F12 para voltar\nR para reiniciar a missão"
 ## Espera depois de um Enter antes de conferir os objetivos (o comando precisa terminar).
 const ESPERA_VALIDAR := 0.7

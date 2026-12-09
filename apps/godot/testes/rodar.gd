@@ -115,8 +115,24 @@ func _testar_rolagem() -> void:
 	conferir(ProtocoloLabd.rolagem_do_atalho(1, _tecla(KEY_END, 0, false, true), 24).get("fim") == true,
 		"Shift+End volta ao fim")
 	conferir(ProtocoloLabd.rolagem_do_atalho(1, _tecla(KEY_PAGEUP), 24).is_empty(), "PageUp sem Shift vai ao programa")
-	conferir(ProtocoloLabd.e_copiar(_tecla(KEY_C, 0, true, true)), "Ctrl+Shift+C copia")
-	conferir(not ProtocoloLabd.e_copiar(_tecla(KEY_C, 0, true)), "Ctrl+C continua indo ao programa")
+	var A := AtalhosTerminal
+	conferir(A.acao(_tecla(KEY_C, 0, true, true), false) == A.COPIAR, "Ctrl+Shift+C copia")
+	conferir(A.acao(_tecla(KEY_C, 0, true), true) == A.COPIAR, "Ctrl+C com seleção copia")
+	conferir(A.acao(_tecla(KEY_C, 0, true), false) == "", "Ctrl+C sem seleção continua indo ao programa")
+	conferir(A.acao(_tecla(KEY_V, 0, true), false) == A.COLAR and A.acao(_tecla(KEY_V, 0, true, true), false) == A.COLAR,
+		"Ctrl+V e Ctrl+Shift+V colam")
+	conferir(A.acao(_tecla(KEY_D, 0, true), true) == "", "Ctrl+D vai ao programa")
+	var altgr := _tecla(KEY_Q, "/".unicode_at(0), true)
+	altgr.alt_pressed = true
+	conferir(A.acao(altgr, false) == "", "AltGr não é atalho do terminal")
+	conferir(ProtocoloLabd.teclar(1, altgr).get("texto") == "/", "AltGr+Q no ABNT2 vira a barra")
+	var altgr_c := _tecla(KEY_C, 0, true)
+	altgr_c.alt_pressed = true
+	conferir(ProtocoloLabd.teclar(1, altgr_c).get("tecla") == "c", "Ctrl+Alt+C sem caractere continua atalho do programa")
+	conferir(A.tamanho_fonte(12, A.acao(_tecla(KEY_EQUAL, 0, true), false)) == 14, "Ctrl+= aumenta a letra")
+	conferir(A.tamanho_fonte(A.FONTE_MINIMA, A.acao(_tecla(KEY_MINUS, 0, true), false)) == A.FONTE_MINIMA, "Ctrl+- para no mínimo")
+	conferir(A.tamanho_fonte(20, A.acao(_tecla(KEY_0, 0, true), false)) == A.FONTE_PADRAO, "Ctrl+0 volta ao normal")
+	conferir(A.tamanho_fonte(A.FONTE_MAXIMA, A.AUMENTAR) == A.FONTE_MAXIMA, "a letra tem tamanho máximo")
 	conferir(GradeTerminal.no_fim({}), "sem rolagem, no fim")
 	conferir(GradeTerminal.no_fim({"rolagem": {"total": 50, "deslocamento": 26, "visivel": 24}}), "no fim do histórico")
 	var rolada := {"rolagem": {"total": 50, "deslocamento": 10, "visivel": 24}}
