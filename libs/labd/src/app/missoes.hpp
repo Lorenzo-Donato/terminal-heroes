@@ -1,6 +1,7 @@
 #pragma once
 
 #include "laboratorio/laboratorio_podman.hpp"
+#include "missao/manifesto.hpp"
 #include "nucleo/emulador.hpp"
 #include "nucleo/processo.hpp"
 #include "nucleo/terminal.hpp"
@@ -10,21 +11,13 @@
 #include <map>
 #include <memory>
 #include <string>
-#include <vector>
 
-// Liga missões a laboratórios (M2: só a missão "treino"). O manifesto declarativo do M5 substitui
-// esta tabela; o frontend continua mandando só o nome da missão.
+// Liga missões a laboratórios pelos manifestos de content/missions (ADR 0006), embutidos no labd na
+// compilação. O frontend continua mandando só o nome da missão.
 namespace th::app {
 
-struct Missao {
-    std::string laboratorio;            // nome do laboratório (th-...)
-    std::string usuario;                // quem joga
-    std::string host;                   // rótulo no prompt
-    std::string titulo;                 // nome no painel de objetivo
-    std::vector<std::string> objetivos; // passos no painel de objetivo
-};
-
-[[nodiscard]] const std::map<std::string, Missao>& missoesConhecidas();
+// As missões conhecidas, pelo nome. Lança missao::ErroManifesto se um manifesto embutido for inválido.
+[[nodiscard]] const std::map<std::string, missao::Manifesto>& missoesConhecidas();
 
 class SessoesDeMissao final : public protocolo::AbridorDeSessoes {
 public:
@@ -33,11 +26,15 @@ public:
     SessoesDeMissao(nucleo::ExecutorDeProcessos& executor, nucleo::AbridorDeTerminais& terminais,
                     FabricaDeEmuladores emuladores);
 
-    // Cria o laboratório da missão se ele ainda não existir; se existir, continua de onde parou.
+    // Cria e prepara o laboratório da missão se ele ainda não existir; se existir, continua de onde parou.
     std::unique_ptr<sessao::SessaoTerminal> abrir(const std::string& missao, nucleo::TamanhoTerminal tamanho) override;
     [[nodiscard]] protocolo::ContextoMissao contexto(const std::string& missao) override;
+    [[nodiscard]] protocolo::EstadoMissao validar(const std::string& missao) override;
+    void reiniciar(const std::string& missao) override;
 
 private:
+    laboratorio::LaboratorioPodman laboratorioDe(const missao::Manifesto& m);
+
     nucleo::ExecutorDeProcessos& executor_;
     nucleo::AbridorDeTerminais& terminais_;
     FabricaDeEmuladores emuladores_;

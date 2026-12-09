@@ -29,13 +29,17 @@ O frontend envia **intenções** com identificadores do conteúdo (`missao`). O 
 | jogo → labd | `ola` | `versao` (1). Precisa ser a primeira. |
 | labd → jogo | `ola` | `versao`, `labd` (versão do labd) |
 | jogo → labd | `abrir_sessao` | `missao`, `colunas`, `linhas` |
-| labd → jogo | `sessao_aberta` | `sessao`, `host`, `titulo`, `objetivos` (lista de textos), `colunas`, `linhas`. Título e objetivos vêm da missão no labd; o jogo só os mostra |
+| labd → jogo | `sessao_aberta` | `sessao`, `host`, `titulo`, `objetivos` (lista de textos), `validavel` (o labd sabe conferir os objetivos), `colunas`, `linhas`. Título e objetivos vêm do manifesto da missão no labd; o jogo só os mostra |
 | jogo → labd | `teclar` | `sessao` e **ou** `texto` (digitado) **ou** `tecla` (nome) com `modificadores` (`ctrl`, `alt`, `shift`) |
 | jogo → labd | `colar` | `sessao`, `texto` |
 | jogo → labd | `redimensionar` | `sessao`, `colunas`, `linhas` |
 | jogo → labd | `rolar` | `sessao` e **ou** `linhas` (inteiro; negativo sobe no histórico, até ±10.000) **ou** `fim: true` (volta ao fim) |
 | jogo → labd | `ocultar` / `mostrar` | `sessao`. Oculta, a sessão continua viva, mas não manda grade; `mostrar` manda a grade atual. |
 | jogo → labd | `fechar` | `sessao` |
+| jogo → labd | `validar` | `missao`. O labd confere os objetivos no laboratório, de fora da sessão do jogador ([ADR 0006](../adr/0006-validacao-por-estado-de-fora.md)) |
+| labd → jogo | `validacao` | `missao`, `objetivos` (um booleano por objetivo), `completa` |
+| jogo → labd | `reiniciar` | `missao`. Fecha as sessões da missão (cada uma recebe `sessao_encerrada`) e volta o laboratório ao estado inicial do manifesto |
+| labd → jogo | `missao_reiniciada` | `missao` |
 | labd → jogo | `grade` | `sessao`, `revisao`, `colunas`, `linhas`, `cursor` (`coluna`, `linha`, `visivel`), `rolagem` (`total`, `deslocamento`, `visivel`), `conteudo` |
 | labd → jogo | `sessao_encerrada` | `sessao`, `codigo` (código de saída do shell) |
 | labd → jogo | `erro` | `motivo` |
@@ -81,5 +85,4 @@ Células em branco sem cor de fundo não viram trecho. A `revisao` só cresce. U
 ## Próximos passos
 
 - Codificar teclas com o codificador da libghostty-vt, que conhece os modos do terminal (cursor de aplicação, protocolo de teclado Kitty) e o bracketed paste.
-- Mensagem `evento_missao` e `reiniciar_laboratorio` quando houver missões (M5).
 - Windows: named pipe ou o mesmo stdio (M6).

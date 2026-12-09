@@ -1,0 +1,147 @@
+{
+  "nome": "permission-gate",
+  "laboratorio": "th-permission-gate",
+  "usuario": "penguin",
+  "host": "oficina",
+  "titulo": "The Permission Gate",
+  "preparacao": [
+    {
+      "como": "root",
+      "comando": [
+        "install",
+        "-d",
+        "-o",
+        "root",
+        "-g",
+        "oficina",
+        "-m",
+        "0755",
+        "/srv/oficina"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/oficina/porta.conf"
+      ],
+      "entrada": "# Controlador da porta da oficina\nporta=oficina\nmodo=automatico\nabrir_para=grupo:oficina\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chown",
+        "penguin:penguin",
+        "/srv/oficina/porta.conf"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chmod",
+        "0600",
+        "/srv/oficina/porta.conf"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/oficina/LEIA-ME.txt"
+      ],
+      "entrada": "O controlador da porta roda como o usuário porta, do grupo oficina,\ne precisa ler /srv/oficina/porta.conf para abrir a porta.\nAlguém mexeu nas permissões desse arquivo e a porta travou.\n\nRegras da oficina:\n- quem é da oficina pode ler a configuração;\n- quem é de fora (o visitante, por exemplo) não pode ler;\n- só o dono do arquivo pode alterá-lo.\n\nComandos que ajudam: ls -l, stat, id, groups, chmod, chgrp.\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chmod",
+        "0644",
+        "/srv/oficina/LEIA-ME.txt"
+      ]
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "ln",
+        "-s",
+        "/srv/oficina",
+        "/home/penguin/oficina"
+      ]
+    }
+  ],
+  "objetivos": [
+    {
+      "texto": "O controlador da porta (usuário porta) consegue ler a configuração",
+      "verificacoes": [
+        {
+          "como": "porta",
+          "comando": [
+            "cat",
+            "/srv/oficina/porta.conf"
+          ],
+          "espera": "sucesso",
+          "saida": "# Controlador da porta da oficina\nporta=oficina\nmodo=automatico\nabrir_para=grupo:oficina\n"
+        }
+      ]
+    },
+    {
+      "texto": "Quem é de fora da oficina (visitante) continua sem ler",
+      "verificacoes": [
+        {
+          "como": "visitante",
+          "comando": [
+            "cat",
+            "/srv/oficina/porta.conf"
+          ],
+          "espera": "falha"
+        }
+      ]
+    },
+    {
+      "texto": "Só você pode alterar o arquivo",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": [
+            "test",
+            "-w",
+            "/srv/oficina/porta.conf"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "porta",
+          "comando": [
+            "test",
+            "-w",
+            "/srv/oficina/porta.conf"
+          ],
+          "espera": "falha"
+        },
+        {
+          "como": "visitante",
+          "comando": [
+            "test",
+            "-w",
+            "/srv/oficina/porta.conf"
+          ],
+          "espera": "falha"
+        }
+      ]
+    },
+    {
+      "texto": "A configuração continua a mesma",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "cat",
+            "/srv/oficina/porta.conf"
+          ],
+          "espera": "sucesso",
+          "saida": "# Controlador da porta da oficina\nporta=oficina\nmodo=automatico\nabrir_para=grupo:oficina\n"
+        }
+      ]
+    }
+  ]
+}

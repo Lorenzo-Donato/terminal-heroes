@@ -3,7 +3,7 @@
 FROM docker.io/library/debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 LABEL org.opencontainers.image.title="terminal-heroes-lab-debian" \
-      org.opencontainers.image.version="0.2.0" \
+      org.opencontainers.image.version="0.3.0" \
       org.opencontainers.image.licenses="MIT" \
       terminal-heroes.imagem="lab-debian"
 
@@ -22,9 +22,17 @@ RUN sed -i '\#^path-exclude /usr/share/man/#d' /etc/dpkg/dpkg.cfg.d/docker \
  && rm -rf /var/lib/apt/lists/*
 
 # Marca da imagem oficial: os testes de integração só exigem as ferramentas acima quando ela existe.
-RUN echo "0.2.0" > /etc/terminal-heroes-lab
+RUN echo "0.3.0" > /etc/terminal-heroes-lab
 
 # O jogador começa como penguin, sem privilégios administrativos (ADR 0006).
 RUN useradd --create-home --uid 1000 --shell /bin/bash penguin
+
+# The Permission Gate (M5): o grupo da oficina, o controlador da porta (só um processo, sem login) e um
+# visitante de fora. A raiz é só leitura no laboratório, então usuários e grupos nascem na imagem; os
+# arquivos da missão são criados pelo manifesto (content/missions) nas áreas graváveis.
+RUN groupadd --gid 1100 oficina \
+ && useradd --uid 1101 --gid oficina --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin porta \
+ && useradd --uid 1102 --create-home --shell /bin/bash visitante \
+ && usermod --append --groups oficina penguin
 
 WORKDIR /home/penguin

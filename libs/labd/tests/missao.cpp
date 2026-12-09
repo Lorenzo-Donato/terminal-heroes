@@ -1,0 +1,162 @@
+// Manifesto e validador de missões (ADR 0006), com um laboratório falso. A semântica real de
+// permissões (chmod, grupos, ACL) é conferida contra Podman de verdade em integracao_podman.cpp.
+#include "missao/manifesto.hpp"
+#include "missao/validador.hpp"
+#include "verificacao.hpp"
+
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <sstream>
+
+namespace {
+
+using namespace th;
+using namespace th::missao;
+using teste::conferir;
+using teste::lanca;
+
+class LaboratorioFalso final : public laboratorio::Laboratorio {
+public:
+    std::function<nucleo::ResultadoProcesso(const laboratorio::Execucao&)> responder;
+    std::vector<laboratorio::Execucao> execucoes;
+
+    const std::string& nome() const noexcept override { return nome_; }
+    bool existe() override { return true; }
+    void criar() override {}
+    nucleo::ResultadoProcesso executar(const laboratorio::Execucao& e) override {
+        execucoes.push_back(e);
+        return responder(e);
+    }
+    std::unique_ptr<nucleo::CanalTerminal> abrirSessao(const std::string&, nucleo::TamanhoTerminal) override {
+        return nullptr;
+    }
+    void reiniciar() override {}
+    void remover() override {}
+
+private:
+    std::string nome_ = "th-falso";
+};
+
+nucleo::ResultadoProcesso resultado(int codigo, std::string saida = {}) {
+    nucleo::ResultadoProcesso r;
+    r.codigo = codigo;
+    r.saida = std::move(saida);
+    return r;
+}
+
+const char* exemplo = R"({
+  "nome": "porta", "laboratorio": "th-porta", "usuario": "penguin", "host": "oficina", "titulo": "Porta",
+  "preparacao": [{"como": "root", "comando": ["tee", "/srv/a"], "entrada": "x\n"}],
+  "objetivos": [
+    {"texto": "porta lê", "verificacoes": [{"como": "porta", "comando": ["cat", "/srv/a"], "espera": "sucesso", "saida": "x\n"}]},
+    {"texto": "visitante não lê", "verificacoes": [{"como": "visitante", "comando": ["cat", "/srv/a"], "espera": "falha"}]}
+  ]
+})";
+
+void testarLeitura() {
+    const Manifesto m = lerManifesto(exemplo);
+    conferir(m.nome == "porta" && m.laboratorio == "th-porta" && m.host == "oficina", "campos básicos");
+    conferir(m.preparacao.size() == 1 && m.preparacao[0].entrada == "x\n", "preparação com stdin");
+    conferir(m.objetivos.size() == 2 && m.objetivos[1].verificacoes[0].espera == Espera::Falha, "espera falha");
+    conferir(m.objetivos[0].verificacoes[0].saida == "x\n", "saída esperada");
+    conferir(m.validavel(), "todos os objetivos têm verificação");
+
+    const Manifesto orientacao = lerManifesto(
+        R"({"nome":"t","laboratorio":"th-t","usuario":"penguin","host":"h","titulo":"T","objetivos":["ls"]})");
+    conferir(!orientacao.validavel() && orientacao.objetivos[0].texto == "ls", "objetivo só de texto não é validável");
+}
+
+void testarRecusas() {
+    const auto recusa = [](const std::string& json) { return lanca<ErroManifesto>([&] { (void)lerManifesto(json); }); };
+    conferir(recusa("[]"), "não é objeto");
+    conferir(recusa(R"({"nome":"t","laboratorio":"lab","usuario":"penguin","host":"h","titulo":"T","objetivos":["a"]})"),
+             "laboratório sem prefixo th-");
+    conferir(recusa(R"({"nome":"t","laboratorio":"th-t","usuario":"Root!","host":"h","titulo":"T","objetivos":["a"]})"),
+             "usuário inválido");
+    conferir(recusa(R"({"nome":"t","laboratorio":"th-t","usuario":"penguin","host":"h","titulo":"T","objetivos":[]})"),
+             "sem objetivos");
+    conferir(recusa(R"({"nome":"t","laboratorio":"th-t","usuario":"penguin","host":"h","titulo":"T","objetivos":[
+        {"texto":"a","verificacoes":[{"como":"root","comando":["-rf"],"espera":"sucesso"}]}]})"),
+             "comando começando com -");
+    conferir(recusa(R"({"nome":"t","laboratorio":"th-t","usuario":"penguin","host":"h","titulo":"T","objetivos":[
+        {"texto":"a","verificacoes":[{"como":"root","comando":["ls"],"espera":"talvez"}]}]})"),
+             "espera desconhecida");
+}
+
+void testarValidacao() {
+    const Manifesto m = lerManifesto(exemplo);
+    LaboratorioFalso lab;
+    bool porta = false, visitante = false;
+    lab.responder = [&](const laboratorio::Execucao& e) {
+        if (e.usuario == "porta") {
+            return porta ? resultado(0, "x\n") : resultado(1);
+        }
+        return visitante ? resultado(0, "x\n") : resultado(1);
+    };
+    ResultadoValidacao r = validar(lab, m);
+    conferir(r.objetivos == std::vector<bool>{false, true} && !r.completa, "estado inicial: só o visitante barrado");
+    porta = true;
+    r = validar(lab, m);
+    conferir(r.objetivos == std::vector<bool>{true, true} && r.completa, "porta lê e visitante não: completa");
+    visitante = true; // o jeito errado: abrir para todo mundo
+    r = validar(lab, m);
+    conferir(!r.completa && !r.objetivos[1], "permissão demais não passa");
+    conferir(lab.execucoes.back().usuario == "visitante" && lab.execucoes.back().comando.front() == "cat",
+             "cada verificação roda como a identidade dela");
+
+    lab.responder = [](const laboratorio::Execucao&) { return resultado(0, "outra coisa\n"); };
+    conferir(!validar(lab, m).objetivos[0], "saída diferente da esperada não conta");
+    lab.responder = [](const laboratorio::Execucao&) {
+        auto atrasado = resultado(0, "x\n");
+        atrasado.estourouPrazo = true;
+        return atrasado;
+    };
+    conferir(!validar(lab, m).objetivos[0], "prazo esgotado não conta como cumprido");
+}
+
+void testarPreparo() {
+    const Manifesto m = lerManifesto(exemplo);
+    LaboratorioFalso lab;
+    lab.responder = [](const laboratorio::Execucao&) { return resultado(0); };
+    preparar(lab, m);
+    conferir(lab.execucoes.size() == 1 && lab.execucoes[0].usuario == "root" && lab.execucoes[0].entrada == "x\n",
+             "preparação roda como root com stdin");
+    lab.responder = [](const laboratorio::Execucao&) { return resultado(1); };
+    conferir(lanca<laboratorio::ErroLaboratorio>([&] { preparar(lab, m); }), "passo que falha interrompe a preparação");
+}
+
+void testarManifestosDoJogo() {
+    int lidos = 0;
+    for (const auto& entrada : std::filesystem::directory_iterator(TH_PASTA_MISSOES)) {
+        if (entrada.path().extension() != ".json") {
+            continue;
+        }
+        std::ifstream arquivo(entrada.path());
+        std::stringstream conteudo;
+        conteudo << arquivo.rdbuf();
+        try {
+            const Manifesto m = lerManifesto(conteudo.str());
+            conferir(entrada.path().stem() == m.nome, "arquivo com o nome da missão: " + m.nome);
+            ++lidos;
+        } catch (const ErroManifesto& erro) {
+            conferir(false, entrada.path().filename().string() + ": " + erro.what());
+        }
+    }
+    conferir(lidos >= 2, "treino e permission-gate em content/missions");
+    std::ifstream arquivo(std::filesystem::path(TH_PASTA_MISSOES) / "permission-gate.json");
+    std::stringstream conteudo;
+    conteudo << arquivo.rdbuf();
+    conferir(lerManifesto(conteudo.str()).validavel(), "a Permission Gate é validável");
+}
+
+} // namespace
+
+int main() {
+    testarLeitura();
+    testarRecusas();
+    testarValidacao();
+    testarPreparo();
+    testarManifestosDoJogo();
+    return teste::encerrar("missao");
+}
