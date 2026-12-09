@@ -49,6 +49,10 @@ std::unique_ptr<sessao::SessaoTerminal> SessoesDeMissao::abrir(const std::string
     if (!lab.existe()) {
         lab.criar();
         missao::preparar(lab, m);
+    } else if (!lab.rodando()) {
+        // O computador (ou o WSL) desligou: o que havia nas áreas em memória se perdeu.
+        lab.reiniciar();
+        missao::preparar(lab, m);
     }
     return std::make_unique<sessao::SessaoTerminal>(lab.abrirSessao(m.usuario, tamanho), emuladores_(tamanho), tamanho);
 }

@@ -126,6 +126,11 @@ std::vector<std::string> argumentosInspecionar(const std::string& nome) {
             "--format={{.Id}} {{index .Config.Labels \"" + std::string(chaveRotulo) + "\"}}", nome};
 }
 
+std::vector<std::string> argumentosRodando(const std::string& nome) {
+    exigirNome(nome);
+    return {std::string(programaPodman), "container", "inspect", "--format={{.State.Running}}", nome};
+}
+
 Inspecao lerInspecao(std::string_view saida) {
     std::istringstream entrada{std::string(saida)};
     Inspecao inspecao;

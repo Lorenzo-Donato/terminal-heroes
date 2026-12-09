@@ -66,6 +66,9 @@ struct Inspecao {
 // Lê a saída de argumentosInspecionar. Lança std::invalid_argument se ela não tiver um ID válido.
 Inspecao lerInspecao(std::string_view saida);
 
+// Escreve "true" se o contêiner `nome` está rodando, "false" se parou.
+std::vector<std::string> argumentosRodando(const std::string& nome);
+
 // Escreve se o Podman roda rootless e o mapa de UIDs do namespace de usuário.
 std::vector<std::string> argumentosAmbiente();
 

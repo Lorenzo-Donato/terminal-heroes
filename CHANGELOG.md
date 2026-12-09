@@ -39,6 +39,7 @@
 
 - No Windows, a Godot inicia o labd dentro do WSL ([ADR 0011](docs/adr/0011-labd-no-wsl.md)); `tools/windows/preparar.cmd` instala as dependências, compila o labd e constrói a imagem.
 - Se o labd falhar antes de abrir a sessão, reabrir o terminal tenta de novo; o aviso de erro quebra linha em vez de ser cortado.
+- Se o laboratório parou (computador reiniciado ou WSL desligado por ociosidade), o labd o recria e prepara a missão de novo ao abrir a sessão; antes o terminal fechava sozinho.
 - `.gitattributes`: arquivos sempre com LF (menos `.cmd`), para os scripts e o Containerfile funcionarem no Linux depois de um clone no Windows.
 
 ### Endurecimento do labd
