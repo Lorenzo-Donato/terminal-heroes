@@ -64,6 +64,8 @@ Para usar um laboratório na mão:
 
 Instale a [Godot 4.7](https://godotengine.org/download), compile o labd com o emulador (`-DTH_GHOSTTY=ON`, veja o [CONTRIBUTING](CONTRIBUTING.md)) e construa a imagem do laboratório. Depois abra `apps/godot/project.godot` e rode. Na tela inicial, Enter entra na estação: WASD ou setas para andar, E ou espaço para interagir. O CRT bege abre o terminal ligado a um laboratório Linux de verdade, por cima da estação: F11 alterna entre acoplado e tela cheia, F10 volta à estação (a sessão continua) e Esc ou F12 pausam. A Godot procura o labd em `build/libs/labd/labd`; para usar outro caminho, defina `TH_LABD`.
 
+No Windows, o labd roda dentro do WSL 2 ([ADR 0011](docs/adr/0011-labd-no-wsl.md)). Com uma distribuição Ubuntu ou Debian instalada, prepare uma vez com `tools\windows\preparar.cmd` (instala o Podman e o compilador no WSL, compila o labd e constrói a imagem) e abra o jogo normalmente.
+
 ## Documentos
 
 - [Guia do projeto](docs/guia/index.html) e [painel de arquitetura](docs/painel/arquitetura.html)

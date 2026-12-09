@@ -24,6 +24,8 @@ const COR_TEXTO := Color("#d5e9c2")
 const TELA := Vector2(640, 360) # tamanho mínimo; numa janela de outra proporção sobra mais estação
 ## Fração de baixo da tela que o terminal acoplado ocupa.
 const ACOPLADO := 0.58
+## Largura do painel de objetivos; no terminal ele vira uma coluna à direita, fora do texto.
+const LARGURA_OBJETIVO := 190.0
 const DICA_TERMINAL := "F10: voltar à estação   F11: tela cheia   F12: pausa   Ctrl+C/V: copiar/colar   Ctrl+=/-: letra"
 const DICA_PAUSA := "PAUSA\n\nEsc ou F12 para voltar\nR para reiniciar a missão"
 ## Espera depois de um Enter antes de conferir os objetivos (o comando precisa terminar).
@@ -130,7 +132,6 @@ func _ao_redimensionar_tela() -> void:
 	_caixa.position = Vector2(roundf((t.x - _caixa.custom_minimum_size.x) / 2.0), t.y - 80)
 	_pausa.size = t
 	_pausa.get_child(0).size = t
-	objetivo.position = Vector2(t.x - 196, 6)
 	_comemorar.position = Vector2(40, 40)
 	_comemorar.size = Vector2(t.x - 80, 48)
 	_ao_mudar_contexto(roteador.atual, roteador.atual)
@@ -227,8 +228,7 @@ func _ao_mudar_contexto(_anterior: RoteadorEntrada.Contexto, atual: RoteadorEntr
 	var acoplado := atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO or (
 		atual == RoteadorEntrada.Contexto.PAUSA and terminal != null and terminal.visible and _moldura.position.y > 0)
 	camera.offset = Vector2(0, roundf(tela().y * ACOPLADO / 2.0)) if acoplado else Vector2.ZERO
-	objetivo.visible = not _titulo_objetivo.text.is_empty() and atual in [
-		RoteadorEntrada.Contexto.EXPLORACAO, RoteadorEntrada.Contexto.TERMINAL_ACOPLADO]
+	objetivo.visible = tem_objetivo() and (atual == RoteadorEntrada.Contexto.EXPLORACAO or no_terminal)
 
 
 ## O interativo mais perto dos pés do jogador, dentro do alcance, ou {}.
@@ -526,8 +526,8 @@ func _criar_objetivo() -> void:
 	estilo.set_border_width_all(1)
 	estilo.set_content_margin_all(6)
 	objetivo.add_theme_stylebox_override("panel", estilo)
-	objetivo.position = Vector2(TELA.x - 196, 6)
-	objetivo.custom_minimum_size = Vector2(190, 0)
+	objetivo.position = Vector2(TELA.x - LARGURA_OBJETIVO - 6, 6)
+	objetivo.custom_minimum_size = Vector2(LARGURA_OBJETIVO, 0)
 	var coluna := VBoxContainer.new()
 	objetivo.add_child(coluna)
 	_titulo_objetivo = Label.new()
@@ -554,6 +554,21 @@ func _posicionar_terminal(tela_cheia: bool) -> void:
 	_moldura.size = Vector2(t.x, t.y - topo)
 	_dica_terminal.position = Vector2(0, _moldura.size.y - 11)
 	_dica_terminal.size = Vector2(t.x - 4, 10)
+	# Com objetivos, o terminal cede uma coluna à direita e o painel mora nela: um não cobre o outro.
+	var coluna := LARGURA_OBJETIVO + 6.0 if tem_objetivo() and _moldura.visible else 0.0
+	objetivo.position = Vector2(t.x - LARGURA_OBJETIVO - 6, topo + 4 if coluna > 0.0 else 6)
 	if terminal != null:
 		terminal.position = Vector2(2, 2)
-		terminal.size = _moldura.size - Vector2(4, 14)
+		terminal.size = _moldura.size - Vector2(4 + coluna, 14)
+
+
+func tem_objetivo() -> bool:
+	return not _titulo_objetivo.text.is_empty()
+
+
+## O painel de objetivos e o texto do terminal não se sobrepõem.
+func objetivo_livre_do_terminal() -> bool:
+	if terminal == null or not terminal.is_visible_in_tree() or not objetivo.visible:
+		return true
+	var area_terminal := Rect2(_moldura.position + terminal.position, terminal.size)
+	return not area_terminal.intersects(Rect2(objetivo.position, objetivo.size))

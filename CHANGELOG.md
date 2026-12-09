@@ -11,6 +11,11 @@
 - A imagem do laboratório fica no cache do CI, renovada quando o Containerfile muda e uma vez por mês.
 - Toda missão validável de `content/missions` precisa ter casos adversariais no teste de integração, senão o teste falha.
 
+### Terminal sem travar e objetivos ao lado
+
+- A validação dos objetivos roda em segundo plano no labd. Antes, cada Enter disparava vários `podman exec` na mesma thread do terminal, e ele congelava até todos terminarem (pior no WSL). Pedidos que chegam durante uma validação viram uma só conferência a mais, e reiniciar a missão descarta resultados antigos.
+- O painel de objetivos não cobre mais o terminal: acoplado ou em tela cheia, ele fica numa coluna à direita e o terminal encolhe para dar lugar. Em tela cheia ele agora aparece também.
+
 ### Terminal mais amigável
 
 - Ctrl+C copia quando há texto selecionado (sem seleção continua interrompendo o programa) e Ctrl+V cola, como no Windows Terminal; Ctrl+Shift+C e Ctrl+Shift+V seguem valendo. O botão direito copia a seleção ou, sem seleção, cola.
@@ -73,6 +78,14 @@
 - Painel de objetivo no canto da tela, com o que o labd mandou; aparece na exploração e no terminal acoplado.
 - Pausa com Esc (ou F12 no terminal): o mundo para e o terminal continua recebendo a saída do laboratório.
 - Testes: unidade do roteador; estação com CRT, acoplado, tela cheia, F10, reabrir a mesma sessão, pausa, objetivo e `exit`; protocolo com título e objetivos; ponta a ponta confere que o contexto vem do labd.
+
+### Terminal no Windows
+
+- No Windows, a Godot inicia o labd dentro do WSL ([ADR 0011](docs/adr/0011-labd-no-wsl.md)); `tools/windows/preparar.cmd` instala as dependências, compila o labd e constrói a imagem.
+- Se o labd falhar antes de abrir a sessão, reabrir o terminal tenta de novo; o aviso de erro quebra linha em vez de ser cortado.
+- Se o laboratório parou (computador reiniciado ou WSL desligado por ociosidade), o labd o recria e prepara a missão de novo ao abrir a sessão; antes o terminal fechava sozinho.
+- `.gitattributes`: arquivos sempre com LF (menos `.cmd`), para os scripts e o Containerfile funcionarem no Linux depois de um clone no Windows.
+
 ### Endurecimento do labd
 
 - Cota de disco no laboratório: raiz só leitura e `/home`, `/srv`, `/tmp` e `/var/tmp` em tmpfs com teto (`Limites::discoMiB`, padrão 128 MiB), com o conteúdo da imagem copiado com dono e permissões ([ADR 0010](docs/adr/0010-disco-e-dono-do-laboratorio.md)).

@@ -45,7 +45,9 @@ FetchContent_Declare(nlohmann_json
 FetchContent_MakeAvailable(nlohmann_json)
 
 add_library(protocolo STATIC src/protocolo/teclas.cpp src/protocolo/mensagens.cpp src/protocolo/servidor.cpp)
-target_link_libraries(protocolo PUBLIC nucleo sessao PRIVATE nlohmann_json::nlohmann_json)
+# O servidor valida as missões numa thread à parte (std::async).
+find_package(Threads REQUIRED)
+target_link_libraries(protocolo PUBLIC nucleo sessao Threads::Threads PRIVATE nlohmann_json::nlohmann_json)
 
 # Missões (ADR 0006): manifesto, preparação e validação por acesso efetivo.
 add_library(missao STATIC src/missao/manifesto.cpp src/missao/validador.cpp)

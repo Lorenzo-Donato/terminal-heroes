@@ -36,7 +36,7 @@ O frontend envia **intenções** com identificadores do conteúdo (`missao`). O 
 | jogo → labd | `rolar` | `sessao` e **ou** `linhas` (inteiro; negativo sobe no histórico, até ±10.000) **ou** `fim: true` (volta ao fim) |
 | jogo → labd | `ocultar` / `mostrar` | `sessao`. Oculta, a sessão continua viva, mas não manda grade; `mostrar` manda a grade atual. |
 | jogo → labd | `fechar` | `sessao` |
-| jogo → labd | `validar` | `missao`. O labd confere os objetivos no laboratório, de fora da sessão do jogador ([ADR 0006](../adr/0006-validacao-por-estado-de-fora.md)) |
+| jogo → labd | `validar` | `missao`. O labd confere os objetivos no laboratório, de fora da sessão do jogador ([ADR 0006](../adr/0006-validacao-por-estado-de-fora.md)). Roda em segundo plano: o terminal continua respondendo, a resposta chega quando acabar, e pedidos que chegam no meio viram uma só conferência a mais |
 | labd → jogo | `validacao` | `missao`, `objetivos` (um booleano por objetivo), `completa` |
 | jogo → labd | `reiniciar` | `missao`. Fecha as sessões da missão (cada uma recebe `sessao_encerrada`) e volta o laboratório ao estado inicial do manifesto |
 | labd → jogo | `missao_reiniciada` | `missao` |
