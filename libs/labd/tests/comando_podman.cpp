@@ -1,6 +1,8 @@
 #include "laboratorio/comando_podman.hpp"
 #include "nucleo/identificadores.hpp"
 
+#include "verificacao.hpp"
+
 #include <algorithm>
 #include <cstdlib>
 #include <iostream>
@@ -10,24 +12,8 @@
 
 namespace {
 
-int falhas = 0;
-
-void conferir(bool certo, const char* mensagem) {
-    if (!certo) {
-        std::cerr << "FALHOU: " << mensagem << '\n';
-        ++falhas;
-    }
-}
-
-template <typename Funcao>
-bool lanca(Funcao funcao) {
-    try {
-        funcao();
-    } catch (const std::invalid_argument&) {
-        return true;
-    }
-    return false;
-}
+using th::teste::conferir;
+using th::teste::lanca;
 
 bool contem(const std::vector<std::string>& argumentos, const std::string& valor) {
     return std::find(argumentos.begin(), argumentos.end(), valor) != argumentos.end();
@@ -68,6 +54,8 @@ void criar() {
     conferir(contem(argumentos, "--network=none"), "sem rede");
     conferir(contem(argumentos, "--security-opt=no-new-privileges"), "no-new-privileges");
     conferir(contem(argumentos, "--cap-drop=ALL"), "derruba todas as capacidades");
+    conferir(contem(argumentos, "--init"), "init reaproveita processos órfãos");
+    conferir(contem(argumentos, "--label=terminal-heroes=laboratorio"), "rótulo para limpeza de órfãos");
     conferir(contem(argumentos, "--memory=256m") && contem(argumentos, "--memory-swap=256m"), "memória limitada");
     conferir(contem(argumentos, "--pids-limit=128"), "processos limitados");
     conferir(contem(argumentos, "--cpus=1.000"), "CPU limitada");
@@ -110,16 +98,26 @@ void executar() {
     conferir(lanca([] { argumentosRemover("../x"); }), "remoção com nome inválido lança");
 }
 
+void consultasEImagem() {
+    using namespace th::laboratorio;
+    const std::vector<std::string> existe{"podman", "container", "exists", "th-gate"};
+    conferir(argumentosExiste("th-gate") == existe, "existe usa container exists");
+    const auto listar = argumentosListar();
+    conferir(contem(listar, "--filter=label=terminal-heroes=laboratorio"), "listar filtra pelo rótulo do jogo");
+
+    const auto build = argumentosConstruirImagem("localhost/th/lab:0.1", "/srv/th/lab-debian");
+    conferir(build.at(1) == "build" && build.back() == "/srv/th/lab-debian", "build com contexto absoluto");
+    conferir(lanca([] { argumentosConstruirImagem("lab:1", "relativo/dir"); }), "contexto relativo lança");
+    conferir(lanca([] { argumentosConstruirImagem("lab:1", "--file=/etc/shadow"); }), "contexto como opção lança");
+    conferir(lanca([] { argumentosImagemExiste("--all"); }), "imagem como opção lança");
+}
+
 } // namespace
 
 int main() {
     identificadores();
     criar();
     executar();
-    if (falhas > 0) {
-        std::cerr << falhas << " verificação(ões) falharam\n";
-        return EXIT_FAILURE;
-    }
-    std::cout << "laboratorio: todas as verificações passaram\n";
-    return EXIT_SUCCESS;
+    consultasEImagem();
+    return th::teste::encerrar("comando_podman");
 }

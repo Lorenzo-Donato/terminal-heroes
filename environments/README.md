@@ -1,3 +1,15 @@
 # Ambientes de laboratório
 
-Definições versionadas das imagens Linux usadas pelos laboratórios. A primeira, uma imagem Debian slim para o backend Podman, entra no M1 ([ADR 0004](../docs/adr/0004-podman-primeiro-qemu-depois.md)). Nenhuma imagem carrega credenciais pessoais ou segredos reutilizáveis.
+Imagens Linux versionadas dos laboratórios ([ADR 0004](../docs/adr/0004-podman-primeiro-qemu-depois.md)). Nenhuma imagem carrega credenciais pessoais ou segredos reutilizáveis.
+
+| Imagem | Tag | Base | Uso |
+| --- | --- | --- | --- |
+| [lab-debian](lab-debian/Containerfile) | `localhost/terminal-heroes/lab-debian:0.1` | Debian 12 slim fixado por digest | Backend Podman, M1 a M5 |
+
+Para construir:
+
+```sh
+./build/libs/labd/labd imagem construir environments/lab-debian
+```
+
+Ao mudar o Containerfile, suba a versão na tag (constante `imagemPadrao` em `libs/labd/src/laboratorio/laboratorio_podman.hpp`) e no rótulo `org.opencontainers.image.version`.

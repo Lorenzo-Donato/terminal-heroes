@@ -1,0 +1,22 @@
+# Imagem do laboratório Linux de Terminal Heroes (ADR 0004).
+# Debian 12 slim fixado por digest para builds reproduzíveis. Sem credenciais nem segredos.
+FROM docker.io/library/debian@sha256:311f7a192fd9a92b165a86b32fa3aae9005b11849bfb1db2d4fd784559ee464f
+
+LABEL org.opencontainers.image.title="terminal-heroes-lab-debian" \
+      org.opencontainers.image.version="0.1.0" \
+      org.opencontainers.image.licenses="MIT" \
+      terminal-heroes.imagem="lab-debian"
+
+ENV LANG=C.UTF-8 \
+    DEBIAN_FRONTEND=noninteractive
+
+# Ferramentas das primeiras missões: permissões (acl), leitura (less, file), edição (nano, vim-tiny),
+# processos (procps). Nada de sudo, ssh ou compiladores nesta versão.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends acl file less nano procps vim-tiny \
+ && rm -rf /var/lib/apt/lists/*
+
+# O jogador começa como penguin, sem privilégios administrativos (ADR 0006).
+RUN useradd --create-home --uid 1000 --shell /bin/bash penguin
+
+WORKDIR /home/penguin

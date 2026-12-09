@@ -1,8 +1,14 @@
+#include "app/cli.hpp"
+#include "app/diagnostico.hpp"
+#include "laboratorio/laboratorio_podman.hpp"
+#include "processo/executor_posix.hpp"
+
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
+#include <stdexcept>
 #include <string>
-#include <string_view>
+#include <vector>
 
 #ifndef TH_VERSAO
 #define TH_VERSAO "0.0.0"
@@ -10,68 +16,87 @@
 
 namespace {
 
-#ifdef _WIN32
-constexpr char separadorPath = ';';
-constexpr std::string_view extensao = ".exe";
-#else
-constexpr char separadorPath = ':';
-constexpr std::string_view extensao = "";
-#endif
+using namespace th;
 
-// Procura um executável no PATH sem executá-lo.
-std::filesystem::path procurarNoPath(std::string_view programa) {
-    const char* path = std::getenv("PATH");
-    if (path == nullptr) {
-        return {};
-    }
-    const std::string lista{path};
-    std::size_t inicio = 0;
-    while (inicio <= lista.size()) {
-        const std::size_t fim = lista.find(separadorPath, inicio);
-        const std::string pasta = lista.substr(inicio, fim == std::string::npos ? std::string::npos : fim - inicio);
-        if (!pasta.empty()) {
-            std::filesystem::path candidato = std::filesystem::path(pasta) / (std::string(programa) + std::string(extensao));
-            std::error_code erro;
-            if (std::filesystem::is_regular_file(candidato, erro)) {
-                return candidato;
-            }
-        }
-        if (fim == std::string::npos) {
-            break;
-        }
-        inicio = fim + 1;
-    }
-    return {};
+laboratorio::LaboratorioPodman abrirLab(nucleo::ExecutorDeProcessos& executor, const std::string& nome) {
+    return {executor, {nome, std::string(laboratorio::imagemPadrao), {}}};
 }
 
-int diagnostico() {
-    std::cout << "labd " << TH_VERSAO << " — diagnóstico do ambiente\n";
-    bool podman = false;
-    for (std::string_view programa : {"podman", "qemu-system-x86_64", "qemu-img"}) {
-        const std::filesystem::path achado = procurarNoPath(programa);
-        std::cout << "  " << programa << ": " << (achado.empty() ? "não encontrado" : achado.string()) << '\n';
-        podman = podman || (programa == "podman" && !achado.empty());
+int executarNoLab(nucleo::ExecutorDeProcessos& executor, const app::Comando& comando) {
+    auto lab = abrirLab(executor, comando.nome);
+    const nucleo::ResultadoProcesso resultado = lab.executar({comando.usuario, comando.comando, {}, std::chrono::seconds(60)});
+    std::cout << resultado.saida;
+    std::cerr << resultado.erro;
+    if (resultado.estourouPrazo) {
+        std::cerr << "labd: prazo esgotado\n";
     }
-    std::cout << (podman ? "Backend de contêiner disponível.\n"
-                         : "Instale o Podman para os laboratórios do M1 em diante.\n");
+    return resultado.codigo;
+}
+
+int construir(nucleo::ExecutorDeProcessos& executor, const std::string& contexto) {
+    const std::string absoluto = std::filesystem::canonical(contexto).string();
+    laboratorio::construirImagem(executor, std::string(laboratorio::imagemPadrao), absoluto);
+    std::cout << "imagem " << laboratorio::imagemPadrao << " construída\n";
     return EXIT_SUCCESS;
 }
 
-void uso() {
-    std::cout << "uso: labd --versao | --diagnostico\n";
+int limpar(nucleo::ExecutorDeProcessos& executor) {
+    for (const std::string& nome : laboratorio::limparOrfaos(executor)) {
+        std::cout << "removido " << nome << '\n';
+    }
+    return EXIT_SUCCESS;
+}
+
+int executarLab(nucleo::ExecutorDeProcessos& executor, const app::Comando& comando) {
+    using app::Acao;
+    switch (comando.acao) {
+    case Acao::ImagemConstruir:
+        return construir(executor, comando.contexto);
+    case Acao::LabExecutar:
+        return executarNoLab(executor, comando);
+    case Acao::LabLimpar:
+        return limpar(executor);
+    case Acao::LabCriar:
+        abrirLab(executor, comando.nome).criar();
+        break;
+    case Acao::LabReiniciar:
+        abrirLab(executor, comando.nome).reiniciar();
+        break;
+    default:
+        abrirLab(executor, comando.nome).remover();
+        break;
+    }
+    return EXIT_SUCCESS;
+}
+
+int despachar(const app::Comando& comando) {
+    switch (comando.acao) {
+    case app::Acao::Ajuda:
+        std::cout << app::textoDeUso();
+        return EXIT_SUCCESS;
+    case app::Acao::Versao:
+        std::cout << "labd " << TH_VERSAO << '\n';
+        return EXIT_SUCCESS;
+    case app::Acao::Diagnostico:
+        app::diagnosticar(std::cout, TH_VERSAO);
+        return EXIT_SUCCESS;
+    default: {
+        processo::ExecutorPosix executor;
+        return executarLab(executor, comando);
+    }
+    }
 }
 
 } // namespace
 
 int main(int argc, char** argv) {
-    const std::string_view opcao = argc > 1 ? argv[1] : "";
-    if (opcao == "--versao") {
-        std::cout << "labd " << TH_VERSAO << '\n';
-        return EXIT_SUCCESS;
+    try {
+        return despachar(app::interpretar(std::vector<std::string>(argv + 1, argv + argc)));
+    } catch (const std::invalid_argument& erro) {
+        std::cerr << "labd: " << erro.what() << '\n' << app::textoDeUso();
+        return 2;
+    } catch (const std::exception& erro) {
+        std::cerr << "labd: " << erro.what() << '\n';
+        return 1;
     }
-    if (opcao == "--diagnostico") {
-        return diagnostico();
-    }
-    uso();
-    return opcao.empty() || opcao == "--ajuda" ? EXIT_SUCCESS : 2;
 }

@@ -1,0 +1,85 @@
+#include "app/cli.hpp"
+
+#include <stdexcept>
+
+namespace th::app {
+namespace {
+
+using Args = std::vector<std::string>;
+
+void exigirQuantidade(const Args& args, std::size_t quantidade, const char* uso) {
+    if (args.size() != quantidade) {
+        throw std::invalid_argument(std::string("uso: ") + uso);
+    }
+}
+
+Comando interpretarImagem(const Args& args) {
+    if (args.size() == 3 && args[1] == "construir") {
+        return {Acao::ImagemConstruir, {}, {}, {}, args[2]};
+    }
+    throw std::invalid_argument("uso: labd imagem construir <diretório>");
+}
+
+Comando interpretarExecutar(const Args& args) {
+    // lab executar <nome> <usuario> -- <comando...>
+    if (args.size() < 6 || args[4] != "--") {
+        throw std::invalid_argument("uso: labd lab executar <nome> <usuário> -- <comando> [argumentos...]");
+    }
+    return {Acao::LabExecutar, args[2], args[3], Args(args.begin() + 5, args.end()), {}};
+}
+
+Comando interpretarLab(const Args& args) {
+    const std::string sub = args.size() > 1 ? args[1] : "";
+    if (sub == "executar") {
+        return interpretarExecutar(args);
+    }
+    if (sub == "limpar") {
+        exigirQuantidade(args, 2, "labd lab limpar");
+        return {Acao::LabLimpar, {}, {}, {}, {}};
+    }
+    const Acao acao = sub == "criar" ? Acao::LabCriar
+                    : sub == "reiniciar" ? Acao::LabReiniciar
+                    : sub == "remover" ? Acao::LabRemover
+                                       : Acao::Ajuda;
+    if (acao == Acao::Ajuda) {
+        throw std::invalid_argument("subcomando desconhecido: lab " + sub);
+    }
+    exigirQuantidade(args, 3, "labd lab criar|reiniciar|remover <nome>");
+    return {acao, args[2], {}, {}, {}};
+}
+
+} // namespace
+
+Comando interpretar(const Args& argumentos) {
+    const std::string primeiro = argumentos.empty() ? "--ajuda" : argumentos.front();
+    if (primeiro == "--ajuda" || primeiro == "ajuda") {
+        return {};
+    }
+    if (primeiro == "--versao") {
+        return {Acao::Versao, {}, {}, {}, {}};
+    }
+    if (primeiro == "--diagnostico") {
+        return {Acao::Diagnostico, {}, {}, {}, {}};
+    }
+    if (primeiro == "imagem") {
+        return interpretarImagem(argumentos);
+    }
+    if (primeiro == "lab") {
+        return interpretarLab(argumentos);
+    }
+    throw std::invalid_argument("opção desconhecida: " + primeiro);
+}
+
+const char* textoDeUso() noexcept {
+    return "uso:\n"
+           "  labd --versao | --diagnostico | --ajuda\n"
+           "  labd imagem construir <diretório>\n"
+           "  labd lab criar <nome>\n"
+           "  labd lab executar <nome> <usuário> -- <comando> [argumentos...]\n"
+           "  labd lab reiniciar <nome>\n"
+           "  labd lab remover <nome>\n"
+           "  labd lab limpar\n"
+           "Nomes de laboratório começam com \"th-\" (ex.: th-permission-gate).\n";
+}
+
+} // namespace th::app

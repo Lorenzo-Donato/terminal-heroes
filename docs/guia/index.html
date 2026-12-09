@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminal Heroes — Guia de referência</title>
+<style>
+:root { color-scheme: dark; --fundo: #0C1612; --cartao: #13221B; --borda: #2A4034; --texto: #E3EFDC; --forte: #D5E9C2; --suave: #93A898; --verde: #85C78A; --ok: #7BCF89; --falha: #E07A6E; --aviso: #E3B95F; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.55 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; }
+main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+nav { position: sticky; top: 0; background: rgba(12,22,18,.95); border-bottom: 1px solid var(--borda); padding: 10px 20px; z-index: 2; }
+nav div { max-width: 1120px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+a { color: var(--verde); }
+nav a { text-decoration: none; }
+h1 { color: var(--verde); font-size: 26px; margin: 0 0 4px; letter-spacing: .04em; }
+h2 { color: var(--verde); font-size: 17px; margin: 44px 0 12px; border-bottom: 1px solid var(--borda); padding-bottom: 6px; scroll-margin-top: 56px; }
+h3 { color: var(--forte); font-size: 14px; font-weight: normal; margin: 0 0 8px; }
+p.sub { color: var(--suave); margin: 0 0 24px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.tile { background: var(--cartao); border: 1px solid var(--borda); border-radius: 8px; padding: 14px; }
+.tile b { display: block; font-size: 26px; color: var(--forte); }
+.tile span { color: var(--suave); font-size: 13px; }
+.grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.cartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 8px; padding: 14px 16px; }
+.cartao ol, .cartao ul { margin: 0; padding-left: 20px; }
+.cartao li { margin: 4px 0; }
+table { width: 100%; border-collapse: collapse; background: var(--cartao); border-radius: 8px; overflow: hidden; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--borda); vertical-align: top; }
+th { color: var(--suave); font-weight: normal; font-size: 13px; }
+pre { background: #08100D; border: 1px solid var(--borda); border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 8px 0 0; }
+code { color: var(--forte); }
+pre code { color: var(--texto); }
+.prompt { color: var(--verde); user-select: none; }
+.nota { color: var(--suave); font-size: 13px; margin: 8px 0 0; }
+.selo { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--borda); color: var(--forte); white-space: nowrap; }
+.selo.feito::before { content: "✓ "; color: var(--ok); }
+.selo.andamento::before { content: "◐ "; color: var(--aviso); }
+.selo.plano::before { content: "○ "; color: var(--suave); }
+.regra { border-left: 3px solid var(--falha); padding-left: 12px; }
+svg { width: 100%; height: auto; display: block; }
+svg text { fill: var(--suave); font: 12px ui-monospace, Menlo, monospace; }
+svg .rotulo { fill: var(--forte); }
+details { background: var(--cartao); border: 1px solid var(--borda); border-radius: 8px; padding: 10px 16px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--forte); }
+details[open] summary { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<nav><div>
+  <a href="#visao">Visão</a><a href="#regras">Regras</a><a href="#comandos">Comandos</a><a href="#arquitetura">Arquitetura</a>
+  <a href="#qualidade">Qualidade</a><a href="#receitas">Receitas</a><a href="#roadmap">Roadmap</a><a href="#pr">Checklist de PR</a>
+  <a href="../painel/arquitetura.html">Painel de métricas ↗</a>
+</div></nav>
+<main>
+
+<h1>TERMINAL HEROES // GUIA DE REFERÊNCIA</h1>
+<p class="sub">Tudo o que alguém (pessoa ou agente) precisa para trabalhar no projeto sem quebrar nada. Este guia é escrito à mão e serve de referência; as métricas vivas ficam no <a href="../painel/arquitetura.html">painel de arquitetura</a>, gerado por <code>tools/painel/gerar.py</code>. Atualizado no M1, em dezembro de 2026.</p>
+
+<div class="tiles">
+  <div class="tile"><b>M1</b><span>marco atual: The First Process</span></div>
+  <div class="tile"><b>11</b><span>fitness functions no CI</span></div>
+  <div class="tile"><b>≤ 15</b><span>complexidade ciclomática por função</span></div>
+  <div class="tile"><b>4</b><span>camadas no labd: nucleo, processo, laboratorio, app</span></div>
+  <div class="tile"><b>5</b><span>rótulos de teste: unidade, integracao, podman, fumaca, fitness</span></div>
+</div>
+
+<h2 id="visao">Visão em 30 segundos</h2>
+<div class="grade">
+  <div class="cartao">
+    <h3>O que é</h3>
+    <p style="margin:0">Um RPG educacional em pixel art em que pinguins aprendem Linux num Linux de verdade. Uma porta abre porque o estado real do sistema mudou (permissões, donos, processos), não porque o jogador digitou o texto esperado.</p>
+  </div>
+  <div class="cartao">
+    <h3>Como é montado</h3>
+    <p style="margin:0"><b>Godot 4.7</b> desenha o mundo e o terminal. <b>labd</b>, um processo C++20 separado, cria e controla os laboratórios (contêineres Podman rootless hoje, VMs QEMU no M6) e valida as missões. O shell do jogador só existe dentro do laboratório.</p>
+  </div>
+</div>
+<svg viewBox="0 0 900 150" style="margin-top:16px" role="img" aria-label="Fluxo: jogador, Godot, labd, Podman, laboratório">
+  <defs><marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#93A898"/></marker></defs>
+  <g stroke="#2A4034" fill="#13221B">
+    <rect x="10" y="40" width="130" height="64" rx="8"/><rect x="200" y="40" width="160" height="64" rx="8"/>
+    <rect x="420" y="40" width="160" height="64" rx="8"/><rect x="640" y="40" width="110" height="64" rx="8"/>
+    <rect x="790" y="28" width="100" height="88" rx="8" stroke="#85C78A" stroke-dasharray="4 3"/>
+  </g>
+  <g stroke="#93A898" stroke-width="1.5" marker-end="url(#seta)">
+    <line x1="140" y1="72" x2="198" y2="72"/><line x1="360" y1="72" x2="418" y2="72"/>
+    <line x1="580" y1="72" x2="638" y2="72"/><line x1="750" y1="72" x2="788" y2="72"/>
+  </g>
+  <text class="rotulo" x="75" y="70" text-anchor="middle">jogador</text><text x="75" y="88" text-anchor="middle">teclado</text>
+  <text class="rotulo" x="280" y="70" text-anchor="middle">Godot 4.7</text><text x="280" y="88" text-anchor="middle">mundo + terminal</text>
+  <text class="rotulo" x="500" y="70" text-anchor="middle">labd (C++20)</text><text x="500" y="88" text-anchor="middle">labs + validação</text>
+  <text class="rotulo" x="695" y="70" text-anchor="middle">podman</text><text x="695" y="88" text-anchor="middle">rootless</text>
+  <text class="rotulo" x="840" y="66" text-anchor="middle">lab</text><text x="840" y="84" text-anchor="middle">Debian</text>
+  <text x="280" y="130" text-anchor="middle">protocolo local (M2)</text><text x="595" y="130" text-anchor="middle">argv, nunca shell</text><text x="840" y="20" text-anchor="middle">sem rede</text>
+</svg>
+
+<h2 id="regras">Regras que não se negociam</h2>
+<div class="grade">
+  <div class="cartao regra"><h3>1. O shell do jogador nunca roda no host</h3><p class="nota">Tudo o que o jogador digita vai para dentro do laboratório. <a href="../adr/0005-shell-nunca-no-host.md">ADR 0005</a></p></div>
+  <div class="cartao regra"><h3>2. Processos só com vetor de argumentos</h3><p class="nota">Nada de <code>system()</code>, <code>popen()</code> ou strings de shell. <code>fork</code>/<code>exec</code> só em <code>processo/</code>. Uma fitness function confere.</p></div>
+  <div class="cartao regra"><h3>3. Validação por estado real</h3><p class="nota">Missões conferem o sistema (stat, ACL, processos), nunca o histórico de comandos. <a href="../adr/0006-validacao-por-estado-real.md">ADR 0006</a></p></div>
+  <div class="cartao regra"><h3>4. Laboratório isolado e limitado</h3><p class="nota"><code>--network=none</code>, <code>--cap-drop=ALL</code> + 5 capacidades, <code>no-new-privileges</code>, limites de memória, pids e CPU, rótulo para limpar órfãos. <a href="../seguranca.md">Modelo de ameaças</a></p></div>
+  <div class="cartao regra"><h3>5. Linux real nos testes de semântica</h3><p class="nota">O que diz testar o Linux roda no Linux. Sem Podman, o teste sai com 77 e o CTest o marca como ignorado.</p></div>
+  <div class="cartao regra"><h3>6. Documentação honesta</h3><p class="nota">Sempre diferencie <b>implementado</b>, <b>testado</b>, <b>proposto</b> e <b>planejado</b>.</p></div>
+</div>
+
+<h2 id="comandos">Comandos do dia a dia</h2>
+<div class="grade" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr))">
+  <div class="cartao"><h3>Compilar e testar</h3>
+<pre><code><span class="prompt">$ </span>cmake -S . -B build -DBUILD_TESTING=ON
+<span class="prompt">$ </span>cmake --build build --parallel
+<span class="prompt">$ </span>ctest --test-dir build --output-on-failure
+<span class="prompt">$ </span>ctest --test-dir build -L unidade
+<span class="prompt">$ </span>ctest --test-dir build -L integracao</code></pre></div>
+  <div class="cartao"><h3>Arquitetura e métricas</h3>
+<pre><code><span class="prompt">$ </span>pip install lizard==1.26.1
+<span class="prompt">$ </span>python3 tools/painel/gerar.py           <span style="color:#93A898"># regenera o painel</span>
+<span class="prompt">$ </span>python3 tools/painel/gerar.py --checar  <span style="color:#93A898"># só confere (CI)</span></code></pre></div>
+  <div class="cartao"><h3>labd na linha de comando</h3>
+<pre><code><span class="prompt">$ </span>labd --diagnostico
+<span class="prompt">$ </span>labd imagem construir environments/lab-debian
+<span class="prompt">$ </span>labd lab criar treino
+<span class="prompt">$ </span>labd lab executar treino penguin -- whoami
+<span class="prompt">$ </span>labd lab reiniciar treino
+<span class="prompt">$ </span>labd lab remover treino
+<span class="prompt">$ </span>labd lab limpar</code></pre>
+  <p class="nota">Saída 0 sucesso, 1 erro do laboratório, 2 uso inválido.</p></div>
+  <div class="cartao"><h3>Godot</h3>
+<pre><code><span class="prompt">$ </span>godot --headless --path apps/godot --import
+<span class="prompt">$ </span>godot --headless --path apps/godot \
+    --check-only --script res://scripts/principal.gd
+<span class="prompt">$ </span>godot --path apps/godot</code></pre></div>
+</div>
+
+<h2 id="arquitetura">Arquitetura do labd: portas e adaptadores</h2>
+<div class="grade">
+  <div class="cartao">
+    <h3>Camadas (setas apontam para a dependência)</h3>
+    <svg viewBox="0 0 460 260" role="img" aria-label="Camadas do labd">
+      <defs><marker id="s2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#93A898"/></marker></defs>
+      <g stroke="#2A4034" fill="#13221B">
+        <rect x="160" y="10" width="140" height="48" rx="8"/>
+        <rect x="20" y="104" width="160" height="48" rx="8"/><rect x="280" y="104" width="160" height="48" rx="8"/>
+        <rect x="160" y="200" width="140" height="48" rx="8" stroke="#85C78A"/>
+      </g>
+      <g stroke="#93A898" stroke-width="1.5" marker-end="url(#s2)" fill="none">
+        <line x1="200" y1="58" x2="120" y2="102"/><line x1="260" y1="58" x2="340" y2="102"/>
+        <line x1="100" y1="152" x2="190" y2="198"/><line x1="360" y1="152" x2="270" y2="198"/>
+        <path d="M230 58 L230 198"/>
+      </g>
+      <text class="rotulo" x="230" y="32" text-anchor="middle">app</text><text x="230" y="48" text-anchor="middle">CLI, montagem</text>
+      <text class="rotulo" x="100" y="126" text-anchor="middle">processo</text><text x="100" y="142" text-anchor="middle">fork/exec POSIX</text>
+      <text class="rotulo" x="360" y="126" text-anchor="middle">laboratorio</text><text x="360" y="142" text-anchor="middle">backend Podman</text>
+      <text class="rotulo" x="230" y="222" text-anchor="middle">nucleo</text><text x="230" y="238" text-anchor="middle">portas, vocabulário</text>
+    </svg>
+    <p class="nota">processo e laboratorio não se conhecem. O backend Podman recebe um <code>ExecutorDeProcessos</code> por injeção; nos testes de unidade ele é um executor roteirizado.</p>
+  </div>
+  <div class="cartao">
+    <h3>Responsabilidade de cada módulo</h3>
+    <table>
+      <tr><th>Módulo</th><th>Faz</th><th>Pode incluir</th></tr>
+      <tr><td><code>nucleo</code></td><td>Identificadores validados, <code>PedidoProcesso</code>, porta <code>ExecutorDeProcessos</code></td><td>só a biblioteca padrão</td></tr>
+      <tr><td><code>processo</code></td><td><code>ExecutorPosix</code>: grupo de processos, prazo, limite de saída, stdin</td><td>nucleo</td></tr>
+      <tr><td><code>laboratorio</code></td><td>Interface <code>Laboratorio</code>, <code>LaboratorioPodman</code>, argv do Podman</td><td>nucleo</td></tr>
+      <tr><td><code>app</code></td><td>CLI, diagnóstico, liga executor e backend</td><td>todos</td></tr>
+    </table>
+    <p class="nota">Por que não MVC: o labd não tem view, e o MVC não diz nada sobre isolar o Podman. Na Godot, cenas são a view e scripts de domínio ficam separados. <a href="../adr/0007-arquitetura-hexagonal-e-fitness.md">ADR 0007</a></p>
+  </div>
+</div>
+<details><summary>Ciclo de vida de um laboratório</summary>
+<table>
+  <tr><th>Operação</th><th>O que acontece</th><th>Garantias</th></tr>
+  <tr><td><code>criar</code></td><td><code>podman run -d --init</code> com limites, sem rede, rótulo <code>terminal-heroes=laboratorio</code></td><td>falha se já existir</td></tr>
+  <tr><td><code>executar</code></td><td><code>podman exec --user &lt;u&gt;</code> com argv estruturado e stdin opcional</td><td>prazo padrão de 10 s; código 125 vira erro do lab</td></tr>
+  <tr><td><code>reiniciar</code></td><td>remover + criar</td><td>estado volta ao da imagem</td></tr>
+  <tr><td><code>remover</code></td><td><code>podman rm --force --time=0</code></td><td>idempotente</td></tr>
+  <tr><td><code>limparOrfaos</code></td><td>lista pelo rótulo e remove</td><td>ignora nomes inválidos</td></tr>
+</table></details>
+
+<h2 id="qualidade">Qualidade: fitness functions e limites</h2>
+<div class="grade">
+  <div class="cartao">
+    <h3>Limites por função e arquivo</h3>
+    <svg viewBox="0 0 420 190" role="img" aria-label="Limites de qualidade comparados aos valores atuais">
+      <text x="0" y="14">valor atual (barra) e limite (traço), no M1</text>
+      <g transform="translate(0,34)">
+        <text class="rotulo" x="0" y="14">CCN máx</text><rect x="120" y="2" width="280" height="16" rx="3" fill="#1C2E25"/><rect x="120" y="2" width="205" height="16" rx="3" fill="#85C78A"/><line x1="400" y1="-2" x2="400" y2="22" stroke="#E07A6E" stroke-width="2"/><text x="330" y="14">11 / 15</text>
+      </g>
+      <g transform="translate(0,74)">
+        <text class="rotulo" x="0" y="14">CCN médio</text><rect x="120" y="2" width="280" height="16" rx="3" fill="#1C2E25"/><rect x="120" y="2" width="47" height="16" rx="3" fill="#85C78A"/><line x1="400" y1="-2" x2="400" y2="22" stroke="#E07A6E" stroke-width="2"/><text x="172" y="14">2,5 / 15</text>
+      </g>
+      <g transform="translate(0,114)">
+        <text class="rotulo" x="0" y="14">parâmetros</text><rect x="120" y="2" width="280" height="16" rx="3" fill="#1C2E25"/><line x1="400" y1="-2" x2="400" y2="22" stroke="#E07A6E" stroke-width="2"/><text x="130" y="14">limite 6 por função</text>
+      </g>
+      <g transform="translate(0,154)">
+        <text class="rotulo" x="0" y="14">linhas</text><rect x="120" y="2" width="280" height="16" rx="3" fill="#1C2E25"/><line x1="400" y1="-2" x2="400" y2="22" stroke="#E07A6E" stroke-width="2"/><text x="130" y="14">80 por função, 800 por arquivo</text>
+      </g>
+    </svg>
+    <p class="nota">Valores de referência do M1. Os números atuais, por função, estão no <a href="../painel/arquitetura.html">painel</a>.</p>
+  </div>
+  <div class="cartao">
+    <h3>As 11 fitness functions</h3>
+    <ol>
+      <li>Camadas no sentido certo</li><li>Sem ciclos entre módulos (Tarjan)</li><li><code>nucleo</code> usa só a biblioteca padrão</li>
+      <li>Sem <code>system()</code> ou <code>popen()</code></li><li><code>fork</code>/<code>exec</code> só em <code>processo</code></li>
+      <li>Literal <code>"podman"</code> só em <code>comando_podman</code></li><li>Complexidade ciclomática ≤ 15</li>
+      <li>Função ≤ 80 linhas</li><li>≤ 6 parâmetros</li><li>Arquivo ≤ 800 linhas</li><li>Todo módulo exercitado por um teste</li>
+    </ol>
+  </div>
+</div>
+<table style="margin-top:16px">
+  <tr><th>Rótulo CTest</th><th>O que cobre</th><th>Precisa de</th></tr>
+  <tr><td><code>unidade</code></td><td>argv do Podman, backend com executor roteirizado, CLI</td><td>nada</td></tr>
+  <tr><td><code>integracao</code></td><td>Executor POSIX com processos reais: prazo mata netos, limite de saída, stdin grande, código 127</td><td>Linux ou macOS</td></tr>
+  <tr><td><code>integracao</code> + <code>podman</code></td><td>Lab real: identidade, isolamento (só <code>lo</code>, NoNewPrivs, arquivos e HOME do host invisíveis), limites, prazo, reset, remoção</td><td>Podman; constrói a imagem se faltar</td></tr>
+  <tr><td><code>fumaca</code></td><td><code>labd --versao</code>, <code>--diagnostico</code>, opção inválida</td><td>nada</td></tr>
+  <tr><td><code>fitness</code></td><td><code>gerar.py --checar</code></td><td>Python 3 e lizard (sem lizard: ignorado)</td></tr>
+</table>
+
+<h2 id="receitas">Receitas passo a passo</h2>
+<details open><summary>Adicionar um módulo ao labd</summary><div class="cartao" style="border:0;padding:0">
+<ol>
+  <li>Crie <code>libs/labd/src/&lt;modulo&gt;/</code> e decida a camada. Portas novas vão para <code>nucleo</code>.</li>
+  <li>Declare a biblioteca em <code>libs/labd/CMakeLists.txt</code> e ligue só ao que a camada permite.</li>
+  <li>Registre o módulo e suas dependências permitidas em <code>CAMADAS</code> em <code>tools/painel/gerar.py</code>.</li>
+  <li>Escreva o teste com <code>th_teste()</code> e o rótulo certo. A fitness "todo módulo testado" falha sem ele.</li>
+  <li>Rode <code>ctest</code> e <code>gerar.py</code>; confira a distância D no painel.</li>
+</ol></div></details>
+<details><summary>Adicionar um backend de laboratório (por exemplo QEMU no M6)</summary><div class="cartao" style="border:0;padding:0">
+<ol>
+  <li>Implemente a interface <code>Laboratorio</code> em <code>laboratorio/laboratorio_qemu.*</code>, recebendo o executor por injeção.</li>
+  <li>Monte argumentos em funções puras (como <code>comando_podman</code>) para testar sem processos.</li>
+  <li>Teste de unidade com executor roteirizado; teste de integração com rótulo próprio e saída 77 sem QEMU.</li>
+  <li>Escreva um ADR e atualize o <a href="../seguranca.md">modelo de ameaças</a>.</li>
+</ol></div></details>
+<details><summary>Adicionar uma fitness function</summary><div class="cartao" style="border:0;padding:0">
+<ol>
+  <li>Escreva <code>checar_&lt;regra&gt;()</code> em <code>gerar.py</code>, devolvendo <code>Checagem(nome, regra, violações)</code>.</li>
+  <li>Inclua-a em <code>fitness()</code>. Ela aparece no painel e faz <code>--checar</code> falhar.</li>
+  <li>Garanta que ela passa hoje; uma regra nova não entra quebrando o CI.</li>
+</ol></div></details>
+<details><summary>Criar uma missão (a partir do M5)</summary><div class="cartao" style="border:0;padding:0">
+<ol>
+  <li>Escreva o manifesto declarativo: estado inicial, objetivo, verificações por estado real.</li>
+  <li>Prepare o estado com <code>Laboratorio::executar</code> como root, nunca editando a imagem por missão.</li>
+  <li>Valide por acesso efetivo; inclua casos adversariais (<code>chmod 777</code>, privilégio excessivo).</li>
+  <li>Teste de integração contra o lab real, mais um teste do reset.</li>
+</ol></div></details>
+<details><summary>Atualizar a imagem do laboratório</summary><div class="cartao" style="border:0;padding:0">
+<ol>
+  <li>Edite <code>environments/lab-debian/Containerfile</code>; mantenha a base fixada por digest.</li>
+  <li>Suba a versão no rótulo OCI e na tag (<code>:0.1</code> → <code>:0.2</code>) e em <code>imagemPadrao</code>.</li>
+  <li>Rode <code>labd imagem construir environments/lab-debian</code> e <code>ctest -L integracao</code>.</li>
+</ol></div></details>
+
+<h2 id="roadmap">Progresso do roadmap</h2>
+<div class="cartao">
+  <svg viewBox="0 0 900 270" role="img" aria-label="Itens concluídos por marco do roadmap">
+    <text x="0" y="14">itens concluídos por marco, segundo docs/roadmap.md</text>
+    <g transform="translate(0,34)"><text class="rotulo" x="0" y="15">M0 Genesis</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><rect x="260" y="3" width="520" height="16" rx="3" fill="#85C78A"/><text x="790" y="15">5/5</text></g>
+    <g transform="translate(0,72)"><text class="rotulo" x="0" y="15">M1 The First Process</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><rect x="260" y="3" width="446" height="16" rx="3" fill="#85C78A"/><text x="790" y="15">6/7</text></g>
+    <g transform="translate(0,110)"><text class="rotulo" x="0" y="15">M2 The Living Terminal</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><text x="790" y="15">0/6</text></g>
+    <g transform="translate(0,148)"><text class="rotulo" x="0" y="15">M3 The First Penguin</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><text x="790" y="15">0/3</text></g>
+    <g transform="translate(0,186)"><text class="rotulo" x="0" y="15">M4 Context Is Everything</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><text x="790" y="15">0/3</text></g>
+    <g transform="translate(0,224)"><text class="rotulo" x="0" y="15">M5 The Permission Gate</text><rect x="260" y="3" width="520" height="16" rx="3" fill="#1C2E25"/><text x="790" y="15">0/4</text></g>
+  </svg>
+</div>
+<table style="margin-top:16px">
+  <tr><th>Marco</th><th>Estado</th><th>Entrega principal</th></tr>
+  <tr><td>M0 Genesis</td><td><span class="selo feito">concluído</span></td><td>ADRs, modelo de ameaças, esqueleto Godot + labd, CI</td></tr>
+  <tr><td>M1 The First Process</td><td><span class="selo andamento">em revisão</span></td><td>Lab Podman rootless: criar, executar, resetar, destruir; fitness functions</td></tr>
+  <tr><td>M2 The Living Terminal</td><td><span class="selo plano">planejado</span></td><td>PTY, libghostty-vt, terminal desenhado na Godot</td></tr>
+  <tr><td>M3 The First Penguin</td><td><span class="selo plano">planejado</span></td><td>Pinguins, movimento, primeira sala</td></tr>
+  <tr><td>M4 Context Is Everything</td><td><span class="selo plano">planejado</span></td><td>Input router, CRT abre a sessão</td></tr>
+  <tr><td>M5 The Permission Gate</td><td><span class="selo plano">planejado</span></td><td>Primeira missão validada por estado real</td></tr>
+</table>
+
+<h2 id="pr">Checklist de Pull Request</h2>
+<div class="grade">
+  <div class="cartao"><h3>Antes de abrir</h3><ul>
+    <li>Branch descritiva (<code>feat/</code>, <code>fix/</code>, <code>docs/</code>)</li>
+    <li>Compila sem warnings</li>
+    <li><code>ctest</code> verde, incluindo <code>fitness</code></li>
+    <li>Painel regenerado com <code>gerar.py</code></li>
+  </ul></div>
+  <div class="cartao"><h3>Conteúdo</h3><ul>
+    <li>ADR para mudança de arquitetura, segurança ou dependência</li>
+    <li>Roadmap e CHANGELOG atualizados</li>
+    <li>Docs dizem implementado, testado, proposto ou planejado</li>
+    <li>Assets novos em <code>THIRD_PARTY_ASSETS.md</code></li>
+  </ul></div>
+  <div class="cartao"><h3>Segurança</h3><ul>
+    <li>Nenhum processo via shell</li>
+    <li>Nenhuma flag do Podman que afrouxe o isolamento sem ADR</li>
+    <li>Testes de integração cobrem o comportamento novo</li>
+  </ul></div>
+</div>
+
+<h2>Mapa dos documentos</h2>
+<table>
+  <tr><th>Documento</th><th>Para quê</th></tr>
+  <tr><td><a href="../painel/arquitetura.html">Painel de arquitetura</a></td><td>Métricas geradas: acoplamento, complexidade, testes, histórico</td></tr>
+  <tr><td><a href="../roadmap.md">Roadmap</a></td><td>Plano por marco</td></tr>
+  <tr><td><a href="../adr/README.md">ADRs</a></td><td>Decisões e seus porquês</td></tr>
+  <tr><td><a href="../arquitetura/visao-geral.md">Visão geral</a> e <a href="../arquitetura/protocolo.md">protocolo</a></td><td>Componentes, sequência do ciclo de vida, protocolo frontend ↔ labd</td></tr>
+  <tr><td><a href="../seguranca.md">Modelo de ameaças</a></td><td>Ameaças, controles, o que já está implementado</td></tr>
+  <tr><td><a href="../direcao-de-arte.md">Direção de arte</a></td><td>Paleta, escala, sprites</td></tr>
+  <tr><td><a href="../../CONTRIBUTING.md">CONTRIBUTING</a></td><td>Fluxo de contribuição</td></tr>
+</table>
+
+</main>
+</body>
+</html>

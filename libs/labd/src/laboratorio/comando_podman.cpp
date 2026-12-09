@@ -3,6 +3,7 @@
 #include "nucleo/identificadores.hpp"
 
 #include <stdexcept>
+#include <string_view>
 
 namespace th::laboratorio {
 namespace {
@@ -22,6 +23,14 @@ void exigirLimites(const Limites& limites) {
     }
 }
 
+constexpr std::string_view rotulo = "terminal-heroes=laboratorio";
+
+void exigirImagem(const std::string& imagem) {
+    if (!nucleo::imagemValida(imagem)) {
+        throw std::invalid_argument("imagem de laboratório inválida");
+    }
+}
+
 std::string cpus(int milesimos) {
     const std::string fracao = std::to_string(1000 + milesimos % 1000).substr(1);
     return std::to_string(milesimos / 1000) + "." + fracao;
@@ -31,15 +40,14 @@ std::string cpus(int milesimos) {
 
 std::vector<std::string> argumentosCriar(const EspecificacaoLaboratorio& especificacao) {
     exigirNome(especificacao.nome);
-    if (!nucleo::imagemValida(especificacao.imagem)) {
-        throw std::invalid_argument("imagem de laboratório inválida");
-    }
+    exigirImagem(especificacao.imagem);
     exigirLimites(especificacao.limites);
     const Limites& limites = especificacao.limites;
     return {
-        "podman",
+        std::string(programaPodman),
         "run",
         "--detach",
+        "--init",
         "--name=" + especificacao.nome,
         "--hostname=" + especificacao.nome,
         "--network=none",
@@ -50,7 +58,7 @@ std::vector<std::string> argumentosCriar(const EspecificacaoLaboratorio& especif
         "--security-opt=no-new-privileges",
         "--cap-drop=ALL",
         "--cap-add=CHOWN,DAC_OVERRIDE,FOWNER,SETUID,SETGID",
-        "--label=terminal-heroes=laboratorio",
+        std::string("--label=") + std::string(rotulo),
         especificacao.imagem,
         "sleep",
         "infinity",
@@ -66,7 +74,7 @@ std::vector<std::string> argumentosExecutar(const std::string& nome, const std::
     if (comando.empty() || comando.front().empty() || comando.front().front() == '-') {
         throw std::invalid_argument("comando de laboratório inválido");
     }
-    std::vector<std::string> argumentos{"podman", "exec"};
+    std::vector<std::string> argumentos{std::string(programaPodman), "exec"};
     if (interativo) {
         argumentos.emplace_back("--interactive");
         argumentos.emplace_back("--tty");
@@ -79,7 +87,29 @@ std::vector<std::string> argumentosExecutar(const std::string& nome, const std::
 
 std::vector<std::string> argumentosRemover(const std::string& nome) {
     exigirNome(nome);
-    return {"podman", "rm", "--force", "--time=0", nome};
+    return {std::string(programaPodman), "rm", "--force", "--time=0", nome};
+}
+
+std::vector<std::string> argumentosExiste(const std::string& nome) {
+    exigirNome(nome);
+    return {std::string(programaPodman), "container", "exists", nome};
+}
+
+std::vector<std::string> argumentosListar() {
+    return {std::string(programaPodman), "ps", "--all", "--filter=label=" + std::string(rotulo), "--format={{.Names}}"};
+}
+
+std::vector<std::string> argumentosConstruirImagem(const std::string& tag, const std::string& contexto) {
+    exigirImagem(tag);
+    if (contexto.empty() || contexto.front() != '/') {
+        throw std::invalid_argument("contexto da imagem precisa ser um caminho absoluto");
+    }
+    return {std::string(programaPodman), "build", "--pull=missing", "--tag=" + tag, contexto};
+}
+
+std::vector<std::string> argumentosImagemExiste(const std::string& tag) {
+    exigirImagem(tag);
+    return {std::string(programaPodman), "image", "exists", tag};
 }
 
 } // namespace th::laboratorio

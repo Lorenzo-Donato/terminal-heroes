@@ -10,14 +10,17 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 - [x] Modelo de ameaças inicial
 - [x] Auditoria dos sprites existentes e direção de arte a partir das pranchas
 - [x] Esqueleto: projeto Godot 4.7 e labd C++20 com testes e CI
-- [ ] Revisão e merge deste marco
+- [x] Revisão e merge deste marco
 
 ## M1 — The First Process (1–2 semanas)
 
-- [ ] labd cria, reseta e destrói um contêiner Debian slim rootless com limites e sem rede
-- [ ] Imagem do laboratório versionada em `environments/`
-- [ ] Executar comandos como usuários específicos, com argumentos estruturados
-- [ ] Testes de integração com Linux real: isolamento do host, limites, limpeza de órfãos
+- [x] labd cria, reseta e destrói um contêiner Debian slim rootless com limites e sem rede
+- [x] Imagem do laboratório versionada em `environments/`
+- [x] Executar comandos como usuários específicos, com argumentos estruturados
+- [x] Testes de integração com Linux real: isolamento do host, limites, limpeza de órfãos
+- [x] Arquitetura em portas e adaptadores com fitness functions no CI ([ADR 0007](adr/0007-arquitetura-hexagonal-e-fitness.md))
+- [x] Painel de arquitetura em HTML e guia de referência do projeto
+- [ ] Revisão e merge deste marco
 
 ## M2 — The Living Terminal (2–4 semanas)
 

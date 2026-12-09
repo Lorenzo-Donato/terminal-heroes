@@ -2,14 +2,14 @@
 
 O jogo executa um shell real escolhido pelo jogador. A regra central é que tudo o que o jogador digita acontece dentro de um laboratório descartável, nunca no computador que roda o jogo ([ADR 0005](adr/0005-shell-nunca-no-host.md)).
 
-Estado: **proposto**. Nada abaixo está implementado além do que a coluna "Hoje" diz.
+Estado: **parcialmente implementado**. A coluna "Hoje (M1)" diz o que existe e foi testado.
 
-| Superfície | Ativo | Proteção planejada | Hoje (M0) |
+| Superfície | Ativo | Proteção planejada | Hoje (M1) |
 | --- | --- | --- | --- |
-| Shell do jogador | Arquivos, credenciais e processos do host | PTY aberto só dentro do laboratório; sem volumes do host; sem sockets do Podman/Docker; `no-new-privileges`; capacidades mínimas | Montagem dos argumentos do Podman com essas regras, coberta por testes. Nenhuma sessão é aberta ainda |
-| Recursos | CPU, memória, disco e processos | `--memory`, `--cpus`, `--pids-limit`; limite de saída por sessão; scrollback limitado | Limites na montagem dos argumentos |
-| Rede | Rede local e internet do jogador | Laboratório começa com `--network=none`; redes virtuais próprias só em missões de rede (M6+) | `--network=none` fixo |
-| Comandos montados pelo labd | O próprio host | Só vetores de argumentos, sem `system()`/`popen()`; nomes validados por lista de caracteres permitidos | Validação de nome de laboratório, imagem e usuário |
+| Shell do jogador | Arquivos, credenciais e processos do host | PTY aberto só dentro do laboratório; sem volumes do host; sem sockets do Podman/Docker; `no-new-privileges`; capacidades mínimas | Laboratório Podman criado com essas regras. O teste de integração confere que arquivos e home do host são invisíveis, que não há sockets de contêiner e que `NoNewPrivs` está ativo. Sessão interativa só no M2 |
+| Recursos | CPU, memória, disco e processos | `--memory`, `--cpus`, `--pids-limit`; limite de saída por sessão; scrollback limitado | Limites aplicados; o teste confere `pids.max` e `memory.max` quando o cgroup v2 é visível. Saída de cada comando limitada a 1 MiB e prazo por comando, com o grupo de processos encerrado ao estourar |
+| Rede | Rede local e internet do jogador | Laboratório começa com `--network=none`; redes virtuais próprias só em missões de rede (M6+) | `--network=none` fixo; o teste confere que só existe a interface `lo` |
+| Comandos montados pelo labd | O próprio host | Só vetores de argumentos, sem `system()`/`popen()`; nomes validados por lista de caracteres permitidos | Executor POSIX só com `execvp`; identificadores validados; fitness functions proíbem `system()`/`popen()` e `fork`/`exec` fora do adaptador |
 | Sequências de terminal | Clipboard, título e links do host | Ignorar OSC 52 (clipboard) e títulos; links só com ação explícita | Não se aplica ainda (M2) |
 | Protocolo frontend ↔ labd | Autorização do que executar | Socket local com permissão só do usuário; o labd resolve laboratório, identidade e comando a partir do manifesto da missão, nunca de campos livres do frontend | Rascunho em [protocolo.md](arquitetura/protocolo.md) |
 | Validação | Integridade do progresso | Validador fora da sessão do jogador, por acesso efetivo; jogador sem root na Permission Gate ([ADR 0006](adr/0006-validacao-por-estado-de-fora.md)) | Não se aplica ainda (M5) |
