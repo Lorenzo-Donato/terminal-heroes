@@ -6,12 +6,16 @@ extends CharacterBody2D
 
 @export var personagem := "peng-000"
 @export var controlado := false
-@export var velocidade := 80.0
+@export var velocidade := 110.0
+## Velocidade com Shift segurado.
+@export var velocidade_correndo := 190.0
 ## Direção inicial, índice em Pinguins.DIRECOES (0 = sul, de frente).
 @export_range(0, 7) var direcao := 0
 
 ## Direção pedida neste quadro. Os testes escrevem aqui em vez de simular teclas.
 var entrada := Vector2.ZERO
+## Correndo neste quadro (Shift para o jogador; os testes escrevem aqui).
+var correndo := false
 var sprite: AnimatedSprite2D
 
 
@@ -36,7 +40,8 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if controlado:
 		entrada = Input.get_vector("mover_esquerda", "mover_direita", "mover_cima", "mover_baixo")
-	velocity = velocidade_para(entrada, velocidade)
+		correndo = Input.is_action_pressed("correr")
+	velocity = velocidade_para(entrada, velocidade_correndo if correndo else velocidade)
 	var andando := velocity.length() > 0.0
 	if andando:
 		direcao = Pinguins.direcao_de(velocity)
@@ -51,5 +56,6 @@ static func velocidade_para(pedido: Vector2, maxima: float) -> Vector2:
 
 func _animar(andando: bool) -> void:
 	var nome: String = ("andar_" if andando else "parado_") + Pinguins.DIRECOES[direcao]
+	sprite.speed_scale = velocidade_correndo / velocidade if andando and correndo else 1.0
 	if sprite.animation != nome:
 		sprite.play(nome)

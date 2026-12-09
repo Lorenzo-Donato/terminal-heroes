@@ -12,7 +12,7 @@ namespace {
 
 using json = nlohmann::json;
 
-constexpr std::array<std::pair<std::string_view, TipoPedido>, 9> tipos{{
+constexpr std::array<std::pair<std::string_view, TipoPedido>, 11> tipos{{
     {"ola", TipoPedido::Ola},
     {"abrir_sessao", TipoPedido::AbrirSessao},
     {"teclar", TipoPedido::Teclar},
@@ -22,6 +22,8 @@ constexpr std::array<std::pair<std::string_view, TipoPedido>, 9> tipos{{
     {"ocultar", TipoPedido::Ocultar},
     {"mostrar", TipoPedido::Mostrar},
     {"fechar", TipoPedido::Fechar},
+    {"validar", TipoPedido::Validar},
+    {"reiniciar", TipoPedido::Reiniciar},
 }};
 
 TipoPedido tipoDe(const json& j) {
@@ -103,6 +105,10 @@ void lerCampos(const json& j, Pedido& p) {
     case TipoPedido::AbrirSessao:
         p.missao = texto(j, "missao", 64, true);
         p.tamanho = tamanhoDe(j);
+        return;
+    case TipoPedido::Validar:
+    case TipoPedido::Reiniciar:
+        p.missao = texto(j, "missao", 64, true);
         return;
     case TipoPedido::Teclar:
         p.texto = texto(j, "texto", maximoTexto, false);
@@ -208,8 +214,8 @@ std::string mensagemOla(std::string_view versaoLabd) {
 std::string mensagemSessaoAberta(std::uint32_t sessao, const ContextoMissao& contexto, nucleo::TamanhoTerminal t) {
     return json{{"tipo", "sessao_aberta"},     {"sessao", sessao},
                 {"host", contexto.host},       {"titulo", contexto.titulo},
-                {"objetivos", contexto.objetivos}, {"colunas", t.colunas},
-                {"linhas", t.linhas}}
+                {"objetivos", contexto.objetivos}, {"validavel", contexto.validavel},
+                {"colunas", t.colunas},        {"linhas", t.linhas}}
         .dump();
 }
 
@@ -219,6 +225,15 @@ std::string mensagemSessaoEncerrada(std::uint32_t sessao, int codigo) {
 
 std::string mensagemErro(std::string_view motivo) {
     return json{{"tipo", "erro"}, {"motivo", motivo}}.dump(-1, ' ', false, json::error_handler_t::replace);
+}
+
+std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estado) {
+    return json{{"tipo", "validacao"}, {"missao", missao}, {"objetivos", estado.objetivos}, {"completa", estado.completa}}
+        .dump();
+}
+
+std::string mensagemMissaoReiniciada(std::string_view missao) {
+    return json{{"tipo", "missao_reiniciada"}, {"missao", missao}}.dump();
 }
 
 std::string mensagemGrade(std::uint32_t sessao, std::uint64_t revisao, const nucleo::Grade& grade) {

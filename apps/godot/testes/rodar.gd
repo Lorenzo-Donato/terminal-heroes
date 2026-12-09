@@ -69,6 +69,23 @@ func _testar_mensagens() -> void:
 	conferir(linha.ends_with("\n") and linha.count("\n") == 1, "uma mensagem por linha")
 	var volta := ProtocoloLabd.decodificar(linha.strip_edges())
 	conferir(volta.get("missao") == "treino" and int(volta.get("colunas")) == 80, "ida e volta em JSON")
+	conferir(ProtocoloLabd.validar("permission-gate") == {"tipo": "validar", "missao": "permission-gate"}, "pedido validar")
+	conferir(ProtocoloLabd.reiniciar("permission-gate") == {"tipo": "reiniciar", "missao": "permission-gate"}, "pedido reiniciar")
+	var arquivo := "user://teste-rodar-progresso.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
+	var p := Progresso.carregar(arquivo)
+	conferir(not p.completa("permission-gate"), "progresso começa vazio")
+	p.marcar("permission-gate", true)
+	p.marcar("permission-gate", true)
+	var lido := Progresso.carregar(arquivo)
+	conferir(lido.completa("permission-gate") and lido.completas.size() == 1, "progresso salvo e lido de volta, sem repetir")
+	lido.marcar("permission-gate", false)
+	conferir(not Progresso.carregar(arquivo).completa("permission-gate"), "desmarcar também salva")
+	var corrompido := FileAccess.open(arquivo, FileAccess.WRITE)
+	corrompido.store_string("{nada")
+	corrompido.close()
+	conferir(Progresso.carregar(arquivo).completas.is_empty(), "arquivo corrompido vira progresso vazio")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
 	conferir(ProtocoloLabd.decodificar("lixo").is_empty(), "linha inválida vira {}")
 	conferir(ProtocoloLabd.decodificar("[1]").is_empty(), "JSON que não é objeto vira {}")
 	conferir(ProtocoloLabd.cor("#00ff00", Color.BLACK) == Color(0, 1, 0), "cor hexadecimal")
@@ -155,6 +172,11 @@ func _testar_pinguins() -> void:
 	Controles.registrar()
 	Controles.registrar() # duas vezes não duplica
 	conferir(InputMap.action_get_events("interagir").size() == 2, "interagir com E e espaço")
+	var corrida: InputEventKey = InputMap.action_get_events("correr")[0]
+	conferir(corrida.physical_keycode == KEY_SHIFT, "correr com Shift")
+	var p := Pinguim.new()
+	conferir(p.velocidade_correndo > p.velocidade * 1.5, "correndo é bem mais rápido que andando")
+	p.free()
 
 
 func _testar_tiles() -> void:
@@ -207,6 +229,10 @@ func _testar_gerador() -> void:
 		conferir(alcance.has(crt + Vector2i.DOWN), "semente %d: dá para chegar na frente do CRT" % semente)
 		conferir(alcance.has(m.npc), "semente %d: dá para chegar no NPC" % semente)
 		conferir(not m.sala("servidor").is_empty() and not m.objetos_da("portao").is_empty(), "semente %d: servidor trancado" % semente)
+		for portao in m.objetos_da("portao"):
+			var c: Vector2i = portao["celula"]
+			var de_lado := m.e_alto(c + Vector2i.UP) and m.e_alto(c + Vector2i.DOWN)
+			conferir(portao["vertical"] == de_lado, "semente %d: portão de lado só em parede vertical" % semente)
 		for borda in [Vector2i(0, 0), Vector2i(m.largura - 1, m.altura - 1)]:
 			conferir(m.e_alto(borda) and m.bioma(borda) == GeradorMapa.MAR, "semente %d: mar na borda" % semente)
 		for o in m.objetos:
@@ -239,6 +265,7 @@ func _testar_roteador() -> void:
 	conferir(r.pausar() and r.atual == C.PAUSA and not r.movimento_livre(), "pausa")
 	conferir(not r.ir(C.EXPLORACAO), "da pausa só se sai retomando")
 	conferir(r.acao(_tecla(KEY_ESCAPE)) == "retomar" and r.acao(_tecla(KEY_F12)) == "retomar", "Esc ou F12 retomam")
+	conferir(r.acao(_tecla(KEY_R)) == "reiniciar", "R na pausa reinicia a missão")
 	conferir(r.retomar() and r.atual == C.TERMINAL_TELA_CHEIA, "retomar volta ao contexto de antes")
 	conferir(not r.retomar(), "retomar sem pausa não faz nada")
 	conferir(not r.ir(C.TERMINAL_TELA_CHEIA), "ir para o mesmo contexto não muda")

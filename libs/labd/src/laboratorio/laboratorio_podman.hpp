@@ -16,7 +16,7 @@
 // e, na integração, com o Podman real.
 namespace th::laboratorio {
 
-inline constexpr std::string_view imagemPadrao = "localhost/terminal-heroes/lab-debian:0.2";
+inline constexpr std::string_view imagemPadrao = "localhost/terminal-heroes/lab-debian:0.3";
 inline constexpr std::string_view hostPadrao = "antarctica"; // penguin@antarctica:~$
 
 class LaboratorioPodman final : public Laboratorio {

@@ -1,0 +1,12 @@
+{
+  "nome": "treino",
+  "laboratorio": "th-treino",
+  "usuario": "penguin",
+  "host": "antarctica",
+  "titulo": "Primeiro contato",
+  "objetivos": [
+    "Descubra quem você é: whoami",
+    "Veja onde você está: pwd",
+    "Olhe o que tem aqui: ls"
+  ]
+}

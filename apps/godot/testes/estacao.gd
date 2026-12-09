@@ -15,8 +15,13 @@ var _alvo := Vector2i.ZERO
 var _passo := Vector2i.ZERO
 
 
+const PROGRESSO := "user://teste-estacao-progresso.json"
+
+
 func _initialize() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PROGRESSO))
 	_estacao = load("res://cenas/estacao.tscn").instantiate()
+	_estacao.arquivo_progresso = PROGRESSO
 	_estacao.conectar_terminal = false
 	_estacao.teclado_move_jogador = false
 	root.add_child(_estacao)
@@ -111,7 +116,7 @@ func _etapa_5(j: Pinguim, mapa: Mapa) -> void:
 	if _quadros == 2:
 		conferir(j.sprite.animation.begins_with("parado_"), "parado sem entrada")
 		conferir(_estacao.interagir() == "npc", "conversa com o NPC")
-		conferir(_estacao.fala_visivel().contains("ls"), "NPC fala do terminal")
+		conferir(_estacao.fala_visivel().contains("CRT"), "NPC fala do terminal")
 		conferir(_estacao.npc.direcao == Pinguins.direcao_de(Vector2(24, 8)), "NPC vira para o jogador")
 		conferir(_estacao.interagir() == "" and _estacao.fala_visivel() == "", "interagir de novo fecha a fala")
 		var servidor := mapa.sala("servidor")
@@ -164,7 +169,8 @@ func _etapa_9(j: Pinguim, _mapa: Mapa) -> void:
 	conferir(_estacao.is_inside_tree() and root.get_child_count() == 1, "sem troca de cena")
 	var t := _estacao.terminal
 	conferir(t != null and t.visible and t.missao == GeradorMapa.MISSAO_DO_CRT, "terminal da missão do CRT visível")
-	conferir(t.get_global_rect().position.y > 100 and t.get_global_rect().end.y <= 360, "acoplado na parte de baixo")
+	var tela: Vector2 = _estacao.tela()
+	conferir(t.get_global_rect().position.y > tela.y * 0.3 and t.get_global_rect().end.y <= tela.y, "acoplado na parte de baixo: %s em %s" % [t.get_global_rect(), tela])
 	conferir((j.get_node("Camera") as Camera2D).offset.y > 50, "acoplado, a câmera desce para o pinguim aparecer em cima")
 	conferir(not j.controlado and r.acao(_tecla(KEY_E)) == "" and r.acao(_tecla(KEY_ESCAPE)) == "",
 		"no terminal, E e Esc vão para o shell")
@@ -205,9 +211,60 @@ func _etapa_10(j: Pinguim, _mapa: Mapa) -> void:
 		conferir(_estacao.roteador.atual == RoteadorEntrada.Contexto.EXPLORACAO and not paused, "Esc retoma")
 	elif _quadros == 40:
 		conferir(j.position.x > _inicio.x, "depois da pausa anda de novo")
+		j.entrada = Vector2.ZERO
+		_proxima()
+
+
+## M5: o labd confere os objetivos; completa, o portão abre, a luz fica verde e o progresso é salvo.
+func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
+	var servidor: Dictionary = mapa.sala("servidor")
+	var porta: Vector2i = servidor["porta"]
+	var fora := _lado_de_fora(porta, servidor["rect"])
+	if _quadros == 2:
+		conferir(not _estacao.progresso.completa(GeradorMapa.MISSAO_DO_CRT), "começa sem a missão concluída")
+		_estacao.abrir_terminal(GeradorMapa.MISSAO_DO_CRT)
+		var t := _estacao.terminal
+		t.missao_aberta.emit({"titulo": "The Permission Gate", "objetivos": ["a", "b", "c", "d"], "validavel": true})
+		t.validacao.emit({"missao": t.missao, "objetivos": [false, true, false, true], "completa": false})
+		conferir(_estacao._lista_objetivo.text.count("✓") == 2, "o painel marca os objetivos cumpridos")
+		conferir(not _estacao.missao_completa and not _portao(porta).aberto, "incompleta, o portão continua fechado")
+		t.validacao.emit({"missao": t.missao, "objetivos": [true, true, true, true], "completa": true})
+		conferir(_estacao.missao_completa and _portao(porta).aberto, "completa: o portão abre")
+		conferir(_painel().luz.color == Objeto.LUZ_LIBERADO, "a luz do painel fica verde")
+		conferir(Progresso.carregar(PROGRESSO).completa(GeradorMapa.MISSAO_DO_CRT), "o progresso fica salvo")
+		_apertar(KEY_F10)
+	elif _quadros == 6:
+		_ir(porta + fora * 2, Vector2(-fora))
+	elif _quadros == 70:
+		var dentro := _estacao.celula_de(j.position)
+		conferir(servidor["rect"].has_point(dentro), "com o portão aberto dá para entrar no servidor (%s)" % dentro)
+		j.entrada = Vector2.ZERO
+		j.position = Estacao.centro(mapa.npc + Vector2i.DOWN)
+	elif _quadros == 72:
+		_estacao.interagir()
+		conferir(_estacao.fala_visivel() == Estacao.FALAS_CONCLUIDO["npc"], "o pinguim da estação comemora")
+		_estacao.fechar_fala()
+		_estacao.reiniciar_missao()
+		conferir(not _estacao.missao_completa and not _portao(porta).aberto, "reiniciar fecha o portão")
+		conferir(_painel().luz.color == Objeto.LUZ_TRANCADO, "e a luz volta ao vermelho")
+		conferir(not Progresso.carregar(PROGRESSO).completa(GeradorMapa.MISSAO_DO_CRT), "e o progresso volta ao início")
 		print("estacao: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 		quit(0 if _falhas == 0 else 1)
 		_etapa = -1
+
+
+func _portao(celula: Vector2i) -> Objeto:
+	for filho in _estacao.get_children():
+		if filho is Objeto and filho.dados["categoria"] == "portao" and filho.dados["celula"] == celula:
+			return filho
+	return null
+
+
+func _painel() -> Objeto:
+	for filho in _estacao.get_children():
+		if filho is Objeto and filho.dados["categoria"] == "painel":
+			return filho
+	return null
 
 
 func _tecla(codigo: Key) -> InputEventKey:

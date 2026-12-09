@@ -1,11 +1,14 @@
 #include "app/missoes.hpp"
 
+#include "missao/validador.hpp"
+#include "missoes_embutidas.hpp" // gerado pelo CMake a partir de content/missions/*.json
+
 #include <stdexcept>
 
 namespace th::app {
 namespace {
 
-const Missao& missaoDe(const std::string& nome) {
+const missao::Manifesto& missaoDe(const std::string& nome) {
     const auto& tabela = missoesConhecidas();
     const auto it = tabela.find(nome);
     if (it == tabela.end()) {
@@ -16,15 +19,18 @@ const Missao& missaoDe(const std::string& nome) {
 
 } // namespace
 
-const std::map<std::string, Missao>& missoesConhecidas() {
-    static const std::map<std::string, Missao> tabela{
-        {"treino",
-         {"th-treino",
-          "penguin",
-          std::string(laboratorio::hostPadrao),
-          "Primeiro contato",
-          {"Descubra quem você é: whoami", "Veja onde você está: pwd", "Olhe o que tem aqui: ls"}}},
-    };
+const std::map<std::string, missao::Manifesto>& missoesConhecidas() {
+    static const std::map<std::string, missao::Manifesto> tabela = [] {
+        std::map<std::string, missao::Manifesto> lidas;
+        for (const std::string_view conteudo : manifestosEmbutidos) {
+            missao::Manifesto m = missao::lerManifesto(conteudo);
+            const std::string nome = m.nome;
+            if (!lidas.emplace(nome, std::move(m)).second) {
+                throw missao::ErroManifesto("duas missões chamadas " + nome);
+            }
+        }
+        return lidas;
+    }();
     return tabela;
 }
 
@@ -32,20 +38,45 @@ SessoesDeMissao::SessoesDeMissao(nucleo::ExecutorDeProcessos& executor, nucleo::
                                  FabricaDeEmuladores emuladores)
     : executor_(executor), terminais_(terminais), emuladores_(std::move(emuladores)) {}
 
+laboratorio::LaboratorioPodman SessoesDeMissao::laboratorioDe(const missao::Manifesto& m) {
+    return {executor_, terminais_, {m.laboratorio, std::string(laboratorio::imagemPadrao), {}, m.host}};
+}
+
 std::unique_ptr<sessao::SessaoTerminal> SessoesDeMissao::abrir(const std::string& missao,
                                                                nucleo::TamanhoTerminal tamanho) {
-    const Missao& m = missaoDe(missao);
-    laboratorio::LaboratorioPodman lab(executor_, terminais_,
-                                       {m.laboratorio, std::string(laboratorio::imagemPadrao), {}, m.host});
+    const missao::Manifesto& m = missaoDe(missao);
+    auto lab = laboratorioDe(m);
     if (!lab.existe()) {
         lab.criar();
+        missao::preparar(lab, m);
     }
     return std::make_unique<sessao::SessaoTerminal>(lab.abrirSessao(m.usuario, tamanho), emuladores_(tamanho), tamanho);
 }
 
 protocolo::ContextoMissao SessoesDeMissao::contexto(const std::string& missao) {
-    const Missao& m = missaoDe(missao);
-    return {m.host, m.titulo, m.objetivos};
+    const missao::Manifesto& m = missaoDe(missao);
+    protocolo::ContextoMissao c{m.host, m.titulo, {}, m.validavel()};
+    for (const auto& objetivo : m.objetivos) {
+        c.objetivos.push_back(objetivo.texto);
+    }
+    return c;
+}
+
+protocolo::EstadoMissao SessoesDeMissao::validar(const std::string& missao) {
+    const missao::Manifesto& m = missaoDe(missao);
+    auto lab = laboratorioDe(m);
+    if (!lab.existe()) {
+        return {std::vector<bool>(m.objetivos.size(), false), false};
+    }
+    const missao::ResultadoValidacao r = missao::validar(lab, m);
+    return {r.objetivos, r.completa};
+}
+
+void SessoesDeMissao::reiniciar(const std::string& missao) {
+    const missao::Manifesto& m = missaoDe(missao);
+    auto lab = laboratorioDe(m);
+    lab.reiniciar();
+    missao::preparar(lab, m);
 }
 
 } // namespace th::app

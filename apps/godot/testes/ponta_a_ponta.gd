@@ -1,5 +1,7 @@
 extends SceneTree
 ## Ponta a ponta: Godot → labd servir → Podman → bash no laboratório → libghostty-vt → grade na tela.
+## Depois, a Permission Gate (M5): resolve a missão no terminal e o labd confere de fora que ela
+## ficou completa; reiniciar volta ao começo.
 ## Precisa do labd compilado com TH_GHOSTTY=ON (TH_LABD aponta para ele) e do Podman.
 ## godot --headless --path apps/godot --script res://testes/ponta_a_ponta.gd
 
@@ -10,6 +12,8 @@ var _etapa := -1
 var _tempo := 0.0
 var _falha := ""
 var _contexto := {}
+var _validacao := {}
+var _encerradas := 0
 
 
 func _initialize() -> void:
@@ -18,6 +22,8 @@ func _initialize() -> void:
 	_terminal.size = Vector2(640, 360)
 	_terminal.falha.connect(func(motivo: String) -> void: _falha = motivo)
 	_terminal.missao_aberta.connect(func(contexto: Dictionary) -> void: _contexto = contexto)
+	_terminal.validacao.connect(func(estado: Dictionary) -> void: _validacao = estado)
+	_terminal.sessao_encerrada.connect(func(_codigo: int) -> void: _encerradas += 1)
 	root.add_child(_terminal)
 
 
@@ -59,7 +65,62 @@ func _process(delta: float) -> bool:
 				_etapa = 5
 		5:
 			if tela.contains("\nFIM-2") and GradeTerminal.no_fim(_terminal.grade):
-				return _terminar(true, "contexto da missão vindo do labd, prompt, comando, cd persistente, histórico, seleção e volta ao fim na grade")
+				_terminal.missao = "permission-gate"
+				_contexto = {}
+				var t := _terminal.tamanho_em_celulas()
+				_terminal.cliente.enviar(ProtocoloLabd.abrir_sessao("permission-gate", t.x, t.y))
+				_etapa = 6
+		_:
+			return _permission_gate(tela)
+	return false
+
+
+## M5: a missão começa incompleta, fica completa com grupo + 640, e reiniciar volta ao começo.
+func _permission_gate(tela: String) -> bool:
+	match _etapa:
+		6:
+			if tela.contains("penguin@oficina:~$") and _contexto.get("validavel", false):
+				_terminal.validar()
+				_etapa = 7
+		7:
+			if not _validacao.is_empty():
+				if _validacao.get("completa", true):
+					return _terminar(false, "a Permission Gate começou completa: %s" % _validacao)
+				_validacao = {}
+				_digitar("chmod 777 oficina/porta.conf && echo ERRADO-$((3+3))")
+				_etapa = 8
+		8:
+			if tela.contains("\nERRADO-6"):
+				_terminal.validar()
+				_etapa = 9
+		9:
+			if not _validacao.is_empty():
+				if _validacao.get("completa", true):
+					return _terminar(false, "chmod 777 foi aceito: %s" % _validacao)
+				_validacao = {}
+				_digitar("chgrp oficina oficina/porta.conf && chmod 640 oficina/porta.conf && echo CERTO-$((2+2))")
+				_etapa = 10
+		10:
+			if tela.contains("\nCERTO-4"):
+				_terminal.validar()
+				_etapa = 11
+		11:
+			if not _validacao.is_empty():
+				if not _validacao.get("completa", false):
+					return _terminar(false, "grupo oficina e 640 não completou a missão: %s; tela:\n%s" % [_validacao, tela])
+				_validacao = {}
+				_encerradas = 0
+				_terminal.reiniciar_missao()
+				_etapa = 12
+		12:
+			if _encerradas > 0:
+				_terminal.cliente.enviar(ProtocoloLabd.validar("permission-gate"))
+				_etapa = 13
+		13:
+			if not _validacao.is_empty():
+				if _validacao.get("completa", true):
+					return _terminar(false, "depois de reiniciar a missão continuou completa")
+				return _terminar(true, "treino (contexto, prompt, cd, histórico, seleção) e Permission Gate (777 recusado, grupo + 640 aceito, reinício)")
 	return false
 
 

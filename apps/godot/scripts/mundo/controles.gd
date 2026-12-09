@@ -1,7 +1,8 @@
 class_name Controles
 extends RefCounted
-## Ações do jogo: WASD ou setas para andar, E ou espaço para interagir, Esc ou F12 para pausar,
-## F11 para alternar o terminal entre acoplado e tela cheia e F10 para sair dele. Esc não sai do
+## Ações do jogo: WASD ou setas para andar, Shift segurado para correr, E ou espaço para interagir, Esc ou F12 para pausar,
+## F11 para alternar o terminal entre acoplado e tela cheia, F10 para sair dele e, na pausa, R para
+## reiniciar a missão. Esc não sai do
 ## terminal porque o shell precisa dele (vim, less). Registradas em código para ficarem num lugar
 ## só, legível e testável. Quem decide o que cada ação faz em cada contexto é o RoteadorEntrada.
 
@@ -10,10 +11,12 @@ const ACOES := {
 	"mover_baixo": [KEY_S, KEY_DOWN],
 	"mover_esquerda": [KEY_A, KEY_LEFT],
 	"mover_direita": [KEY_D, KEY_RIGHT],
+	"correr": [KEY_SHIFT],
 	"interagir": [KEY_E, KEY_SPACE],
 	"pausar": [KEY_ESCAPE, KEY_F12],
 	"terminal_alternar": [KEY_F11],
 	"terminal_sair": [KEY_F10],
+	"reiniciar_missao": [KEY_R],
 }
 
 
