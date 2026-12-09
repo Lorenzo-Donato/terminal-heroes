@@ -121,6 +121,13 @@ void testarValidacao() {
         return atrasado;
     };
     conferir(!validar(lab, m).objetivos[0], "prazo esgotado não conta como cumprido");
+    for (const int operacional : {125, 126, 127, 137}) {
+        lab.responder = [operacional](const laboratorio::Execucao& e) {
+            return e.usuario == "porta" ? resultado(0, "x\n") : resultado(operacional);
+        };
+        conferir(!validar(lab, m).objetivos[1],
+                 "falha operacional (código " + std::to_string(operacional) + ") não conta como acesso negado");
+    }
 }
 
 void testarPreparo() {

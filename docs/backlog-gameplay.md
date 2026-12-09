@@ -48,6 +48,24 @@ O que acontece no Linux aparece no mundo: apagar o arquivo errado apaga a luz da
 
 Como o Ovelhas Elétricas faz com bancos de dados, ir do básico ao Linux avançado e servidores. Ordem atual da campanha: identidade e redirecionamento → manual → arquivos e pastas → cópia e caminhos → busca e pipes → permissões. Próximos arcos: processos e sinais, serviços e logs, usuários e grupos, pacotes, rede, shell script, agendamento, SSH, servidores web, contêineres, segurança.
 
+### Eventos das missões (primeira versão feita)
+
+Cada missão declara eventos em `apps/godot/scripts/mundo/eventos_missao.gd`: `quando` (objetivo cumprido ou missão concluída) e `acoes`. Ações de estado (`abrir`, `clima`) ficam valendo e são refeitas ao carregar ou reiniciar; ações de momento (`aviso`, `fala`) só acontecem na hora. A Permission Gate deixou de ser um caso especial no código da estação. Próximos tipos: `ligar_equipamento`, `reproduzir_som`, diálogo com outros NPCs. Quando estabilizar, os eventos podem ir para um JSON de dados.
+
+### Narrativa contínua
+
+As missões viram uma história só, não capítulos de curso. Já feito: Before the Storm termina com a nevasca começando e o rádio caindo, que é o começo da The Silent Radio; o rádio volta e a tempestade passa; a Permission Gate abre o servidor. Ideias: rádio com som quando restaurado, NPCs que reagem aos problemas, computadores com funções diferentes, janela da estação mostrando o tempo.
+
+## Revisão técnica (9/12/2026)
+
+- [x] Validação assíncrona: o terminal não trava mais enquanto o labd confere.
+- [x] Códigos de falha operacional (125 do podman, 126/127 do exec, morte por sinal) não contam mais como "acesso negado" numa verificação que espera falha.
+- [ ] Agrupar verificações por identidade num só `podman exec`, preservando as garantias do validador (Before the Storm tem nove verificações).
+- [ ] Medir o volume da grade serializada entre o labd e a Godot e mandar só as linhas que mudaram, se pesar.
+- [ ] As verificações não são um retrato atômico do laboratório: o estado pode mudar no meio. Mitigação atual: pedidos durante uma validação geram outra conferência depois dela.
+- [ ] Reiniciar espera a validação em andamento terminar (para não misturar estados). Avaliar cancelar em vez de esperar.
+- [ ] Atualizar o modelo de ameaças com o que o M5 trouxe (manifestos, validador, verificações como outras identidades).
+
 ## Instalação e distribuição
 
 Pergunta: dá para abrir o jogo com poucos cliques ou um só comando? Sim. O que pesa hoje é o ambiente de desenvolvimento; o jogador não precisa dele.
