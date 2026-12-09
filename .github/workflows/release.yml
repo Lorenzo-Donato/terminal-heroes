@@ -1,0 +1,193 @@
+name: release
+
+# Release do Terminal Heroes (ADR 0012): jogo exportado para Windows e Linux, labd portátil, imagem do
+# laboratório e os instaladores, com SHA256SUMS. Uma tag v* publica; um PR que mexe na distribuição
+# só monta tudo (para conferir), sem publicar.
+#
+#   git tag v0.2.0 && git push origin v0.2.0
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - tools/instalador/**
+      - apps/godot/export_presets.cfg
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSAO: 4.7.2
+
+jobs:
+  labd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instala o Zig
+        run: |
+          pip install --user ziglang==0.17.1
+          mkdir -p "$HOME/.local/bin"
+          ln -sf "$(python3 -c 'import ziglang, os; print(os.path.dirname(ziglang.__file__))')/zig" "$HOME/.local/bin/zig"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Chaves de cache
+        id: chaves
+        run: |
+          echo "ghostty=$(sed -n 's/^set(TH_GHOSTTY_COMMIT \([0-9a-f]*\).*/\1/p' libs/labd/CMakeLists.txt)" >> "$GITHUB_OUTPUT"
+          echo "mes=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      # As mesmas chaves do testes.yml: a libghostty-vt e a imagem já prontas pelo CI de cada PR.
+      - name: Restaura a libghostty-vt compilada
+        uses: actions/cache/restore@v4
+        with:
+          path: build/_deps/ghostty-src/zig-out
+          key: libghostty-vt-zig-0.17.1-release-baseline-${{ steps.chaves.outputs.ghostty }}
+
+      - name: Restaura a imagem do laboratório
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/imagem-lab.tar
+          key: lab-debian-${{ hashFiles('environments/lab-debian/**') }}-${{ steps.chaves.outputs.mes }}
+
+      - name: Compila o labd portátil
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DTH_GHOSTTY=ON -DTH_LABD_PORTATIL=ON
+          cmake --build build --parallel --target labd
+          strip build/libs/labd/labd
+
+      # Só a libc (e o carregador) podem sobrar: o labd tem que rodar em qualquer Ubuntu/Debian recente.
+      - name: Confere que o labd não depende de nada além da libc
+        run: |
+          ldd build/libs/labd/labd
+          if ldd build/libs/labd/labd | grep -vE 'linux-vdso|ld-linux|libc\.so|libm\.so'; then
+            echo "::error::O labd do release depende de bibliotecas compartilhadas."; exit 1
+          fi
+          build/libs/labd/labd --diagnostico
+
+      - name: Imagem do laboratório
+        run: |
+          tag=$(sed -n 's/.*imagemPadrao = "\(.*\)";/\1/p' libs/labd/src/laboratorio/laboratorio_podman.hpp)
+          if [ -f ~/imagem-lab.tar ]; then
+            podman load --quiet --input ~/imagem-lab.tar
+          else
+            build/libs/labd/labd imagem construir environments/lab-debian
+          fi
+          mkdir -p saida
+          podman save --quiet "$tag" | gzip -9 > saida/lab-debian.tar.gz
+          cp build/libs/labd/labd saida/labd-linux-x86_64
+          ls -la saida
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: labd
+          path: saida/
+          retention-days: 7
+
+  jogo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: A tag bate com a versão do jogo
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          versao=$(sed -n 's/^config\/version="\(.*\)"/\1/p' apps/godot/project.godot)
+          if [ "v$versao" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::A tag $GITHUB_REF_NAME não bate com config/version=$versao do project.godot."; exit 1
+          fi
+
+      - name: Confere os instaladores
+        run: |
+          bash -n tools/instalador/instalar.sh tools/instalador/instalar-labd.sh
+          shellcheck -S warning tools/instalador/instalar.sh tools/instalador/instalar-labd.sh
+          pwsh -NoProfile -Command '
+            $erros = $null
+            [System.Management.Automation.Language.Parser]::ParseFile("tools/instalador/instalar.ps1", [ref]$null, [ref]$erros) | Out-Null
+            if ($erros) { $erros | ForEach-Object { Write-Host $_ }; exit 1 }'
+          if grep -nP '[^\x00-\x7F]' tools/instalador/instalar.ps1 tools/instalador/Instalar-Terminal-Heroes.cmd; then
+            echo "::error::O instalador do Windows tem que ficar em ASCII."; exit 1
+          fi
+
+      - name: Cache da Godot e dos templates de exportação
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-cache
+          key: godot-${{ env.GODOT_VERSAO }}-linux-templates
+
+      - name: Baixa a Godot e os templates
+        run: |
+          mkdir -p ~/godot-cache
+          cd ~/godot-cache
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSAO}-stable"
+          [ -f godot ] || { curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSAO}-stable_linux.x86_64.zip" && unzip -q godot.zip && mv "Godot_v${GODOT_VERSAO}-stable_linux.x86_64" godot && rm godot.zip; }
+          if [ ! -f templates/linux_release.x86_64 ]; then
+            curl -fsSL -o templates.tpz "$base/Godot_v${GODOT_VERSAO}-stable_export_templates.tpz"
+            unzip -q templates.tpz templates/version.txt templates/linux_release.x86_64 templates/windows_release_x86_64.exe
+            rm templates.tpz
+          fi
+          destino="$HOME/.local/share/godot/export_templates/${GODOT_VERSAO}.stable"
+          mkdir -p "$destino"
+          cp templates/* "$destino/"
+
+      - name: Exporta o jogo
+        run: |
+          godot=~/godot-cache/godot
+          $godot --headless --path apps/godot --import
+          mkdir -p build/export/windows build/export/linux saida
+          $godot --headless --path apps/godot --export-release Windows
+          $godot --headless --path apps/godot --export-release Linux
+          test -s build/export/windows/TerminalHeroes.exe
+          test -s build/export/linux/terminal-heroes.x86_64
+          (cd build/export/windows && zip -q -9 ../../../saida/terminal-heroes-windows.zip TerminalHeroes.exe)
+          (cd build/export/linux && zip -q -9 ../../../saida/terminal-heroes-linux.zip terminal-heroes.x86_64)
+          ls -la saida
+
+      # O executável do Linux exportado abre e fecha sozinho (headless): o pacote embutido está inteiro.
+      - name: Abre o jogo exportado
+        run: timeout 60 build/export/linux/terminal-heroes.x86_64 --headless --quit-after 30
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jogo
+          path: saida/
+          retention-days: 7
+
+  publicar:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [labd, jogo]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artefatos
+          merge-multiple: true
+
+      - name: Junta os arquivos e o SHA256SUMS
+        run: |
+          mkdir -p release
+          cp artefatos/* release/
+          cp tools/instalador/instalar.sh tools/instalador/instalar-labd.sh tools/instalador/instalar.ps1 \
+             tools/instalador/Instalar-Terminal-Heroes.cmd release/
+          (cd release && sha256sum * > SHA256SUMS)
+          cat release/SHA256SUMS
+
+      - name: Publica o release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --title "Terminal Heroes $GITHUB_REF_NAME" \
+            --notes "Windows: baixe e abra **Instalar-Terminal-Heroes.cmd**. Linux: \`curl -fsSL https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/instalar.sh | bash\`. Os mesmos comandos atualizam. Novidades no CHANGELOG.md." \
+            --verify-tag

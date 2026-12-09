@@ -41,9 +41,21 @@ func _ready() -> void:
 	_versao.add_theme_color_override("font_color", Color(COR_TEXTO, 0.5))
 	_versao.position = Vector2(6, 346)
 	add_child(_versao)
+	if OS.has_feature("template"):
+		var atualizacao := Atualizacao.new()
+		add_child(atualizacao)
+		atualizacao.versao_nova.connect(avisar_versao_nova)
+		atualizacao.verificar(_versao.text)
 	get_viewport().size_changed.connect(_centralizar)
 	mostrar_principal()
 	_atualizar_linha()
+
+
+## Mostra ao lado da versão que saiu uma nova e como atualizar.
+func avisar_versao_nova(tag: String) -> void:
+	_versao.text = "v%s   ·   saiu a versão %s: rode \"Atualizar Terminal Heroes\"" % [
+		ProjectSettings.get_setting("application/config/version", "0.0.0"), tag]
+	_versao.add_theme_color_override("font_color", COR)
 
 
 func _process(delta: float) -> void:

@@ -24,6 +24,9 @@ target_link_libraries(sessao PUBLIC nucleo)
 
 # Emulador de terminal (ADR 0003). A libghostty-vt é compilada pelo Zig 0.17, então fica atrás
 # de uma opção: o CI liga, e quem não tem o Zig ainda compila e testa todo o resto.
+# Labd portátil (release, ADR 0012): libghostty-vt, libstdc++ e libgcc embutidas no executável, que
+# então só depende da libc e roda em qualquer Linux x86-64 recente, inclusive no WSL.
+option(TH_LABD_PORTATIL "Labd sem bibliotecas compartilhadas além da libc (para o release)" OFF)
 option(TH_GHOSTTY "Compila o adaptador da libghostty-vt (precisa do zig 0.17 no PATH)" OFF)
 set(TH_GHOSTTY_COMMIT 57f843b352563043c9bce45a9c44b12c59f4d902 CACHE STRING "Commit fixado da Ghostty")
 # CPU genérica (baseline) em vez da CPU da máquina: o labd roda em qualquer x86-64/arm64 e o cache do
@@ -35,7 +38,11 @@ if(TH_GHOSTTY)
         GIT_TAG ${TH_GHOSTTY_COMMIT})
     FetchContent_MakeAvailable(ghostty)
     add_library(vt STATIC src/vt/emulador_ghostty.cpp)
-    target_link_libraries(vt PUBLIC nucleo PRIVATE ghostty-vt)
+    if(TH_LABD_PORTATIL)
+        target_link_libraries(vt PUBLIC nucleo PRIVATE ghostty-vt-static)
+    else()
+        target_link_libraries(vt PUBLIC nucleo PRIVATE ghostty-vt)
+    endif()
 endif()
 
 FetchContent_Declare(nlohmann_json
@@ -93,6 +100,9 @@ if(UNIX)
         target_compile_definitions(labd PRIVATE TH_COM_GHOSTTY)
     endif()
     target_compile_definitions(labd PRIVATE TH_VERSAO="${PROJECT_VERSION}")
+    if(TH_LABD_PORTATIL)
+        target_link_options(labd PRIVATE -static-libstdc++ -static-libgcc)
+    endif()
 else()
     message(STATUS "labd: o executável e o adaptador de processos exigem POSIX nesta versão (Windows no M6).")
 endif()

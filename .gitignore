@@ -23,7 +23,6 @@ _deps/
 # Godot 4
 .godot/
 .import/
-export_presets.cfg
 *.translation
 
 # IDEs and editors

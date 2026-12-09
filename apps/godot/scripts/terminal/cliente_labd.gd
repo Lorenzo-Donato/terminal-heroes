@@ -7,7 +7,8 @@ signal mensagem_recebida(mensagem: Dictionary)
 signal desconectado(motivo: String)
 
 const LABD_NO_WSL := ".local/share/terminal-heroes/labd"
-const PREPARAR_WSL := "o terminal ainda não foi preparado neste Windows. Rode tools\\windows\\preparar.cmd e tente de novo."
+const PREPARAR_WSL := "o terminal ainda não foi preparado neste Windows. Rode \"Atualizar Terminal Heroes\" (o instalador) e tente de novo."
+const INSTALAR := "o labd não está instalado. Rode o instalador do Terminal Heroes (instalar.sh) e tente de novo."
 
 var _canal: FileAccess
 var _erros: FileAccess
@@ -26,7 +27,16 @@ static func caminho_padrao() -> String:
 		return definido
 	if OS.get_name() == "Windows":
 		return LABD_NO_WSL
-	return ProjectSettings.globalize_path("res://").path_join("../../build/libs/labd/labd").simplify_path()
+	return caminho_linux(OS.get_environment("HOME"), OS.has_feature("template"))
+
+
+## No Linux: o jogo exportado usa o labd que o instalador põe em ~/.local/share/terminal-heroes;
+## no editor, o labd compilado no repositório, se existir.
+static func caminho_linux(casa: String, exportado: bool) -> String:
+	var do_repositorio := ProjectSettings.globalize_path("res://").path_join("../../build/libs/labd/labd").simplify_path()
+	if casa.is_empty() or (not exportado and FileAccess.file_exists(do_repositorio)):
+		return do_repositorio
+	return casa.path_join(LABD_NO_WSL)
 
 
 ## O labd deste caminho roda dentro do WSL?
@@ -50,7 +60,7 @@ func iniciar(caminho: String = caminho_padrao()) -> bool:
 	_respondeu = false
 	_no_wsl = pelo_wsl(OS.get_name(), caminho)
 	if not _no_wsl and not FileAccess.file_exists(caminho):
-		desconectado.emit("labd não encontrado em " + caminho)
+		desconectado.emit(INSTALAR + " (procurei em " + caminho + ")")
 		return false
 	if _no_wsl:
 		OS.set_environment("WSL_UTF8", "1") # os erros do wsl.exe vêm em UTF-16 sem isto

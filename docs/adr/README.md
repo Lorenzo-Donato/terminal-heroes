@@ -15,6 +15,7 @@ Cada arquivo registra uma decisão: o contexto, o que foi decidido, as alternati
 | [0009](0009-protocolo-por-stdio.md) | Protocolo local pelo stdio do labd, com nlohmann/json | aceito |
 | [0010](0010-disco-e-dono-do-laboratorio.md) | Raiz só leitura com cota em tmpfs, Podman rootless conferido e rótulo antes de mexer | proposto |
 | [0011](0011-labd-no-wsl.md) | No Windows, o labd roda dentro do WSL | proposto |
+| [0012](0012-distribuicao-por-release.md) | Distribuição por release no GitHub, com um instalador que também atualiza | proposto |
 
 ## Como propor um novo
 

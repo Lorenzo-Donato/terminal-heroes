@@ -4,6 +4,13 @@
 
 - Licença MIT.
 
+### Instalador e executável (0.2.0)
+
+- Release automático no GitHub a cada tag `v*` (`.github/workflows/release.yml`): jogo exportado para Windows e Linux, labd portátil (só depende da libc), imagem do laboratório e `SHA256SUMS` ([ADR 0012](docs/adr/0012-distribuicao-por-release.md)).
+- Instalador que também atualiza: `Instalar-Terminal-Heroes.cmd`/`instalar.ps1` no Windows (instala o WSL se faltar) e `instalar.sh` no Linux. Confere o sha256 de tudo e só baixa o que mudou (jogo, labd ou imagem). Cria os atalhos "Terminal Heroes" e "Atualizar Terminal Heroes".
+- O jogo exportado usa o labd instalado em `~/.local/share/terminal-heroes` e avisa no menu quando sai uma versão nova.
+- Opção `TH_LABD_PORTATIL` no CMake: libghostty-vt estática e libstdc++/libgcc embutidas.
+
 ### Tela inicial e jogos salvos (0.2.0)
 
 - Tela inicial com Continuar, Novo jogo, Carregar jogo, Configurações e Sair, pelo teclado ou pelo mouse.
