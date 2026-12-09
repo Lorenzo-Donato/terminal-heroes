@@ -32,6 +32,7 @@ Manifestos declarativos das missões, conforme o [ADR 0006](../../docs/adr/0006-
 | `who-am-i` | cat, whoami, id, `>` | `whoami > ~/identidade.txt`, `id -u > ~/uid.txt`, a palavra-código em `~/resposta.txt` | outro usuário, uid errado |
 | `forgotten-manual` | man, --help, ls -a, wc, sort | o código do arquivo oculto, a contagem de linhas (com ou sem o nome do arquivo), os nomes ordenados | o arquivo errado, contagem errada, nomes fora de ordem |
 | `home-for-everything` | mkdir, mv, rm, `*` | pastas `fotos` e `notas`, cada arquivo movido, os `.tmp` apagados | copiar em vez de mover, apagar tudo |
+| `silent-radio` | grep, `grep -c`, wc, `\|`, sed | as linhas de erro em `~/erros.log`, o total, a antena norte, `frequencia=147.30` com o resto intacto | `grep -i` (pega "nenhum erro"), antena errada, reescrever o `radio.conf` |
 | `permission-gate` | ls -l, stat, id, groups, chmod, chgrp, setfacl | arquivo do grupo `oficina` com 640, ou ACL `u:porta:r` | 777, 644, 660, mexer no conteúdo |
 
 A ordem da campanha fica no jogo (`apps/godot/scripts/mundo/campanha.gd`): o CRT abre a primeira missão não concluída, e a Permission Gate, a última, destrava a porta do servidor. `dicas` vão da mais vaga à mais direta, e o pinguim da estação dá uma por conversa.

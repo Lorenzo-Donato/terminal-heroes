@@ -241,14 +241,14 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		t.validacao.emit({"missao": t.missao, "objetivos": [true, true], "completa": true})
 		conferir(_estacao.progresso.completa("who-am-i") and _estacao.missao_atual() == "forgotten-manual", "concluída, o CRT passa à próxima")
 		conferir(not _estacao.porta_aberta and not _portao(porta).aberto, "a porta só abre na última missão")
-		for missao in ["forgotten-manual", "home-for-everything", Campanha.PORTA]:
+		for missao in ["forgotten-manual", "home-for-everything", "silent-radio", Campanha.PORTA]:
 			_estacao.abrir_terminal(_estacao.missao_atual())
 			conferir(_estacao.terminal.missao == missao, "o CRT abre %s" % missao)
 			_estacao.terminal.validacao.emit({"missao": missao, "objetivos": [true], "completa": true})
 		_apertar(KEY_F10)
 		conferir(_estacao.porta_aberta and _portao(porta).aberto, "Permission Gate concluída: o portão abre")
 		conferir(_painel().luz.color == Objeto.LUZ_LIBERADO, "a luz do painel fica verde")
-		conferir(Campanha.concluidas(Progresso.carregar(PROGRESSO)) == 4, "o progresso das quatro missões fica salvo")
+		conferir(Campanha.concluidas(Progresso.carregar(PROGRESSO)) == Campanha.MISSOES.size(), "o progresso de todas as missões fica salvo")
 	elif _quadros == 6:
 		_ir(porta + fora * 2, Vector2(-fora))
 	elif _quadros == 70:

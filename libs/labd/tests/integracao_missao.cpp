@@ -168,6 +168,20 @@ void campanha(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& t
          {"mkdir ~/organizado", "cd ~/organizado && mkdir fotos notas",
           "find ~/bagunca -name '*.png' -exec mv {} ~/organizado/fotos/ \\;",
           "mv ~/bagunca/nota-* ~/organizado/notas/ && find ~ -name '*.tmp' -delete"}}});
+    const std::string reg = "/srv/radio/registro.log";
+    const std::string certo = "grep ERRO " + reg + " > ~/erros.log; grep -c ERRO " + reg + " > ~/total.txt; echo norte > ~/antena.txt; ";
+    missaoDaCampanha(executor, terminais, {"silent-radio",
+        {"grep -i erro " + reg + " > ~/erros.log; grep -ic erro " + reg + " > ~/total.txt; echo norte > ~/antena.txt; sed -i 's/142.80/147.30/' ~/radio/radio.conf",
+         certo + "echo frequencia=147.30 > ~/radio/radio.conf",
+         certo + "sed -i 's/142.80/147.30/' ~/radio/radio.conf; echo leste > ~/antena.txt",
+         certo + "echo 'potencia=alta' >> ~/radio/radio.conf; sed -i 's/142.80/147.30/' ~/radio/radio.conf"},
+        {{"grep ERRO " + reg + " > ~/erros.log", "grep -c ERRO " + reg + " > ~/total.txt", "echo norte > ~/antena.txt",
+          "sed -i 's/142.80/147.30/' ~/radio/radio.conf"},
+         {"grep ' ERRO ' " + reg + " | tee ~/erros.log | wc -l > ~/total.txt",
+          "grep -o 'antena [a-z]*' ~/erros.log | sort | uniq -c | sort -rn | head -1 | awk '{print $3}' > ~/antena.txt",
+          "sed -i 's/^frequencia=.*/frequencia=147.30/' ~/radio/radio.conf"},
+         {"cd /srv/radio && grep ERRO registro.log > ~/erros.log && wc -l < ~/erros.log > ~/total.txt",
+          "echo Norte > ~/antena.txt", "cd ~/radio && sed -i 's/=142\\.80$/=147.30/' radio.conf"}}});
 }
 
 void cenario(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
