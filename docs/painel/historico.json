@@ -1,9 +1,9 @@
 [
   {
     "data": "2026-12-09",
-    "linhas": 1204,
-    "funcoes": 167,
-    "ccn_medio": 2.56,
-    "verificacoes": 153
+    "linhas": 1511,
+    "funcoes": 219,
+    "ccn_medio": 2.44,
+    "verificacoes": 199
   }
 ]

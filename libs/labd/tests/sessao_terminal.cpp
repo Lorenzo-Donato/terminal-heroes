@@ -1,0 +1,124 @@
+// Testes de unidade da SessaoTerminal com canal e emulador falsos: conferem que bytes do processo
+// chegam à tela, que respostas do terminal voltam ao processo e que o tamanho anda junto.
+#include "sessao/sessao_terminal.hpp"
+#include "verificacao.hpp"
+
+#include <deque>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace {
+
+using namespace std::chrono_literals;
+using th::nucleo::TamanhoTerminal;
+using th::teste::conferir;
+using th::teste::lanca;
+
+struct Registro {
+    std::deque<std::string> saidas;  // o que o "processo" vai escrever
+    std::string escrito;             // o que chegou ao processo
+    std::vector<TamanhoTerminal> tamanhosCanal;
+    std::vector<TamanhoTerminal> tamanhosTela;
+    std::string alimentado;          // o que chegou à tela
+    bool encerrado = false;
+};
+
+class CanalFalso final : public th::nucleo::CanalTerminal {
+public:
+    explicit CanalFalso(Registro& r) : r_(r) {}
+    void escrever(std::string_view bytes) override { r_.escrito += bytes; }
+    std::string ler(std::chrono::milliseconds) override {
+        if (r_.saidas.empty()) {
+            return {};
+        }
+        std::string s = r_.saidas.front();
+        r_.saidas.pop_front();
+        return s;
+    }
+    void redimensionar(TamanhoTerminal t) override { r_.tamanhosCanal.push_back(t); }
+    bool ativo() override { return !r_.encerrado; }
+    std::optional<int> codigoSaida() override { return r_.encerrado ? std::optional(0) : std::nullopt; }
+    int encerrar() override {
+        r_.encerrado = true;
+        return 0;
+    }
+
+private:
+    Registro& r_;
+};
+
+// Responde à consulta de posição do cursor (ESC [ 6 n), como um terminal de verdade.
+class EmuladorFalso final : public th::nucleo::EmuladorTerminal {
+public:
+    explicit EmuladorFalso(Registro& r) : r_(r) {}
+    void alimentar(std::string_view bytes) override {
+        r_.alimentado += bytes;
+        if (bytes.find("\x1b[6n") != std::string_view::npos) {
+            pendente_ += "\x1b[1;1R";
+        }
+    }
+    void redimensionar(TamanhoTerminal t) override { r_.tamanhosTela.push_back(t); }
+    th::nucleo::Grade grade() override { return {}; }
+    std::string respostas() override { return std::exchange(pendente_, {}); }
+
+private:
+    Registro& r_;
+    std::string pendente_;
+};
+
+th::sessao::SessaoTerminal criar(Registro& r) {
+    return {std::make_unique<CanalFalso>(r), std::make_unique<EmuladorFalso>(r), {100, 30}};
+}
+
+void construcao() {
+    Registro r;
+    auto s = criar(r);
+    conferir(r.tamanhosCanal.size() == 1 && r.tamanhosCanal[0] == TamanhoTerminal{100, 30}, "tamanho inicial no processo");
+    conferir(r.tamanhosTela.size() == 1 && r.tamanhosTela[0] == TamanhoTerminal{100, 30}, "tamanho inicial na tela");
+    conferir(lanca([&] { th::sessao::SessaoTerminal x(nullptr, std::make_unique<EmuladorFalso>(r), {80, 24}); }),
+             "canal nulo recusado");
+    conferir(lanca([&] { th::sessao::SessaoTerminal x(std::make_unique<CanalFalso>(r), nullptr, {80, 24}); }),
+             "emulador nulo recusado");
+}
+
+void bombear() {
+    Registro r;
+    auto s = criar(r);
+    const auto inicial = s.revisao();
+    conferir(!s.bombear(0ms), "sem saída, nada muda");
+    conferir(s.revisao() == inicial, "revisão parada sem saída");
+    r.saidas.push_back("penguin@antarctica:~$ ");
+    conferir(s.bombear(0ms), "saída muda a tela");
+    conferir(r.alimentado == "penguin@antarctica:~$ ", "bytes do processo chegam à tela");
+    conferir(s.revisao() == inicial + 1, "revisão avança");
+    r.saidas.push_back("\x1b[6n");
+    conferir(s.bombear(0ms), "consulta processada");
+    conferir(r.escrito == "\x1b[1;1R", "resposta do terminal volta ao processo");
+}
+
+void teclarERedimensionar() {
+    Registro r;
+    auto s = criar(r);
+    s.teclar("ls\r");
+    conferir(r.escrito == "ls\r", "teclas chegam ao processo");
+    const auto antes = s.revisao();
+    s.redimensionar({120, 40});
+    conferir(r.tamanhosCanal.back() == TamanhoTerminal{120, 40} && r.tamanhosTela.back() == TamanhoTerminal{120, 40},
+             "processo e tela redimensionados juntos");
+    conferir(s.tamanho() == TamanhoTerminal{120, 40} && s.revisao() > antes, "tamanho e revisão atualizados");
+    conferir(lanca([&] { s.redimensionar({1, 1}); }), "tamanho inválido recusado");
+    conferir(s.tamanho() == TamanhoTerminal{120, 40}, "tamanho inválido não altera a sessão");
+    conferir(s.ativa(), "sessão ativa");
+    conferir(s.encerrar() == 0 && !s.ativa(), "encerrar termina o processo");
+}
+
+} // namespace
+
+int main() {
+    construcao();
+    bombear();
+    teclarERedimensionar();
+    return th::teste::encerrar("sessao_terminal");
+}
