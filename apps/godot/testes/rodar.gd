@@ -12,6 +12,8 @@ func _initialize() -> void:
 	_testar_rolagem()
 	_testar_selecao()
 	_testar_pinguins()
+	_testar_tiles()
+	_testar_gerador()
 	print("godot: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 	quit(0 if _falhas == 0 else 1)
 
@@ -140,3 +142,63 @@ func _testar_pinguins() -> void:
 	Controles.registrar()
 	Controles.registrar() # duas vezes não duplica
 	conferir(InputMap.action_get_events("interagir").size() == 2, "interagir com E e espaço")
+
+
+func _testar_tiles() -> void:
+	var tudo := GerenciadorTiles.mascara(func(_dx: int, _dy: int) -> bool: return true)
+	conferir(tudo == 255, "todos os vizinhos ligados: 255")
+	var so_cantos := GerenciadorTiles.mascara(func(dx: int, dy: int) -> bool: return dx != 0 and dy != 0)
+	conferir(so_cantos == 0, "canto sem as duas arestas não conta")
+	var norte_leste := GerenciadorTiles.mascara(func(dx: int, dy: int) -> bool: return Vector2i(dx, dy) in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(1, -1)])
+	conferir(norte_leste == GerenciadorTiles.N | GerenciadorTiles.L | GerenciadorTiles.NE, "N + L + NE")
+	var solta := GerenciadorTiles.poligono(0)
+	conferir(solta[0] == Vector2(-12, -12) and solta[2] == Vector2(12, 12), "peça solta encolhe 4 px de cada lado")
+	var corredor := GerenciadorTiles.poligono(GerenciadorTiles.O | GerenciadorTiles.L)
+	conferir(corredor[0] == Vector2(-16, -12) and corredor[2] == Vector2(16, 12), "ligada dos lados encosta nos vizinhos")
+	var t := GerenciadorTiles.carregar()
+	conferir(t == GerenciadorTiles.carregar(), "gerenciador em cache")
+	conferir(t.nomes.size() == 8, "8 tilesets")
+	for nome in t.nomes:
+		var dados: Dictionary = t.dados["tilesets"][nome]
+		conferir(dados["blob"].size() == 47, "%s: as 47 máscaras do blob" % nome)
+		conferir(dados["cheio"].size() > 1 and dados["vazio"].size() > 1, "%s: variações giradas do cheio e do vazio" % nome)
+		conferir(not t.solido(nome, false), "%s: terreno baixo é chão" % nome)
+	conferir(t.tipo("deep-dark-blue", true) == "agua" and t.solido("deep-dark-blue", true), "mar é água e colide")
+	conferir(t.tipo("cold-blue-grey", true) == "parede", "bloco de aço é parede")
+	var c := Vector2i(5, 9)
+	conferir(t.peca("antartic-field", false, 0, c) == t.peca("antartic-field", false, 0, c), "a mesma célula, a mesma variação")
+	var variadas := {}
+	for x in 40:
+		variadas[t.peca("antartic-field", false, 0, Vector2i(x, 3))] = true
+	conferir(variadas.size() > 2, "o chão usa várias variações (%d)" % variadas.size())
+	var fonte := t.tileset.get_source(t.fonte("deep-dark-blue")) as TileSetAtlasSource
+	var cheio := t.peca("deep-dark-blue", true, 255, c)
+	conferir(fonte.get_tile_data(cheio, 0).get_collision_polygons_count(0) == 1, "água cheia tem colisão")
+	var vazio := t.peca("deep-dark-blue", false, 0, c)
+	conferir(fonte.get_tile_data(vazio, 0).get_collision_polygons_count(0) == 0, "gelo da beira não colide")
+	conferir(fonte.get_tile_data(vazio, 0).get_custom_data("tipo") == "chao", "tipo guardado na peça")
+
+
+func _testar_gerador() -> void:
+	var a := GeradorMapa.gerar(7)
+	var b := GeradorMapa.gerar(7)
+	conferir(a.alto == b.alto and a.biomas == b.biomas and a.objetos.size() == b.objetos.size(), "a mesma semente gera o mesmo mapa")
+	conferir(GeradorMapa.gerar(8).alto != a.alto, "outra semente, outro mapa")
+	for semente in [1, 2, 3, 7, 42, 1234]:
+		var m := GeradorMapa.gerar(semente)
+		conferir(GeradorMapa.salas_inalcancaveis(m).is_empty(), "semente %d: toda sala aberta é alcançável" % semente)
+		conferir(m.andavel(m.inicio), "semente %d: o início é chão" % semente)
+		conferir(m.objetos_da("crt").size() == 1, "semente %d: um CRT" % semente)
+		var alcance := m.alcancaveis(m.inicio)
+		var crt: Vector2i = m.objetos_da("crt")[0]["celula"]
+		conferir(alcance.has(crt + Vector2i.DOWN), "semente %d: dá para chegar na frente do CRT" % semente)
+		conferir(alcance.has(m.npc), "semente %d: dá para chegar no NPC" % semente)
+		conferir(not m.sala("servidor").is_empty() and not m.objetos_da("portao").is_empty(), "semente %d: servidor trancado" % semente)
+		for borda in [Vector2i(0, 0), Vector2i(m.largura - 1, m.altura - 1)]:
+			conferir(m.e_alto(borda) and m.bioma(borda) == GeradorMapa.MAR, "semente %d: mar na borda" % semente)
+		for o in m.objetos:
+			var cel: Vector2i = o["celula"]
+			if o["lugar"] == "parede":
+				conferir(m.e_alto(cel), "semente %d: %s na parede" % [semente, o["id"]])
+			else:
+				conferir(not m.e_alto(cel), "semente %d: %s no chão" % [semente, o["id"]])
