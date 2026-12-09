@@ -183,9 +183,21 @@ public:
         return std::make_unique<th::sessao::SessaoTerminal>(std::make_unique<CanalFalso>(m_),
                                                             std::make_unique<EmuladorTexto>(), t);
     }
-    th::protocolo::ContextoMissao contexto(const std::string&) override {
+    th::protocolo::ContextoMissao contexto(const std::string& missao) override {
+        if (missao == "porta") {
+            return {"oficina", "Porta", {"porta lê", "visitante não"}, true};
+        }
         return {"antarctica", "Primeiro contato", {"whoami", "ls"}};
     }
+    th::protocolo::EstadoMissao validar(const std::string& missao) override {
+        if (missao != "treino" && missao != "porta") {
+            throw std::invalid_argument("missão desconhecida");
+        }
+        return {{true, false}, false};
+    }
+    void reiniciar(const std::string& missao) override { reiniciadas.push_back(missao); }
+
+    std::vector<std::string> reiniciadas;
 
 private:
     Mundo& m_;
@@ -252,6 +264,28 @@ void servidor() {
     conferir(s.sessoes() == 0 && mundo.encerrado, "processo encerrado ao fechar");
 }
 
+void validarEReiniciar() {
+    Mundo mundo;
+    AbridorFalso abridor(mundo);
+    th::protocolo::Servidor s(abridor, "0.1.0");
+    s.receber(R"({"tipo":"ola","versao":1})");
+    const auto aberta = s.receber(R"({"tipo":"abrir_sessao","missao":"treino","colunas":20,"linhas":3})");
+    conferir(contem(aberta[0], R"("validavel":false)"), "treino não é validável");
+    const auto validacao = uma(s.receber(R"({"tipo":"validar","missao":"treino"})"));
+    conferir(contem(validacao, R"("tipo":"validacao")") && contem(validacao, R"("objetivos":[true,false])") &&
+                 contem(validacao, R"("completa":false)") && contem(validacao, R"("missao":"treino")"),
+             "validar devolve um resultado por objetivo");
+    conferir(contem(uma(s.receber(R"({"tipo":"validar"})")), "missao"), "validar sem missão vira erro");
+    conferir(contem(uma(s.receber(R"({"tipo":"validar","missao":"root"})")), "missão desconhecida"),
+             "validar missão desconhecida vira erro");
+    const auto reiniciada = s.receber(R"({"tipo":"reiniciar","missao":"treino"})");
+    conferir(reiniciada.size() == 2 && contem(reiniciada[0], "sessao_encerrada") &&
+                 contem(reiniciada[1], R"({"missao":"treino","tipo":"missao_reiniciada"})"),
+             "reiniciar fecha a sessão da missão e avisa");
+    conferir(s.sessoes() == 0 && mundo.encerrado && abridor.reiniciadas == std::vector<std::string>{"treino"},
+             "laboratório reiniciado depois de fechar a sessão");
+}
+
 void processoQueTermina() {
     Mundo mundo;
     AbridorFalso abridor(mundo);
@@ -277,6 +311,7 @@ int main() {
     pedidos();
     grade();
     servidor();
+    validarEReiniciar();
     processoQueTermina();
     return th::teste::encerrar("protocolo");
 }

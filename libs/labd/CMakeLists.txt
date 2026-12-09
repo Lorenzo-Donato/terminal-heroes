@@ -44,6 +44,33 @@ FetchContent_MakeAvailable(nlohmann_json)
 add_library(protocolo STATIC src/protocolo/teclas.cpp src/protocolo/mensagens.cpp src/protocolo/servidor.cpp)
 target_link_libraries(protocolo PUBLIC nucleo sessao PRIVATE nlohmann_json::nlohmann_json)
 
+# Missões (ADR 0006): manifesto, preparação e validação por acesso efetivo.
+add_library(missao STATIC src/missao/manifesto.cpp src/missao/validador.cpp)
+target_link_libraries(missao PUBLIC nucleo laboratorio PRIVATE nlohmann_json::nlohmann_json)
+
+# Os manifestos de content/missions são embutidos no labd: nada de procurar arquivos em tempo de
+# execução (o labd roda no Linux, no WSL ou num contêiner, cada um com seus caminhos).
+file(GLOB TH_MANIFESTOS CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/content/missions/*.json")
+list(SORT TH_MANIFESTOS)
+set(TH_EMBUTIDOS "")
+foreach(manifesto IN LISTS TH_MANIFESTOS)
+    file(READ "${manifesto}" conteudo)
+    string(APPEND TH_EMBUTIDOS "    R\"THMISSAO(${conteudo})THMISSAO\",\n")
+endforeach()
+list(LENGTH TH_MANIFESTOS TH_QUANTOS)
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/gerado/missoes_embutidas.hpp" CONTENT
+"#pragma once
+// Gerado pelo CMake a partir de content/missions/*.json. Não edite.
+#include <array>
+#include <string_view>
+namespace th::app {
+inline constexpr std::array<std::string_view, ${TH_QUANTOS}> manifestosEmbutidos{
+${TH_EMBUTIDOS}};
+} // namespace th::app
+" @ONLY)
+add_library(missoes_embutidas INTERFACE)
+target_include_directories(missoes_embutidas INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/gerado")
+
 add_library(app_cli STATIC src/app/cli.cpp src/app/diagnostico.cpp)
 target_link_libraries(app_cli PUBLIC labd_cpp)
 
@@ -55,7 +82,7 @@ if(UNIX)
     target_link_libraries(processo PUBLIC nucleo)
 
     add_executable(labd src/app/main.cpp src/app/missoes.cpp)
-    target_link_libraries(labd PRIVATE app_cli laboratorio processo protocolo sessao)
+    target_link_libraries(labd PRIVATE app_cli laboratorio missao missoes_embutidas processo protocolo sessao)
     if(TH_GHOSTTY)
         target_link_libraries(labd PRIVATE vt)
         target_compile_definitions(labd PRIVATE TH_COM_GHOSTTY)
@@ -79,6 +106,8 @@ if(BUILD_TESTING)
     th_teste(cli app_cli)
     th_teste(sessao_terminal sessao)
     th_teste(protocolo protocolo)
+    th_teste(missao missao)
+    target_compile_definitions(teste_missao PRIVATE TH_PASTA_MISSOES="${PROJECT_SOURCE_DIR}/content/missions")
 
     if(TH_GHOSTTY)
         th_teste(emulador_ghostty vt)
@@ -104,6 +133,12 @@ if(BUILD_TESTING)
         target_compile_definitions(teste_integracao_podman PRIVATE
             TH_CONTEXTO_IMAGEM="${PROJECT_SOURCE_DIR}/environments/lab-debian")
         set_tests_properties(integracao_podman PROPERTIES LABELS "integracao;podman" TIMEOUT 900)
+
+        th_teste(integracao_missao laboratorio missao processo)
+        target_compile_definitions(teste_integracao_missao PRIVATE
+            TH_CONTEXTO_IMAGEM="${PROJECT_SOURCE_DIR}/environments/lab-debian"
+            TH_PASTA_MISSOES="${PROJECT_SOURCE_DIR}/content/missions")
+        set_tests_properties(integracao_missao PROPERTIES LABELS "integracao;podman" TIMEOUT 900)
 
         add_test(NAME labd_versao COMMAND labd --versao)
         set_tests_properties(labd_versao PROPERTIES PASS_REGULAR_EXPRESSION "^labd ${PROJECT_VERSION}" LABELS fumaca)

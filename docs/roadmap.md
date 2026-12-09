@@ -49,8 +49,8 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 
 ## M5 — The Permission Gate (2–3 semanas)
 
-- [ ] Manifesto declarativo da missão
-- [ ] Validador por acesso efetivo; `chmod 777` e privilégio excessivo rejeitados
+- [x] Manifesto declarativo da missão ([content/missions](../content/missions/README.md))
+- [x] Validador por acesso efetivo; `chmod 777` e privilégio excessivo rejeitados
 - [ ] Porta abre, luz vermelha vira verde, NPC reage, progresso salvo, reset funciona
 - [ ] Testes adversariais e um playtest com alguém que nunca usou terminal
 

@@ -1,0 +1,122 @@
+#include "missao/manifesto.hpp"
+
+#include "nucleo/identificadores.hpp"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+
+namespace th::missao {
+namespace {
+
+using json = nlohmann::json;
+
+constexpr std::size_t maximoTexto = 4096;
+constexpr std::size_t maximoEntrada = 64 * 1024;
+constexpr std::size_t maximoItens = 64;
+
+std::string texto(const json& j, const char* campo, bool obrigatorio = true, std::size_t maximo = maximoTexto) {
+    const auto it = j.find(campo);
+    if (it == j.end()) {
+        if (obrigatorio) {
+            throw ErroManifesto(std::string("manifesto sem o campo ") + campo);
+        }
+        return {};
+    }
+    if (!it->is_string() || it->get_ref<const std::string&>().size() > maximo) {
+        throw ErroManifesto(std::string("campo inválido no manifesto: ") + campo);
+    }
+    return it->get<std::string>();
+}
+
+const json& lista(const json& j, const char* campo) {
+    static const json vazia = json::array();
+    const auto it = j.find(campo);
+    if (it == j.end()) {
+        return vazia;
+    }
+    if (!it->is_array() || it->size() > maximoItens) {
+        throw ErroManifesto(std::string("campo deve ser uma lista curta: ") + campo);
+    }
+    return *it;
+}
+
+Passo passoDe(const json& j) {
+    if (!j.is_object()) {
+        throw ErroManifesto("passo do manifesto deve ser um objeto");
+    }
+    Passo p{texto(j, "como"), {}, texto(j, "entrada", false, maximoEntrada)};
+    if (!nucleo::usuarioValido(p.como)) {
+        throw ErroManifesto("usuário inválido no manifesto: " + p.como);
+    }
+    for (const json& argumento : lista(j, "comando")) {
+        if (!argumento.is_string()) {
+            throw ErroManifesto("argumento de comando deve ser texto");
+        }
+        p.comando.push_back(argumento.get<std::string>());
+    }
+    if (p.comando.empty() || p.comando.front().empty() || p.comando.front().front() == '-') {
+        throw ErroManifesto("comando vazio ou inválido no manifesto");
+    }
+    return p;
+}
+
+Verificacao verificacaoDe(const json& j) {
+    Verificacao v{passoDe(j), Espera::Sucesso, std::nullopt};
+    const std::string espera = texto(j, "espera");
+    if (espera == "falha") {
+        v.espera = Espera::Falha;
+    } else if (espera != "sucesso") {
+        throw ErroManifesto("espera deve ser sucesso ou falha");
+    }
+    if (j.contains("saida")) {
+        v.saida = texto(j, "saida", true, maximoEntrada);
+    }
+    return v;
+}
+
+Objetivo objetivoDe(const json& j) {
+    if (j.is_string()) {
+        return {j.get<std::string>(), {}};
+    }
+    if (!j.is_object()) {
+        throw ErroManifesto("objetivo deve ser texto ou objeto");
+    }
+    Objetivo o{texto(j, "texto"), {}};
+    for (const json& v : lista(j, "verificacoes")) {
+        o.verificacoes.push_back(verificacaoDe(v));
+    }
+    return o;
+}
+
+} // namespace
+
+bool Manifesto::validavel() const noexcept {
+    return !objetivos.empty() &&
+           std::all_of(objetivos.begin(), objetivos.end(), [](const Objetivo& o) { return !o.verificacoes.empty(); });
+}
+
+Manifesto lerManifesto(std::string_view conteudo) {
+    const json j = json::parse(conteudo, nullptr, false);
+    if (j.is_discarded() || !j.is_object()) {
+        throw ErroManifesto("manifesto não é um objeto JSON");
+    }
+    Manifesto m{texto(j, "nome"), texto(j, "laboratorio"), texto(j, "usuario"), texto(j, "host"), texto(j, "titulo"),
+                {}, {}};
+    if (m.nome.empty() || m.nome.size() > 64 || !nucleo::nomeLaboratorioValido(m.laboratorio) ||
+        !nucleo::usuarioValido(m.usuario) || !nucleo::hostValido(m.host)) {
+        throw ErroManifesto("nome, laboratório, usuário ou host inválido no manifesto " + m.nome);
+    }
+    for (const json& p : lista(j, "preparacao")) {
+        m.preparacao.push_back(passoDe(p));
+    }
+    for (const json& o : lista(j, "objetivos")) {
+        m.objetivos.push_back(objetivoDe(o));
+    }
+    if (m.objetivos.empty()) {
+        throw ErroManifesto("manifesto sem objetivos: " + m.nome);
+    }
+    return m;
+}
+
+} // namespace th::missao

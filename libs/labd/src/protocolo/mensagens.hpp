@@ -24,19 +24,26 @@ public:
     using std::invalid_argument::invalid_argument;
 };
 
-enum class TipoPedido { Ola, AbrirSessao, Teclar, Colar, Redimensionar, Rolar, Ocultar, Mostrar, Fechar };
+enum class TipoPedido { Ola, AbrirSessao, Teclar, Colar, Redimensionar, Rolar, Ocultar, Mostrar, Fechar, Validar, Reiniciar };
 
 // O que o jogo mostra sobre a missão. Vem do labd, nunca do frontend: o jogo só manda o nome.
 struct ContextoMissao {
     std::string host;                   // rótulo no prompt
     std::string titulo;                 // nome da missão no painel de objetivo
-    std::vector<std::string> objetivos; // passos mostrados no painel (a validação é do M5)
+    std::vector<std::string> objetivos; // passos mostrados no painel
+    bool validavel = false;             // o labd sabe conferir os objetivos (pedido validar)
+};
+
+// Resultado de conferir os objetivos de uma missão no laboratório (ADR 0006).
+struct EstadoMissao {
+    std::vector<bool> objetivos;
+    bool completa = false;
 };
 
 struct Pedido {
     TipoPedido tipo = TipoPedido::Ola;
     int versao = 0;               // ola
-    std::string missao;           // abrir_sessao
+    std::string missao;           // abrir_sessao, validar e reiniciar
     std::uint32_t sessao = 0;     // demais pedidos
     std::string texto;            // teclar (texto digitado) e colar
     std::string tecla;            // teclar (tecla especial)
@@ -53,6 +60,8 @@ struct Pedido {
 [[nodiscard]] std::string mensagemSessaoAberta(std::uint32_t sessao, const ContextoMissao& contexto, nucleo::TamanhoTerminal t);
 [[nodiscard]] std::string mensagemSessaoEncerrada(std::uint32_t sessao, int codigo);
 [[nodiscard]] std::string mensagemErro(std::string_view motivo);
+[[nodiscard]] std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estado);
+[[nodiscard]] std::string mensagemMissaoReiniciada(std::string_view missao);
 
 // Grade em trechos: cada linha é uma lista de trechos com o mesmo estilo, cada um com a coluna
 // inicial ("c"), o texto ("t"), as cores ("f" e "b", "#rrggbb", ausentes = padrão do tema), os
