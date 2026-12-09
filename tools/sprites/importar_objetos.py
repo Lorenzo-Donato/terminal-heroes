@@ -56,7 +56,7 @@ TAMANHOS = {
     "radio": 24,     # rádio de campo: ~20 px, na barriga do pinguim
     "crt": 28,       # PC bege com monitor: ~23 px, no peito do pinguim
     "cofre": 32,     # cofre pesado: ~30 px, quase da altura do pinguim
-    "terminal": 32,  # console industrial: ~30 px
+    "terminal": 28,  # console industrial: ~26 px (gerado em 56)
     "portao": 32,    # portão: a largura exata da porta (uma célula), de parede a parede
 }
 
