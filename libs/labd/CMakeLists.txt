@@ -2,6 +2,8 @@
 # Camadas em um só sentido, vigiadas pelo teste "arquitetura":
 #   nucleo (vocabulário e portas) <- processo (adaptador POSIX) e laboratorio (backends) <- app (labd)
 
+include(FetchContent)
+
 add_library(labd_cpp INTERFACE)
 target_compile_features(labd_cpp INTERFACE cxx_std_20)
 target_include_directories(labd_cpp INTERFACE src)
@@ -33,7 +35,6 @@ if(TH_GHOSTTY)
     target_link_libraries(vt PUBLIC nucleo PRIVATE ghostty-vt)
 endif()
 
-include(FetchContent)
 FetchContent_Declare(nlohmann_json
     GIT_REPOSITORY https://github.com/nlohmann/json.git
     GIT_TAG v3.12.0
