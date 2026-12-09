@@ -10,6 +10,13 @@
 - Objetivos em ordem de dificuldade: primeiro a palavra-código (só `cat` e `echo`), depois `whoami` e por fim `id`, reaproveitando o `>`. Aceita mais jeitos certos: maiúsculas e espaços em volta, e a saída inteira de `id` no `uid.txt`.
 - F1 no terminal mostra a próxima dica no painel de objetivos, de qualquer missão, sem precisar sair do terminal e ir até o pinguim da estação. As dicas da Who Am I? foram reescritas para quem nunca viu um terminal.
 
+### Testes e CI mais rápidos
+
+- A libghostty-vt passa a ser compilada para CPU genérica (`-Dcpu=baseline`) e, no CI, a biblioteca pronta fica em cache pelo commit fixado da Ghostty: a compilação dela (4 a 7 min por execução) só se repete quando o commit ou o Zig mudam.
+- `integracao_missao` vira uma entrada do CTest por missão (`integracao_missao_<nome>`), cada uma no seu contêiner, e o CI roda o `ctest` em paralelo. A fixture `imagem_lab` constrói a imagem do laboratório uma vez antes dos testes com Podman.
+- A imagem do laboratório fica no cache do CI, renovada quando o Containerfile muda e uma vez por mês.
+- Toda missão validável de `content/missions` precisa ter casos adversariais no teste de integração, senão o teste falha.
+
 ### Terminal sem travar e objetivos ao lado
 
 - A validação dos objetivos roda em segundo plano no labd. Antes, cada Enter disparava vários `podman exec` na mesma thread do terminal, e ele congelava até todos terminarem (pior no WSL). Pedidos que chegam durante uma validação viram uma só conferência a mais, e reiniciar a missão descarta resultados antigos.
