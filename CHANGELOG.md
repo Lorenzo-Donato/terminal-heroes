@@ -2,6 +2,8 @@
 
 ## [Não lançado]
 
+- Licença MIT.
+
 ### M0 — Genesis
 
 - ADRs 0001–0006: registro de decisões, Godot 4.7 + labd C++20, libghostty-vt, Podman antes de QEMU, shell nunca no host, validação por estado real.
