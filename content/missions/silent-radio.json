@@ -1,0 +1,153 @@
+{
+  "nome": "silent-radio",
+  "laboratorio": "th-silent-radio",
+  "usuario": "penguin",
+  "host": "radio",
+  "titulo": "The Silent Radio",
+  "preparacao": [
+    {
+      "como": "root",
+      "comando": [
+        "install",
+        "-d",
+        "-m",
+        "0755",
+        "/srv/radio"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/radio/registro.log"
+      ],
+      "entrada": "2026-12-08 06:00 INFO antena norte: sinal estável\n2026-12-08 06:10 INFO antena sul: sinal estável\n2026-12-08 06:20 INFO antena leste: sinal estável\n2026-12-08 06:30 INFO antena oeste: sinal estável\n2026-12-08 06:40 INFO antena norte: sinal estável\n2026-12-08 06:50 INFO antena sul: sinal estável\n2026-12-08 07:00 INFO antena leste: sinal estável\n2026-12-08 07:10 ERRO antena norte: sinal perdido em 142.80 MHz\n2026-12-08 07:20 INFO antena norte: sinal estável\n2026-12-08 07:30 INFO antena sul: sinal estável\n2026-12-08 07:40 AVISO antena leste: ruído acima do normal\n2026-12-08 07:50 INFO antena oeste: sinal estável\n2026-12-08 08:00 INFO antena norte: sinal estável\n2026-12-08 08:10 ERRO antena leste: sinal perdido em 142.80 MHz\n2026-12-08 08:20 INFO antena leste: sinal estável\n2026-12-08 08:30 INFO antena oeste: sinal estável\n2026-12-08 08:40 INFO antena norte: sinal estável\n2026-12-08 08:50 INFO antena sul: sinal estável\n2026-12-08 09:00 INFO antena leste: sinal estável\n2026-12-08 09:10 ERRO antena norte: sinal perdido em 142.80 MHz\n2026-12-08 09:20 INFO antena norte: sinal estável\n2026-12-08 09:30 INFO antena sul: sinal estável\n2026-12-08 09:40 INFO autoteste: nenhum erro de hardware nas antenas\n2026-12-08 09:50 INFO antena oeste: sinal estável\n2026-12-08 10:00 ERRO antena norte: sinal perdido em 142.80 MHz\n2026-12-08 10:10 INFO antena sul: sinal estável\n2026-12-08 10:20 INFO antena leste: sinal estável\n2026-12-08 10:30 AVISO antena sul: ruído acima do normal\n2026-12-08 10:40 INFO antena norte: sinal estável\n2026-12-08 10:50 INFO antena sul: sinal estável\n2026-12-08 11:00 INFO antena leste: sinal estável\n2026-12-08 11:10 ERRO antena sul: sinal perdido em 142.80 MHz\n2026-12-08 11:20 INFO antena norte: sinal estável\n2026-12-08 11:30 INFO antena sul: sinal estável\n2026-12-08 11:40 INFO antena leste: sinal estável\n2026-12-08 11:50 INFO calibração: a frequência certa da base é 147.30 MHz\n2026-12-08 12:00 INFO antena norte: sinal estável\n2026-12-08 12:10 INFO antena sul: sinal estável\n2026-12-08 12:20 ERRO antena leste: sinal perdido em 142.80 MHz\n2026-12-08 12:30 INFO antena oeste: sinal estável\n2026-12-08 12:40 INFO antena norte: sinal estável\n2026-12-08 12:50 AVISO antena oeste: ruído acima do normal\n2026-12-08 13:00 INFO antena leste: sinal estável\n2026-12-08 13:10 INFO antena oeste: sinal estável\n2026-12-08 13:20 ERRO antena norte: sinal perdido em 142.80 MHz\n2026-12-08 13:30 INFO antena sul: sinal estável\n2026-12-08 13:40 INFO antena leste: sinal estável\n2026-12-08 13:50 INFO antena oeste: sinal estável\n2026-12-08 14:00 INFO antena norte: sinal estável\n2026-12-08 14:10 INFO antena sul: sinal estável\n2026-12-08 14:20 ERRO antena leste: sinal perdido em 142.80 MHz\n2026-12-08 14:30 INFO antena oeste: sinal estável\n2026-12-08 14:40 INFO antena norte: sinal estável\n2026-12-08 14:50 AVISO antena norte: ruído acima do normal\n2026-12-08 15:00 INFO antena leste: sinal estável\n2026-12-08 15:10 INFO antena oeste: sinal estável\n2026-12-08 15:20 INFO antena norte: sinal estável\n2026-12-08 15:30 ERRO antena norte: sinal perdido em 142.80 MHz\n2026-12-08 15:40 INFO antena leste: sinal estável\n2026-12-08 15:50 INFO antena oeste: sinal estável\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chmod",
+        "0644",
+        "/srv/radio/registro.log"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "install",
+        "-d",
+        "-m",
+        "0700",
+        "/srv/.gabarito-radio"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/.gabarito-radio/erros.log"
+      ],
+      "entrada": "2026-12-08 07:10 ERRO antena norte: sinal perdido em 142.80 MHz\n2026-12-08 08:10 ERRO antena leste: sinal perdido em 142.80 MHz\n2026-12-08 09:10 ERRO antena norte: sinal perdido em 142.80 MHz\n2026-12-08 10:00 ERRO antena norte: sinal perdido em 142.80 MHz\n2026-12-08 11:10 ERRO antena sul: sinal perdido em 142.80 MHz\n2026-12-08 12:20 ERRO antena leste: sinal perdido em 142.80 MHz\n2026-12-08 13:20 ERRO antena norte: sinal perdido em 142.80 MHz\n2026-12-08 14:20 ERRO antena leste: sinal perdido em 142.80 MHz\n2026-12-08 15:30 ERRO antena norte: sinal perdido em 142.80 MHz\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/.gabarito-radio/radio.conf"
+      ],
+      "entrada": "# Rádio da estação Antarctica\nestacao=antarctica\nfrequencia=147.30\npotencia=alta\n"
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "mkdir",
+        "-p",
+        "/home/penguin/radio"
+      ]
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "tee",
+        "/home/penguin/radio/radio.conf"
+      ],
+      "entrada": "# Rádio da estação Antarctica\nestacao=antarctica\nfrequencia=142.80\npotencia=alta\n"
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "tee",
+        "/home/penguin/radio/LEIA-ME.txt"
+      ],
+      "entrada": "O rádio da base ficou mudo esta noite. O registro dele fica em /srv/radio/registro.log,\nmas tem linha demais para ler uma por uma: deixe os comandos procurarem por você.\n\nO técnico pediu:\n  1. só as linhas de erro, em ~/erros.log\n  2. quantos erros foram, em ~/total.txt\n  3. qual antena falhou mais vezes, em ~/antena.txt\n  4. a frequência certa em ~/radio/radio.conf (ela está no registro)\n\nComandos que ajudam: grep, wc, head, sed ou nano. O | liga a saída de um à entrada do outro.\n"
+    }
+  ],
+  "objetivos": [
+    {
+      "texto": "Grave em ~/erros.log só as linhas de erro do registro do rádio",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "cmp",
+            "-s",
+            "/home/penguin/erros.log",
+            "/srv/.gabarito-radio/erros.log"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Conte os erros e grave o número em ~/total.txt",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "grep",
+            "-qxE",
+            " *9( .*)?",
+            "/home/penguin/total.txt"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Descubra qual antena falhou mais e grave o nome dela em ~/antena.txt",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "grep",
+            "-qxi",
+            " *norte *",
+            "/home/penguin/antena.txt"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Corrija a frequência em ~/radio/radio.conf, sem mexer no resto",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "cmp",
+            "-s",
+            "/home/penguin/radio/radio.conf",
+            "/srv/.gabarito-radio/radio.conf"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    }
+  ],
+  "dicas": [
+    "Comece pelo pedido do técnico: cat ~/radio/LEIA-ME.txt. Depois espie o começo do registro com head.",
+    "grep PALAVRA arquivo mostra só as linhas que têm a palavra. Maiúsculas importam: ERRO não é erro. E > grava o resultado num arquivo.",
+    "grep -c conta as linhas em vez de mostrar. O | encadeia comandos: grep ERRO registro | grep norte | wc -l conta só os erros da antena norte. Compare as antenas.",
+    "grep ERRO /srv/radio/registro.log > ~/erros.log, grep -c ERRO /srv/radio/registro.log > ~/total.txt, echo norte > ~/antena.txt e sed -i 's/142.80/147.30/' ~/radio/radio.conf"
+  ]
+}

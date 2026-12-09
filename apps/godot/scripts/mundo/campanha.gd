@@ -6,12 +6,13 @@ extends RefCounted
 ## (content/missions); aqui ficam só a ordem e o que o pinguim da estação fala sobre cada uma.
 
 const PORTA := "permission-gate"
-const MISSOES := ["who-am-i", "forgotten-manual", "home-for-everything", PORTA]
+const MISSOES := ["who-am-i", "forgotten-manual", "home-for-everything", "silent-radio", PORTA]
 
 const TITULOS := {
 	"who-am-i": "Who Am I?",
 	"forgotten-manual": "The Forgotten Manual",
 	"home-for-everything": "A Home for Everything",
+	"silent-radio": "The Silent Radio",
 	PORTA: "The Permission Gate",
 }
 
@@ -20,6 +21,7 @@ const APRESENTACAO := {
 	"who-am-i": "Bem-vindo à estação Antarctica, recruta! O rádio da base só fala com quem se identifica. Usa aquele CRT bege e lê a mensagem que deixaram pra você.",
 	"forgotten-manual": "O bibliotecário sumiu e deixou um código escondido no arquivo. Ninguém decora todos os comandos: o segredo é saber ler o manual.",
 	"home-for-everything": "O depósito virou uma bagunça: fotos, notas e lixo, tudo misturado. Arruma pra mim? Uma pasta pra cada coisa.",
+	"silent-radio": "O rádio da base ficou mudo esta noite. O registro dele tem linha demais pra ler no olho: deixa os comandos procurarem por você.",
 	PORTA: "A porta do servidor travou depois que alguém mexeu nas permissões da configuração dela. O controlador da porta precisa ler o arquivo, mas ninguém de fora pode.",
 }
 
@@ -27,7 +29,8 @@ const APRESENTACAO := {
 const PARABENS := {
 	"who-am-i": "O rádio reconheceu você, penguin! Agora a biblioteca precisa de ajuda: volta ao CRT.",
 	"forgotten-manual": "Achou o código e ainda leu o manual! Quem sabe procurar não precisa decorar. Próxima: o depósito.",
-	"home-for-everything": "Que diferença! Cada coisa no seu lugar. Agora o desafio de verdade: a porta do servidor.",
+	"home-for-everything": "Que diferença! Cada coisa no seu lugar. Agora o rádio: ele parou de falar.",
+	"silent-radio": "O rádio voltou! Achar a agulha no palheiro com grep e encadear comandos com | é metade do trabalho num servidor. Agora o desafio de verdade: a porta do servidor.",
 	PORTA: "Você conseguiu! O controlador lê a configuração, ninguém de fora lê, e a porta abriu. Isso é permissão certa, não permissão demais.",
 }
 

@@ -4,6 +4,12 @@
 
 - Licença MIT.
 
+### The Silent Radio
+
+- Quinta missão da campanha, antes da Permission Gate: o rádio da base ficou mudo e o registro dele tem 60 linhas. O jogador separa as linhas de erro com grep e `>`, conta com `grep -c` ou `wc -l`, descobre com `|` qual antena falhou mais e corrige a frequência no `radio.conf` sem mexer no resto (sed ou editor).
+- Armadilhas: uma linha "nenhum erro" em minúsculas pega quem usa `grep -i`; reescrever o arquivo inteiro com `echo` não passa.
+- Testes adversariais contra Podman real com três soluções diferentes e quatro jeitos errados; a estação passa pelas cinco missões.
+
 ### Campanha da vertical slice
 
 - Quatro missões em ordem, cada uma num laboratório próprio e validada pelo labd: Who Am I? (cat, whoami, id, redirecionamento), The Forgotten Manual (man, --help, ls -a, wc, sort), A Home for Everything (mkdir, mv, rm, curingas) e The Permission Gate, que destrava a porta do servidor.
