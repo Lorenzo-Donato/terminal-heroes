@@ -26,6 +26,8 @@ public:
 
     [[nodiscard]] const std::string& nome() const noexcept override { return especificacao_.nome; }
     [[nodiscard]] bool existe() override;
+    // Um laboratório parado perdeu as áreas graváveis, que ficam em memória (ADR 0010).
+    [[nodiscard]] bool rodando();
     void criar() override;
     nucleo::ResultadoProcesso executar(const Execucao& execucao) override;
     std::unique_ptr<nucleo::CanalTerminal> abrirSessao(const std::string& usuario,

@@ -66,6 +66,14 @@
 - Painel de objetivo no canto da tela, com o que o labd mandou; aparece na exploração e no terminal acoplado.
 - Pausa com Esc (ou F12 no terminal): o mundo para e o terminal continua recebendo a saída do laboratório.
 - Testes: unidade do roteador; estação com CRT, acoplado, tela cheia, F10, reabrir a mesma sessão, pausa, objetivo e `exit`; protocolo com título e objetivos; ponta a ponta confere que o contexto vem do labd.
+
+### Terminal no Windows
+
+- No Windows, a Godot inicia o labd dentro do WSL ([ADR 0011](docs/adr/0011-labd-no-wsl.md)); `tools/windows/preparar.cmd` instala as dependências, compila o labd e constrói a imagem.
+- Se o labd falhar antes de abrir a sessão, reabrir o terminal tenta de novo; o aviso de erro quebra linha em vez de ser cortado.
+- Se o laboratório parou (computador reiniciado ou WSL desligado por ociosidade), o labd o recria e prepara a missão de novo ao abrir a sessão; antes o terminal fechava sozinho.
+- `.gitattributes`: arquivos sempre com LF (menos `.cmd`), para os scripts e o Containerfile funcionarem no Linux depois de um clone no Windows.
+
 ### Endurecimento do labd
 
 - Cota de disco no laboratório: raiz só leitura e `/home`, `/srv`, `/tmp` e `/var/tmp` em tmpfs com teto (`Limites::discoMiB`, padrão 128 MiB), com o conteúdo da imagem copiado com dono e permissões ([ADR 0010](docs/adr/0010-disco-e-dono-do-laboratorio.md)).

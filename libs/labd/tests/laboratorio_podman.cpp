@@ -159,6 +159,17 @@ void falhaDoBackend() {
     conferir(lanca<th::laboratorio::ErroLaboratorio>([&] { (void)lab2.existe(); }), "exists com erro lança");
 }
 
+void dizSeEstaRodando() {
+    for (const bool rodando : {true, false}) {
+        ExecutorRoteirizado executor;
+        respostasDeNosso(executor);
+        executor.responder(0, rodando ? "true" : "false");
+        th::laboratorio::LaboratorioPodman lab(executor, terminais, especificacao());
+        conferir(lab.rodando() == rodando, "um laboratório parado não conta como rodando");
+        conferir(executor.pedidos.size() == 4, "confere que é do jogo antes de consultar");
+    }
+}
+
 void executarDevolveCodigoDoComando() {
     ExecutorRoteirizado executor;
     respostasDeNosso(executor);
@@ -250,6 +261,7 @@ int main() {
     recusaPodmanQueNaoERootless();
     naoMexeEmConteinerAlheio();
     falhaDoBackend();
+    dizSeEstaRodando();
     executarDevolveCodigoDoComando();
     reiniciarERemover();
     sessaoDeTerminal();

@@ -101,6 +101,15 @@ void LaboratorioPodman::exigirNosso() {
     }
 }
 
+bool LaboratorioPodman::rodando() {
+    exigirNosso();
+    const nucleo::ResultadoProcesso resultado = podman(argumentosRodando(nome()), prazoCurto);
+    if (!resultado.sucesso()) {
+        falhar("consultar laboratório", resultado);
+    }
+    return resultado.saida.starts_with("true");
+}
+
 void LaboratorioPodman::criar() {
     if (existe()) {
         throw ErroLaboratorio("laboratório " + nome() + " já existe");

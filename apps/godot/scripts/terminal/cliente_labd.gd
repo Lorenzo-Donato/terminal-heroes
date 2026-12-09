@@ -6,27 +6,58 @@ extends Node
 signal mensagem_recebida(mensagem: Dictionary)
 signal desconectado(motivo: String)
 
+const LABD_NO_WSL := ".local/share/terminal-heroes/labd"
+const PREPARAR_WSL := "o terminal ainda não foi preparado neste Windows. Rode tools\\windows\\preparar.cmd e tente de novo."
+
 var _canal: FileAccess
 var _erros: FileAccess
 var _pid := -1
 var _pendente := PackedByteArray()
+var _no_wsl := false
+var _respondeu := false
 
 
-## Caminho do labd: variável TH_LABD, ou o build do repositório (build/libs/labd/labd).
+## Caminho do labd: variável TH_LABD, ou o padrão de cada sistema. No Windows o labd roda dentro do
+## WSL (ADR 0011), e um caminho que não termina em .exe é um caminho do Linux, relativo à pasta do
+## usuário.
 static func caminho_padrao() -> String:
 	var definido := OS.get_environment("TH_LABD")
 	if not definido.is_empty():
 		return definido
+	if OS.get_name() == "Windows":
+		return LABD_NO_WSL
 	return ProjectSettings.globalize_path("res://").path_join("../../build/libs/labd/labd").simplify_path()
 
 
+## O labd deste caminho roda dentro do WSL?
+static func pelo_wsl(sistema: String, caminho: String) -> bool:
+	return sistema == "Windows" and caminho.get_extension().to_lower() != "exe"
+
+
+## Programa e argumentos que iniciam o labd, sempre como vetor, sem shell no meio.
+static func comando(sistema: String, caminho: String, distro := "") -> PackedStringArray:
+	if not pelo_wsl(sistema, caminho):
+		return PackedStringArray([caminho, "servir"])
+	var partes := PackedStringArray(["wsl.exe"])
+	if not distro.is_empty():
+		partes.append_array(["--distribution", distro])
+	partes.append_array(["--cd", "~", "--exec", caminho, "servir"])
+	return partes
+
+
 func iniciar(caminho: String = caminho_padrao()) -> bool:
-	if not FileAccess.file_exists(caminho):
+	encerrar()
+	_respondeu = false
+	_no_wsl = pelo_wsl(OS.get_name(), caminho)
+	if not _no_wsl and not FileAccess.file_exists(caminho):
 		desconectado.emit("labd não encontrado em " + caminho)
 		return false
-	var processo := OS.execute_with_pipe(caminho, PackedStringArray(["servir"]), false)
+	if _no_wsl:
+		OS.set_environment("WSL_UTF8", "1") # os erros do wsl.exe vêm em UTF-16 sem isto
+	var partes := comando(OS.get_name(), caminho, OS.get_environment("TH_WSL_DISTRO"))
+	var processo := OS.execute_with_pipe(partes[0], partes.slice(1), false)
 	if processo.is_empty():
-		desconectado.emit("não foi possível iniciar o labd")
+		desconectado.emit(PREPARAR_WSL if _no_wsl else "não foi possível iniciar o labd")
 		return false
 	_canal = processo["stdio"]
 	_erros = processo["stderr"]
@@ -51,7 +82,14 @@ func _process(_delta: float) -> void:
 		return
 	_ler_disponivel()
 	if not conectado():
-		_encerrar("o labd terminou: " + _erros.get_as_text().strip_edges())
+		_ler_disponivel() # o que chegou entre a última leitura e o fim do processo
+		var motivo := "o labd terminou"
+		var erro := _erros.get_buffer(1 << 14).get_string_from_utf8().strip_edges()
+		if not erro.is_empty():
+			motivo += ": " + erro
+		if _no_wsl and not _respondeu:
+			motivo = PREPARAR_WSL + (" (" + erro + ")" if not erro.is_empty() else "")
+		_encerrar(motivo)
 
 
 func _ler_disponivel() -> void:
@@ -70,15 +108,24 @@ func _ler_disponivel() -> void:
 func _entregar(linha: String) -> void:
 	var mensagem := ProtocoloLabd.decodificar(linha)
 	if not mensagem.is_empty():
+		_respondeu = true
 		mensagem_recebida.emit(mensagem)
 
 
 func _encerrar(motivo: String) -> void:
-	_canal = null
-	_pid = -1
+	encerrar()
 	desconectado.emit(motivo)
 
 
-func _exit_tree() -> void:
+## Encerra o labd, se estiver rodando, sem avisar ninguém.
+func encerrar() -> void:
 	if conectado():
 		OS.kill(_pid)
+	_canal = null
+	_erros = null
+	_pid = -1
+	_pendente.clear()
+
+
+func _exit_tree() -> void:
+	encerrar()
