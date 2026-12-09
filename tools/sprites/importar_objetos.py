@@ -132,25 +132,58 @@ def _animacao(nomes: list[str]) -> list[str]:
     return [n for n in quadros if n.rsplit("/", 1)[0] == pasta]
 
 
+def _objetos_do_zip(zipe: zipfile.ZipFile) -> dict[str, list[str]]:
+    """Objetos dentro de um zip, pela pasta de cada um: um zip de objeto único traz
+    `<Nome>/rotations/...`; um lote do PixelLab traz `objects/<Nome>_<n>/rotations/...`."""
+    pastas: dict[str, list[str]] = {}
+    for nome in zipe.namelist():
+        partes = nome.split("/")
+        if partes[0] == "objects" and len(partes) > 2:
+            pasta = partes[1]
+        elif len(partes) > 1:
+            pasta = partes[0]
+        else:
+            continue
+        pastas.setdefault(pasta, []).append(nome)
+    return pastas
+
+
+def _sufixo(pasta: str) -> int:
+    achado = re.search(r"_(\d+)$", pasta)
+    return int(achado.group(1)) if achado else 1
+
+
 def importar(origem: Path, saida: Path) -> dict:
-    zips = sorted(origem.glob("*/*.zip"))
+    zips = sorted(origem.glob("*/*.zip"), key=lambda c: (c.parent.name, _ordem(c), c.name))
     if not zips:
         raise ErroObjetos(f"nenhum .zip em {origem}/*/")
     saida.mkdir(parents=True, exist_ok=True)
-    grupos: dict[str, list[Path]] = {}
+    for velho in list(saida.glob("*.png")) + list(saida.glob("objetos.json")):
+        velho.unlink()  # a pasta do jogo é sempre o espelho da origem
+    grupos: dict[str, list[tuple[Path, list[str]]]] = {}
+    vistos: set[tuple[str, bytes]] = set()
     for caminho in zips:
-        prefixo = re.sub(r" \(\d+\)$", "", caminho.stem)
-        if prefixo not in CATEGORIAS:
-            raise ErroObjetos(f"objeto sem categoria: {caminho.name}")
-        grupos.setdefault(prefixo, []).append(caminho)
+        with zipfile.ZipFile(caminho) as zipe:
+            pastas = _objetos_do_zip(zipe)
+            for pasta in sorted(pastas, key=_sufixo):
+                prefixo = re.sub(r"_\d+$", "", pasta)
+                if prefixo not in CATEGORIAS:  # zip de objeto único: vale o nome do zip
+                    prefixo = re.sub(r" \(\d+\)$", "", caminho.stem)
+                if prefixo not in CATEGORIAS:
+                    raise ErroObjetos(f"objeto sem categoria: {pasta} em {caminho.name}")
+                nomes = pastas[pasta]
+                assinatura = (prefixo, zipe.read(_vista(nomes)))
+                if assinatura in vistos:
+                    continue  # o mesmo objeto em dois lotes
+                vistos.add(assinatura)
+                grupos.setdefault(prefixo, []).append((caminho, nomes))
     objetos = []
     for prefixo, caminhos in sorted(grupos.items(), key=lambda g: CATEGORIAS[g[0]][0]):
         categoria, lugar = CATEGORIAS[prefixo]
         lado = TAMANHOS[categoria]
-        for n, caminho in enumerate(sorted(caminhos, key=_ordem)):
+        for n, (caminho, nomes) in enumerate(caminhos):
             ident = f"{categoria}-{n:02}"
             with zipfile.ZipFile(caminho) as zipe:
-                nomes = zipe.namelist()
                 vista, ajuste = ajustar(_abrir(zipe, _vista(nomes)), lado)
                 quadros = [ajustar(_abrir(zipe, q), lado)[0] for q in _animacao(nomes)]
             caixa = vista.getchannel("A").getbbox()

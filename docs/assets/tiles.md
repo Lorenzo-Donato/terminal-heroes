@@ -44,7 +44,7 @@ No jogo, `GerenciadorTiles` monta o `TileSet` a partir do manifesto. As peças a
 
 ## Objetos
 
-85 objetos em 8 categorias, vindos do PixelLab. Eles são fáceis de trocar: o jogo só lê `apps/godot/assets/objetos/` (PNG e `objetos.json`), que o importador apaga e escreve de novo a cada execução. Para trocar um objeto, gere de novo no PixelLab, ponha o zip na pasta de origem e rode o importador. O lugar de cada categoria decide a colisão.
+119 objetos em 8 categorias, vindos do PixelLab. O importador aceita tanto zips de um objeto só quanto os lotes do PixelLab (`objects/<Nome>_<n>/...`), e pula objetos repetidos entre lotes. Eles são fáceis de trocar: o jogo só lê `apps/godot/assets/objetos/` (PNG e `objetos.json`), que o importador apaga e escreve de novo a cada execução. Para trocar um objeto, gere de novo no PixelLab, ponha o zip na pasta de origem e rode o importador. O lugar de cada categoria decide a colisão.
 
 ### Tamanhos de referência para gerar no PixelLab
 
@@ -61,7 +61,7 @@ A referência é o pinguim, que tem quadro de 64 px e ~34 px de altura visível 
 | terminal | 32x32 (ou 64x64) | ~30 px | ~0,9 | chao | na base |
 | portao | 32x32 (ou 64x64), de parede a parede | ~30 px, largura de 32 px | ~0,9 | porta | a célula inteira |
 
-Hoje alarme, câmera, painel e rádio vieram em 48x48 e entram nítidos pela redução 2:1. CRT, cofre, terminal e portão ainda usam fração. O portão atual também fica um pouco mais estreito que a porta, porque o desenho não ocupa o quadro inteiro.
+Alarmes (24x24) e cofres (32x32) já vieram gerados no tamanho final e entram como vieram. Câmera, painel e rádio vieram em 48x48 e entram nítidos pela redução 2:1. CRT, terminal e portão ainda usam fração. O portão atual também fica um pouco mais estreito que a porta, porque o desenho não ocupa o quadro inteiro.
 
 Os tamanhos ficam em `TAMANHOS`, em `tools/sprites/importar_objetos.py`.
 

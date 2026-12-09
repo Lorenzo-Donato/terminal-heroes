@@ -40,7 +40,7 @@ class TestesObjetos(unittest.TestCase):
     def test_importa_categorias_vista_de_frente_e_animacao(self):
         with tempfile.TemporaryDirectory() as tmp:
             origem = Path(tmp, "objects")
-            _zip(origem / "a" / "Heavy_dark_gray_industrial_saf (2).zip")
+            _zip(origem / "a" / "Heavy_dark_gray_industrial_saf (2).zip", base=40)
             _zip(origem / "a" / "Heavy_dark_gray_industrial_saf.zip")
             _zip(origem / "b" / "Closed_reinforced_industrial_s.zip", quadros=4)
             saida = Path(tmp, "saida")
@@ -71,6 +71,25 @@ class TestesObjetos(unittest.TestCase):
             original = Image.open(io.BytesIO(_png(22, 24)))
             importado = Image.open(Path(tmp, "saida", "alarme-00.png")).convert("RGBA")
             self.assertEqual(importado.tobytes(), original.tobytes())
+
+    def test_lote_do_pixellab_sem_repetidos(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pasta = Path(tmp, "objects", "alarms")
+            pasta.mkdir(parents=True)
+            for nome, bases in (("lote.zip", (20, 21, 22)), ("lote (1).zip", (22, 23))):
+                with zipfile.ZipFile(pasta / nome, "w") as zipe:
+                    zipe.writestr("metadata.json", "{}")
+                    for i, base in enumerate(bases, start=1):
+                        sufixo = "" if i == 1 else f"_{i}"
+                        objeto = f"Small_red_rotating_emergency_a{sufixo}"
+                        zipe.writestr(f"objects/{objeto}/rotations/{objeto}.png", _png(base, 24))
+            saida = Path(tmp, "saida")
+            saida.mkdir()
+            (saida / "alarme-99.png").write_bytes(b"velho")
+            tudo = io_.importar(Path(tmp, "objects"), saida)
+            self.assertEqual([o["id"] for o in tudo["objetos"]], ["alarme-00", "alarme-01", "alarme-02", "alarme-03"])
+            self.assertTrue(all(o["ajuste"] == "original" for o in tudo["objetos"]))
+            self.assertFalse((saida / "alarme-99.png").exists())  # sobras de importações antigas saem
 
     def test_tamanhos_em_proporcao(self):
         t = io_.TAMANHOS
