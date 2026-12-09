@@ -1,8 +1,10 @@
 #pragma once
 
 #include "nucleo/processo.hpp"
+#include "nucleo/terminal.hpp"
 
 #include <chrono>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -39,6 +41,12 @@ public:
     // Executa um comando não interativo como `execucao.usuario`. O resultado do comando,
     // inclusive código diferente de zero, volta ao chamador; só falhas do backend lançam.
     virtual nucleo::ResultadoProcesso executar(const Execucao& execucao) = 0;
+
+    // Abre uma sessão de terminal interativa (shell de login) como `usuario`. O estado do shell
+    // (diretório atual, variáveis, processos em primeiro plano) persiste entre comandos.
+    // Lança ErroLaboratorio se o laboratório não existir.
+    virtual std::unique_ptr<nucleo::CanalTerminal> abrirSessao(const std::string& usuario,
+                                                               nucleo::TamanhoTerminal tamanho) = 0;
 
     // Volta ao estado inicial, descartando tudo o que o jogador fez.
     virtual void reiniciar() = 0;

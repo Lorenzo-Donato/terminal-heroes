@@ -2,6 +2,8 @@
 // Sai com 77 (ignorado pelo CTest) quando o Podman não está instalado.
 #include "laboratorio/laboratorio_podman.hpp"
 #include "processo/executor_posix.hpp"
+#include "processo/pty_posix.hpp"
+#include "terminal_teste.hpp"
 #include "verificacao.hpp"
 
 #include <chrono>
@@ -10,6 +12,7 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <thread>
 #include <unistd.h>
 
 #ifndef TH_CONTEXTO_IMAGEM
@@ -85,6 +88,61 @@ void prazoEReinicio(LaboratorioPodman& lab) {
     conferir(como(lab, "penguin", {"test", "-e", "/home/penguin/marca"}).codigo == 1, "reiniciar descarta mudanças");
 }
 
+// O jogo de verdade (M2): um shell persistente dentro do laboratório, com terminal.
+void sessaoInterativa(LaboratorioPodman& lab) {
+    using th::teste::contem;
+    using th::teste::esperarTexto;
+    auto canal = lab.abrirSessao("penguin", {100, 30});
+    canal->escrever("echo INICIO=$(whoami)@$(hostname):$(pwd)\n");
+    conferir(contem(esperarTexto(*canal, "INICIO=penguin@antarctica:/home/penguin", 30s),
+                    "INICIO=penguin@antarctica:/home/penguin"),
+             "sessão começa como penguin@antarctica na home");
+    canal->escrever("mkdir -p estacao/radio && cd estacao/radio\n");
+    canal->escrever("echo AQUI=$(pwd)\n");
+    conferir(contem(esperarTexto(*canal, "AQUI=/home/penguin/estacao/radio"), "AQUI=/home/penguin/estacao/radio"),
+             "cd persiste na sessão");
+    canal->escrever("cd .. && echo sinal > radio.txt && cp radio.txt copia.txt && mv copia.txt nova.txt && "
+                    "grep -c sinal nova.txt | sed 's/^/ACHOU=/'\n");
+    conferir(contem(esperarTexto(*canal, "ACHOU=1"), "ACHOU=1"), "mkdir, cd .., cp, mv, grep e sed na sessão");
+    canal->escrever("echo TERM=$TERM; stty size\n");
+    const std::string tamanho = esperarTexto(*canal, "30 100");
+    conferir(contem(tamanho, "TERM=xterm-256color"), "TERM definido na sessão");
+    conferir(contem(tamanho, "30 100"), "tamanho do terminal chega ao laboratório");
+    canal->redimensionar({120, 40});
+    std::this_thread::sleep_for(300ms);
+    canal->escrever("stty size\n");
+    conferir(contem(esperarTexto(*canal, "40 120"), "40 120"), "redimensionar chega ao laboratório");
+    canal->escrever("sh -c 'echo DORMINDO-$((3+4)); exec sleep 30'; echo NAO-DEVIA\n");
+    (void)esperarTexto(*canal, "DORMINDO-7"); // o filho já roda em primeiro plano
+    canal->escrever("\x03");
+    (void)esperarTexto(*canal, "^C", 5s); // o terminal descarta a entrada pendente ao gerar SIGINT
+    (void)canal->ler(300ms);
+    canal->escrever("echo VIVO\n");
+    const std::string interrompido = esperarTexto(*canal, "VIVO\r\n", 10s);
+    conferir(contem(interrompido, "VIVO") && !contem(interrompido, "NAO-DEVIA"), "Ctrl+C interrompe no laboratório");
+    canal->escrever("exit 4\n");
+    conferir(th::teste::esperarFim(*canal, 15s) == 4, "exit encerra a sessão com o código do shell");
+    conferir(como(lab, "penguin", {"test", "-f", "/home/penguin/estacao/radio.txt"}).codigo == 0,
+             "o que a sessão fez fica no laboratório");
+}
+
+// Programas que o M2 precisa abrir (roadmap). Só na imagem oficial, que grava /etc/terminal-heroes-lab;
+// uma imagem de desenvolvimento sem esse arquivo gera aviso em vez de falha.
+void ferramentasDoJogo(LaboratorioPodman& lab) {
+    if (como(lab, "root", {"test", "-f", "/etc/terminal-heroes-lab"}).codigo != 0) {
+        std::cout << "aviso: imagem sem /etc/terminal-heroes-lab; ferramentas do jogo não conferidas\n";
+        return;
+    }
+    for (const char* programa : {"bash", "less", "man", "nano", "vi", "htop", "tree", "file", "ps", "setfacl"}) {
+        const std::string mensagem = std::string("programa disponível: ") + programa;
+        conferir(como(lab, "penguin", {"sh", "-c", std::string("command -v ") + programa}).codigo == 0, mensagem.c_str());
+    }
+    for (const char* pagina : {"ls", "chmod", "grep", "sed", "bash"}) {
+        const std::string mensagem = std::string("página de manual: ") + pagina;
+        conferir(como(lab, "penguin", {"man", "-w", pagina}).codigo == 0, mensagem.c_str());
+    }
+}
+
 void remocao(LaboratorioPodman& lab) {
     lab.remover();
     conferir(!lab.existe(), "laboratório removido");
@@ -93,12 +151,12 @@ void remocao(LaboratorioPodman& lab) {
     lab.remover();
 }
 
-void cenario(th::processo::ExecutorPosix& executor) {
+void cenario(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
     if (!th::laboratorio::imagemExiste(executor, imagem)) {
         std::cout << "construindo " << imagem << " (só na primeira vez)\n";
         th::laboratorio::construirImagem(executor, imagem, TH_CONTEXTO_IMAGEM);
     }
-    LaboratorioPodman lab(executor, {nomeLab, imagem, {}});
+    LaboratorioPodman lab(executor, terminais, {nomeLab, imagem, {}, "antarctica"});
     lab.remover();
     lab.criar();
     conferir(lab.existe(), "laboratório criado");
@@ -106,6 +164,8 @@ void cenario(th::processo::ExecutorPosix& executor) {
         identidade(lab);
         isolamento(lab);
         limites(lab);
+        ferramentasDoJogo(lab);
+        sessaoInterativa(lab);
         prazoEReinicio(lab);
     } catch (...) {
         lab.remover();
@@ -123,7 +183,8 @@ int main() {
         return th::teste::ignorado;
     }
     try {
-        cenario(executor);
+        th::processo::AbridorPty terminais;
+        cenario(executor, terminais);
     } catch (const std::exception& erro) {
         std::cerr << "erro: " << erro.what() << '\n';
         return EXIT_FAILURE;

@@ -23,7 +23,8 @@ target_link_libraries(app_cli PUBLIC labd_cpp)
 set(TH_POSIX OFF)
 if(UNIX)
     set(TH_POSIX ON)
-    add_library(processo STATIC src/processo/executor_posix.cpp)
+    add_library(processo STATIC src/processo/posix_comum.cpp src/processo/executor_posix.cpp
+        src/processo/pty_posix.cpp src/processo/terminal_local.cpp)
     target_link_libraries(processo PUBLIC nucleo)
 
     add_executable(labd src/app/main.cpp)
@@ -49,6 +50,9 @@ if(BUILD_TESTING)
     if(TH_POSIX)
         th_teste(executor_posix processo)
         set_tests_properties(executor_posix PROPERTIES LABELS integracao)
+
+        th_teste(pty_posix processo)
+        set_tests_properties(pty_posix PROPERTIES LABELS integracao TIMEOUT 120)
 
         th_teste(integracao_podman laboratorio processo)
         target_compile_definitions(teste_integracao_podman PRIVATE

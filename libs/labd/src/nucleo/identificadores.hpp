@@ -12,6 +12,10 @@ bool nomeLaboratorioValido(std::string_view nome) noexcept;
 // Usuário Linux dentro do laboratório: [a-z_][a-z0-9_-]{0,31}.
 bool usuarioValido(std::string_view usuario) noexcept;
 
+// Nome de host exibido no prompt (penguin@antarctica): rótulo DNS [a-z0-9-]{1,63},
+// sem hífen no início nem no fim.
+bool hostValido(std::string_view host) noexcept;
+
 // Referência de imagem: [a-z0-9./:_@-], até 200 caracteres, sem começar por '-' ou '/'.
 bool imagemValida(std::string_view imagem) noexcept;
 

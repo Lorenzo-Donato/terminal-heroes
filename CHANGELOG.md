@@ -4,6 +4,14 @@
 
 - Licença MIT.
 
+### M2 — The Living Terminal (em andamento)
+
+- Laboratório em Debian 13 (trixie) slim, imagem `lab-debian:0.2`, com páginas de manual, `htop` e `tree`.
+- Sessões de terminal por PTY no labd: portas `AbridorDeTerminais` e `CanalTerminal`, adaptador `processo/pty_posix`, `Laboratorio::abrirSessao` ([ADR 0008](docs/adr/0008-sessoes-por-pty-no-labd.md)).
+- `labd lab sessao <nome> <usuário>`: terminal interativo no laboratório, com Ctrl+C e redimensionamento.
+- Host do laboratório `antarctica` (`penguin@antarctica:~$`).
+- Testes: `pty_posix` e sessão real no `integracao_podman` (cd persistente, Ctrl+C, resize, exit).
+
 ### M1 — The First Process
 
 - labd em camadas de portas e adaptadores (`nucleo`, `processo`, `laboratorio`, `app`), [ADR 0007](docs/adr/0007-arquitetura-hexagonal-e-fitness.md).

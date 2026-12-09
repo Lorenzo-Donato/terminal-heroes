@@ -37,6 +37,13 @@ void executar() {
     conferir(lanca([] { interpretar({"lab", "executar", "th-gate", "penguin", "--"}); }), "comando vazio lança");
 }
 
+void sessao() {
+    const auto c = interpretar({"lab", "sessao", "th-gate", "penguin"});
+    conferir(c.acao == Acao::LabSessao && c.nome == "th-gate" && c.usuario == "penguin", "lab sessao");
+    conferir(lanca([] { interpretar({"lab", "sessao", "th-gate"}); }), "lab sessao sem usuário lança");
+    conferir(lanca([] { interpretar({"lab", "sessao", "th-gate", "penguin", "bash"}); }), "lab sessao não aceita comando");
+}
+
 void imagem() {
     const auto c = interpretar({"imagem", "construir", "environments/lab-debian"});
     conferir(c.acao == Acao::ImagemConstruir && c.contexto == "environments/lab-debian", "imagem construir");
@@ -49,6 +56,7 @@ int main() {
     basicos();
     laboratorio();
     executar();
+    sessao();
     imagem();
     return th::teste::encerrar("cli");
 }

@@ -20,11 +20,13 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 - [x] Testes de integração com Linux real: isolamento do host, limites, limpeza de órfãos
 - [x] Arquitetura em portas e adaptadores com fitness functions no CI ([ADR 0007](adr/0007-arquitetura-hexagonal-e-fitness.md))
 - [x] Painel de arquitetura em HTML e guia de referência do projeto
-- [ ] Revisão e merge deste marco
+- [x] Revisão e merge deste marco
 
 ## M2 — The Living Terminal (2–4 semanas)
 
-- [ ] PTY via `podman exec -it` dentro do labd e libghostty-vt por sessão
+- [x] Laboratório em Debian 13 (trixie) com páginas de manual, htop e tree
+- [x] PTY via `podman exec -it` dentro do labd, sessão persistente e `labd lab sessao` ([ADR 0008](adr/0008-sessoes-por-pty-no-labd.md))
+- [ ] libghostty-vt por sessão
 - [ ] Protocolo local frontend ↔ labd
 - [ ] Grade de células desenhada na Godot: cores, cursor, UTF-8, caracteres largos
 - [ ] Teclas especiais, Ctrl+C/D/Z, resize, scrollback de 10.000 linhas, copiar e colar
