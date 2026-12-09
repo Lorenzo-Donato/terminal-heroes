@@ -1,11 +1,20 @@
 #include "app/cli.hpp"
 #include "app/diagnostico.hpp"
+#include "app/missoes.hpp"
 #include "laboratorio/laboratorio_podman.hpp"
 #include "processo/executor_posix.hpp"
+#include "processo/linhas_stdio.hpp"
 #include "processo/pty_posix.hpp"
 #include "processo/terminal_local.hpp"
+#include "protocolo/mensagens.hpp"
+#include "protocolo/servidor.hpp"
+#ifdef TH_COM_GHOSTTY
+#include "vt/emulador_ghostty.hpp"
+#endif
 
+#include <chrono>
 #include <cstdlib>
+#include <unistd.h>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -48,6 +57,38 @@ int sessao(Adaptadores& a, const app::Comando& comando) {
     return processo::conectarTerminalLocal(*canal);
 }
 
+// Protocolo local por stdin/stdout (a Godot inicia o labd como filho). stdout é só do protocolo;
+// diagnósticos vão para stderr. Termina quando o stdin fecha.
+int servir(Adaptadores& a) {
+#ifdef TH_COM_GHOSTTY
+    using namespace std::chrono_literals;
+    app::SessoesDeMissao missoes(a.executor, a.terminais, [](nucleo::TamanhoTerminal t) {
+        return std::make_unique<vt::EmuladorGhostty>(t);
+    });
+    protocolo::Servidor servidor(missoes, TH_VERSAO);
+    processo::LeitorDeLinhas entrada(STDIN_FILENO, protocolo::maximoLinha);
+    const auto emitir = [](const std::vector<std::string>& mensagens) {
+        for (const std::string& m : mensagens) {
+            processo::escreverLinha(STDOUT_FILENO, m);
+        }
+    };
+    for (;;) {
+        const auto linhas = entrada.ler(servidor.sessoes() > 0 ? 1ms : 100ms);
+        if (!linhas) {
+            return EXIT_SUCCESS;
+        }
+        for (const std::string& linha : *linhas) {
+            emitir(servidor.receber(linha));
+        }
+        emitir(servidor.bombear(15ms));
+    }
+#else
+    (void)a;
+    std::cerr << "labd: compilado sem o emulador de terminal (TH_GHOSTTY=OFF); servir indisponível\n";
+    return EXIT_FAILURE;
+#endif
+}
+
 int construir(nucleo::ExecutorDeProcessos& executor, const std::string& contexto) {
     const std::string absoluto = std::filesystem::canonical(contexto).string();
     laboratorio::construirImagem(executor, std::string(laboratorio::imagemPadrao), absoluto);
@@ -71,6 +112,8 @@ int executarLab(Adaptadores& a, const app::Comando& comando) {
         return executarNoLab(a, comando);
     case Acao::LabSessao:
         return sessao(a, comando);
+    case Acao::Servir:
+        return servir(a);
     case Acao::LabLimpar:
         return limpar(a.executor);
     case Acao::LabCriar:

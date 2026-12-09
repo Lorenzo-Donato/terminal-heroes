@@ -40,15 +40,17 @@ CAMADAS = {
     "laboratorio": {"nucleo"},
     "sessao": {"nucleo"},
     "vt": {"nucleo"},
-    "app": {"nucleo", "processo", "laboratorio", "sessao", "vt"},
+    "protocolo": {"nucleo", "sessao"},
+    "app": {"nucleo", "processo", "laboratorio", "sessao", "vt", "protocolo"},
 }
-ORDEM = ["nucleo", "processo", "laboratorio", "sessao", "vt", "app"]
+ORDEM = ["nucleo", "processo", "laboratorio", "sessao", "vt", "protocolo", "app"]
 DESCRICAO = {
     "nucleo": "vocabulário, portas e validação de identificadores",
     "processo": "adaptador POSIX: fork/exec, prazo, limite de saída",
     "laboratorio": "backends de laboratório (Podman)",
     "sessao": "sessão de terminal: processo + tela, revisões",
     "vt": "adaptador do emulador de terminal (libghostty-vt)",
+    "protocolo": "protocolo local JSON Lines: pedidos, teclas, grade, servidor",
     "app": "executável labd e linha de comando",
 }
 INCLUDE_LOCAL = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
@@ -221,7 +223,7 @@ def checar_camadas(modulos: dict[str, Modulo]) -> Checagem:
         for alvo in sorted(m.depende - CAMADAS.get(nome, set()))
     ]
     desconhecidos = [f"módulo sem camada definida: {n}" for n in modulos if n not in CAMADAS]
-    return Checagem("Camadas", "Dependências só no sentido nucleo ← processo/laboratorio/sessao/vt ← app", violacoes + desconhecidos)
+    return Checagem("Camadas", "Dependências só no sentido nucleo ← processo/laboratorio/sessao/vt ← protocolo ← app", violacoes + desconhecidos)
 
 
 def checar_nucleo_puro() -> Checagem:
@@ -315,8 +317,8 @@ def tiles(itens: list[tuple[str, str]]) -> str:
 
 
 def svg_camadas(modulos: dict[str, Modulo]) -> str:
-    niveis = {"nucleo": 2, "processo": 1, "laboratorio": 1, "sessao": 1, "vt": 1, "app": 0}
-    largura, altura, caixa_l, caixa_a = 900, 300, 180, 56
+    niveis = {"nucleo": 3, "processo": 2, "laboratorio": 2, "sessao": 2, "vt": 2, "protocolo": 1, "app": 0}
+    largura, altura, caixa_l, caixa_a = 900, 400, 180, 56
     posicoes, por_nivel = {}, defaultdict(list)
     for nome in ORDEM:
         por_nivel[niveis[nome]].append(nome)

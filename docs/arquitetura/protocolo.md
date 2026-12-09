@@ -1,29 +1,80 @@
-# Protocolo frontend ↔ labd (rascunho)
+# Protocolo frontend ↔ labd
 
-Estado: **proposto**, para implementação no M2.
+Estado: **implementado e testado** (versão 1, M2). Código em `libs/labd/src/protocolo/` e `apps/godot/scripts/terminal/`.
 
 ## Transporte
 
-- Linux: Unix socket em `$XDG_RUNTIME_DIR/terminal-heroes/labd.sock`, permissão `0600`.
-- Windows: named pipe com ACL só do usuário atual.
-- Mensagens JSON, uma por linha (JSON Lines), UTF-8. Dados binários do terminal nunca passam crus: o labd envia o estado da grade.
+- A Godot inicia o labd como processo filho (`labd servir`, via `OS.execute_with_pipe`) e conversa pelo stdin/stdout dele ([ADR 0009](../adr/0009-protocolo-por-stdio.md)). Nenhum socket é aberto: só os dois processos enxergam o canal.
+- Mensagens JSON, uma por linha (JSON Lines), UTF-8. O stdout do labd é só do protocolo; diagnósticos vão para o stderr.
+- Dados binários do terminal nunca passam crus: o labd envia o estado da grade, já interpretado pela libghostty-vt.
+- Quando o stdin fecha (a Godot saiu), o labd encerra as sessões e termina. O laboratório continua existindo, então o progresso dentro dele não se perde.
 
 ## Princípio de autorização
 
-O frontend envia **intenções** com identificadores do conteúdo (`missao`, `entidade`). O labd resolve laboratório, host, usuário e diretório a partir do manifesto da missão. Campos como usuário, imagem ou comando nunca são aceitos do frontend.
+O frontend envia **intenções** com identificadores do conteúdo (`missao`). O labd resolve laboratório, host e usuário a partir da tabela de missões (manifesto no M5). Campos como usuário, imagem ou comando nunca são aceitos do frontend, e campos extras são ignorados.
 
-## Mensagens iniciais
+## Limites
 
-| Direção | Tipo | Campos principais |
+| O quê | Limite |
+| --- | --- |
+| Linha recebida | 64 KiB (maiores são descartadas e respondidas com `erro`) |
+| Texto de `teclar` | 16 KiB |
+| Sessões abertas | 4 |
+| Leituras do PTY por ciclo | 16, para que um programa que não para de escrever (`yes`) não trave o labd |
+
+## Mensagens
+
+| Direção | Tipo | Campos |
 | --- | --- | --- |
-| jogo → labd | `abrir_sessao` | `missao`, `entidade`, `colunas`, `linhas` |
-| labd → jogo | `sessao_aberta` | `sessao`, `host` (rótulo para exibição) |
-| jogo → labd | `tecla` | `sessao`, `tecla`, `modificadores`, `texto` |
+| jogo → labd | `ola` | `versao` (1). Precisa ser a primeira. |
+| labd → jogo | `ola` | `versao`, `labd` (versão do labd) |
+| jogo → labd | `abrir_sessao` | `missao`, `colunas`, `linhas` |
+| labd → jogo | `sessao_aberta` | `sessao`, `host`, `colunas`, `linhas` |
+| jogo → labd | `teclar` | `sessao` e **ou** `texto` (digitado) **ou** `tecla` (nome) com `modificadores` (`ctrl`, `alt`, `shift`) |
 | jogo → labd | `colar` | `sessao`, `texto` |
 | jogo → labd | `redimensionar` | `sessao`, `colunas`, `linhas` |
-| labd → jogo | `grade` | `sessao`, `revisao`, `linhas_alteradas`, `cursor` |
-| jogo → labd | `ocultar` / `mostrar` | `sessao` (só muda a frequência de envio da grade) |
-| labd → jogo | `evento_missao` | `missao`, `objetivo`, `estado` |
-| jogo → labd | `reiniciar_laboratorio` | `missao` |
+| jogo → labd | `ocultar` / `mostrar` | `sessao`. Oculta, a sessão continua viva, mas não manda grade; `mostrar` manda a grade atual. |
+| jogo → labd | `fechar` | `sessao` |
+| labd → jogo | `grade` | `sessao`, `revisao`, `colunas`, `linhas`, `cursor` (`coluna`, `linha`, `visivel`), `conteudo` |
+| labd → jogo | `sessao_encerrada` | `sessao`, `codigo` (código de saída do shell) |
+| labd → jogo | `erro` | `motivo` |
 
-Versões do protocolo são negociadas numa mensagem `ola` com `versao` no início da conexão.
+Teclas com nome: `Enter`, `Backspace`, `Tab`, `Escape`, setas (`Up`, `Down`, `Left`, `Right`), `Home`, `End`, `Insert`, `Delete`, `PageUp`, `PageDown`, `F1` a `F12` e letras `a` a `z` (para Ctrl+C, Ctrl+D, Ctrl+Z). O labd traduz para as sequências do xterm.
+
+Texto digitado ou colado passa por um filtro: quebras de linha viram Enter e caracteres de controle, ESC incluído, são descartados. Colar não consegue injetar sequências de escape no terminal.
+
+### A grade
+
+`conteudo` tem uma lista por linha. Cada linha é uma lista de **trechos** com o mesmo estilo:
+
+```json
+{"c": 0, "t": "penguin@antarctica", "f": "#85c78a", "e": 1}
+```
+
+| Campo | Significado |
+| --- | --- |
+| `c` | coluna inicial |
+| `t` | texto (UTF-8) |
+| `f`, `b` | cor do texto e do fundo em `#rrggbb`; ausente = cor padrão do tema |
+| `e` | bits de estilo: 1 negrito, 2 itálico, 4 fraco, 8 sublinhado, 16 inverso, 32 riscado, 64 invisível |
+| `l` | 2 para caractere largo (emoji, CJK), que ocupa duas colunas |
+
+Células em branco sem cor de fundo não viram trecho. A `revisao` só cresce. Uma grade nova só é enviada quando ela muda e a sessão está visível.
+
+## Exemplo
+
+```text
+→ {"tipo":"ola","versao":1}
+← {"labd":"0.1.0","tipo":"ola","versao":1}
+→ {"tipo":"abrir_sessao","missao":"treino","colunas":80,"linhas":24}
+← {"colunas":80,"host":"antarctica","linhas":24,"sessao":1,"tipo":"sessao_aberta"}
+← {"colunas":80,"conteudo":[[{"c":0,"t":"penguin@antarctica:~$"}],[],...],"cursor":{...},"tipo":"grade",...}
+→ {"tipo":"teclar","sessao":1,"texto":"ls"}
+→ {"tipo":"teclar","sessao":1,"tecla":"Enter","modificadores":[]}
+```
+
+## Próximos passos
+
+- Codificar teclas com o codificador da libghostty-vt, que conhece os modos do terminal (cursor de aplicação, protocolo de teclado Kitty) e o bracketed paste.
+- Mensagem `evento_missao` e `reiniciar_laboratorio` quando houver missões (M5).
+- Windows: named pipe ou o mesmo stdio (M6).

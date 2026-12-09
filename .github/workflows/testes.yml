@@ -45,6 +45,20 @@ jobs:
           ctest --test-dir build --output-on-failure 2>&1 | tee ctest.log
           if grep -q "Not Run\|Skipped" ctest.log; then echo "::error::Algum teste foi ignorado no CI."; exit 1; fi
 
+      - name: Baixa a Godot (ponta a ponta)
+        env:
+          GODOT_VERSAO: 4.7.2
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSAO}-stable/Godot_v${GODOT_VERSAO}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSAO}-stable_linux.x86_64" godot
+          ./godot --headless --path apps/godot --import
+
+      - name: Ponta a ponta (Godot → labd → Podman → libghostty-vt)
+        env:
+          TH_LABD: ${{ github.workspace }}/build/libs/labd/labd
+        run: timeout 300 ./godot --headless --path apps/godot --script res://testes/ponta_a_ponta.gd
+
   godot:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -70,6 +84,9 @@ jobs:
             echo "checando ${script#./}"
             ./godot --headless --path apps/godot --check-only --script "res://${script#./}"
           done
+
+      - name: Testes de unidade do frontend
+        run: ./godot --headless --path apps/godot --script res://testes/rodar.gd
 
       - name: Abre a cena principal
         run: ./godot --headless --path apps/godot --quit-after 30

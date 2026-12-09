@@ -1,0 +1,241 @@
+// Testes de unidade do protocolo local: teclas, validação de pedidos, formato da grade e o
+// servidor com sessões falsas (sem Podman, sem PTY, sem libghostty-vt).
+#include "protocolo/mensagens.hpp"
+#include "protocolo/servidor.hpp"
+#include "protocolo/teclas.hpp"
+#include "verificacao.hpp"
+
+#include <deque>
+#include <memory>
+#include <string>
+#include <utility>
+
+namespace {
+
+using namespace std::chrono_literals;
+using th::protocolo::bytesDaTecla;
+using th::protocolo::interpretarPedido;
+using th::protocolo::Modificadores;
+using th::protocolo::TipoPedido;
+using th::teste::conferir;
+using th::teste::lanca;
+
+bool contem(const std::string& texto, std::string_view trecho) {
+    return texto.find(trecho) != std::string::npos;
+}
+
+void teclas() {
+    conferir(bytesDaTecla("Enter", {}) == "\r", "Enter");
+    conferir(bytesDaTecla("Backspace", {}) == "\x7f", "Backspace");
+    conferir(bytesDaTecla("Up", {}) == "\x1b[A", "seta para cima");
+    conferir(bytesDaTecla("c", {true, false, false}) == "\x03", "Ctrl+C");
+    conferir(bytesDaTecla("d", {true, false, false}) == "\x04", "Ctrl+D");
+    conferir(bytesDaTecla("z", {true, false, false}) == "\x1a", "Ctrl+Z");
+    conferir(bytesDaTecla("Right", {true, false, false}) == "\x1b[1;5C", "Ctrl+seta");
+    conferir(bytesDaTecla("Delete", {false, false, true}) == "\x1b[3;2~", "Shift+Delete");
+    conferir(bytesDaTecla("Tab", {false, false, true}) == "\x1b[Z", "Shift+Tab");
+    conferir(bytesDaTecla("b", {false, true, false}) == "\x1b" "b", "Alt+b");
+    conferir(bytesDaTecla("F5", {}) == "\x1b[15~", "F5");
+    conferir(!bytesDaTecla("Explodir", {}).has_value(), "tecla desconhecida");
+    conferir(th::protocolo::textoSeguro("ls\n") == "ls\r", "quebra de linha vira Enter");
+    conferir(th::protocolo::textoSeguro("a\r\nb") == "a\rb", "CRLF vira um Enter");
+    conferir(th::protocolo::textoSeguro("x\x1b[31my\x07") == "x[31my", "ESC e BEL descartados ao colar");
+    conferir(th::protocolo::textoSeguro("pinguim 🐧") == "pinguim 🐧", "UTF-8 preservado");
+}
+
+void pedidos() {
+    const auto ola = interpretarPedido(R"({"tipo":"ola","versao":1})");
+    conferir(ola.tipo == TipoPedido::Ola && ola.versao == 1, "ola");
+    const auto abrir = interpretarPedido(R"({"tipo":"abrir_sessao","missao":"treino","colunas":80,"linhas":24})");
+    conferir(abrir.missao == "treino" && abrir.tamanho.colunas == 80, "abrir_sessao");
+    const auto tecla = interpretarPedido(R"({"tipo":"teclar","sessao":1,"tecla":"c","modificadores":["ctrl"]})");
+    conferir(tecla.tecla == "c" && tecla.modificadores.ctrl && tecla.sessao == 1, "teclar com modificador");
+    const auto texto = interpretarPedido(R"({"tipo":"teclar","sessao":1,"texto":"ls"})");
+    conferir(texto.texto == "ls", "teclar texto");
+
+    using th::protocolo::ErroProtocolo;
+    conferir(lanca<ErroProtocolo>([] { (void)interpretarPedido("isto não é json"); }), "JSON inválido");
+    conferir(lanca<ErroProtocolo>([] { (void)interpretarPedido("[1,2]"); }), "não objeto");
+    conferir(lanca<ErroProtocolo>([] { (void)interpretarPedido(R"({"tipo":"rm"})"); }), "tipo desconhecido");
+    conferir(lanca<ErroProtocolo>([] { (void)interpretarPedido(R"({"tipo":"teclar","sessao":1})"); }),
+             "teclar sem texto nem tecla");
+    conferir(lanca<ErroProtocolo>([] { (void)interpretarPedido(R"({"tipo":"teclar","texto":"x"})"); }),
+             "pedido sem sessão");
+    conferir(lanca<ErroProtocolo>([] { (void)interpretarPedido(R"({"tipo":"redimensionar","sessao":1,"colunas":0,"linhas":5})"); }),
+             "tamanho inválido");
+    conferir(lanca<ErroProtocolo>([] { (void)interpretarPedido(R"({"tipo":"abrir_sessao","missao":7,"colunas":80,"linhas":24})"); }),
+             "missão não textual");
+    conferir(lanca<ErroProtocolo>([] { (void)interpretarPedido(std::string(70 * 1024, ' ')); }), "linha grande demais");
+    // O frontend não escolhe usuário, imagem nem comando: campos extras são ignorados.
+    const auto extra = interpretarPedido(R"({"tipo":"abrir_sessao","missao":"treino","colunas":80,"linhas":24,"usuario":"root"})");
+    conferir(extra.missao == "treino", "campos extras ignorados");
+}
+
+th::nucleo::Grade gradeExemplo() {
+    th::nucleo::Grade g;
+    g.tamanho = {10, 2};
+    g.linhas.assign(2, std::vector<th::nucleo::Celula>(10));
+    for (int i = 0; i < 2; ++i) {
+        g.linhas[0][static_cast<std::size_t>(i)].texto = std::string(1, "ok"[i]);
+        g.linhas[0][static_cast<std::size_t>(i)].estilo = th::nucleo::negrito;
+        g.linhas[0][static_cast<std::size_t>(i)].frente = {0, 255, 0, false};
+    }
+    g.linhas[0][3].texto = "🐧";
+    g.linhas[0][3].largura = 2;
+    g.linhas[0][4].largura = 0;
+    g.linhas[1][0].texto = "$";
+    g.cursor = {2, 1, true};
+    return g;
+}
+
+void grade() {
+    const std::string m = th::protocolo::mensagemGrade(7, 3, gradeExemplo());
+    conferir(contem(m, R"("tipo":"grade")") && contem(m, R"("sessao":7)") && contem(m, R"("revisao":3)"), "cabeçalho");
+    conferir(contem(m, R"({"c":0,"e":1,"f":"#00ff00","t":"ok"})"), "trecho com estilo e cor juntando células");
+    conferir(contem(m, R"({"c":3,"l":2,"t":"🐧"})"), "caractere largo com largura 2");
+    conferir(contem(m, R"([{"c":0,"t":"$"}])"), "segunda linha");
+    conferir(contem(m, R"("cursor":{"coluna":2,"linha":1,"visivel":true})"), "cursor");
+    th::nucleo::Grade invalida = gradeExemplo();
+    invalida.linhas[1][0].texto = "\xff\xfe";
+    conferir(contem(th::protocolo::mensagemGrade(1, 1, invalida), "\xef\xbf\xbd"), "UTF-8 inválido vira U+FFFD");
+}
+
+// --- servidor com sessões falsas ---
+
+struct Mundo {
+    std::deque<std::string> saida;
+    std::string recebido;
+    bool encerrado = false;
+};
+
+class CanalFalso final : public th::nucleo::CanalTerminal {
+public:
+    explicit CanalFalso(Mundo& m) : m_(m) {}
+    void escrever(std::string_view b) override { m_.recebido += b; }
+    std::string ler(std::chrono::milliseconds) override {
+        if (m_.saida.empty()) {
+            return {};
+        }
+        auto s = m_.saida.front();
+        m_.saida.pop_front();
+        return s;
+    }
+    void redimensionar(th::nucleo::TamanhoTerminal) override {}
+    bool ativo() override { return !m_.encerrado; }
+    std::optional<int> codigoSaida() override { return m_.encerrado ? std::optional(0) : std::nullopt; }
+    int encerrar() override {
+        m_.encerrado = true;
+        return 0;
+    }
+
+private:
+    Mundo& m_;
+};
+
+class EmuladorTexto final : public th::nucleo::EmuladorTerminal {
+public:
+    void alimentar(std::string_view b) override { texto_ += b; }
+    void redimensionar(th::nucleo::TamanhoTerminal t) override { t_ = t; }
+    th::nucleo::Grade grade() override {
+        th::nucleo::Grade g;
+        g.tamanho = t_;
+        g.linhas.assign(t_.linhas, std::vector<th::nucleo::Celula>(t_.colunas));
+        for (std::size_t i = 0; i < texto_.size() && i < t_.colunas; ++i) {
+            g.linhas[0][i].texto = std::string(1, texto_[i]);
+        }
+        return g;
+    }
+    std::string respostas() override { return {}; }
+
+private:
+    std::string texto_;
+    th::nucleo::TamanhoTerminal t_;
+};
+
+class AbridorFalso final : public th::protocolo::AbridorDeSessoes {
+public:
+    explicit AbridorFalso(Mundo& m) : m_(m) {}
+    std::unique_ptr<th::sessao::SessaoTerminal> abrir(const std::string& missao, th::nucleo::TamanhoTerminal t) override {
+        if (missao != "treino") {
+            throw std::invalid_argument("missão desconhecida");
+        }
+        return std::make_unique<th::sessao::SessaoTerminal>(std::make_unique<CanalFalso>(m_),
+                                                            std::make_unique<EmuladorTexto>(), t);
+    }
+    std::string host(const std::string&) override { return "antarctica"; }
+
+private:
+    Mundo& m_;
+};
+
+std::string uma(const std::vector<std::string>& v) {
+    return v.size() == 1 ? v.front() : "<" + std::to_string(v.size()) + " mensagens>";
+}
+
+void servidor() {
+    Mundo mundo;
+    AbridorFalso abridor(mundo);
+    th::protocolo::Servidor s(abridor, "0.1.0");
+    conferir(contem(uma(s.receber(R"({"tipo":"abrir_sessao","missao":"treino","colunas":20,"linhas":3})")),
+                    "comece com ola"),
+             "exige ola antes de tudo");
+    conferir(contem(uma(s.receber(R"({"tipo":"ola","versao":99})")), "versão"), "versão incompatível recusada");
+    conferir(contem(uma(s.receber(R"({"tipo":"ola","versao":1})")), R"("labd":"0.1.0")"), "ola respondido");
+
+    const auto aberta = s.receber(R"({"tipo":"abrir_sessao","missao":"treino","colunas":20,"linhas":3})");
+    conferir(aberta.size() == 2 && contem(aberta[0], R"("tipo":"sessao_aberta")") && contem(aberta[0], "antarctica"),
+             "sessão aberta com host");
+    conferir(contem(aberta[1], R"("tipo":"grade")"), "grade inicial enviada");
+    conferir(contem(uma(s.receber(R"({"tipo":"abrir_sessao","missao":"root","colunas":20,"linhas":3})")),
+                    "missão desconhecida"),
+             "missão desconhecida vira erro");
+
+    conferir(s.bombear(0ms).empty(), "sem saída, sem grade");
+    mundo.saida.push_back("$ ");
+    const auto g = s.bombear(0ms);
+    conferir(g.size() == 1 && contem(g[0], R"("t":"$ ")"), "saída nova vira grade");
+
+    conferir(s.receber(R"({"tipo":"teclar","sessao":1,"texto":"ls"})").empty(), "teclar não responde");
+    s.receber(R"({"tipo":"teclar","sessao":1,"tecla":"Enter"})");
+    s.receber(R"({"tipo":"colar","sessao":1,"texto":"echo oi\n\u001b[2J"})");
+    conferir(mundo.recebido == "ls\recho oi\r[2J", "teclas e colagem chegam seguras ao processo");
+    conferir(contem(uma(s.receber(R"({"tipo":"teclar","sessao":9,"texto":"x"})")), "sessão desconhecida"),
+             "sessão inexistente vira erro");
+
+    s.receber(R"({"tipo":"ocultar","sessao":1})");
+    mundo.saida.push_back("oculto");
+    conferir(s.bombear(0ms).empty(), "sessão oculta não manda grade");
+    conferir(contem(uma(s.receber(R"({"tipo":"mostrar","sessao":1})")), "oculto"), "mostrar manda a grade atual");
+
+    conferir(contem(uma(s.receber(R"({"tipo":"fechar","sessao":1})")), "sessao_encerrada"), "fechar encerra");
+    conferir(s.sessoes() == 0 && mundo.encerrado, "processo encerrado ao fechar");
+}
+
+void processoQueTermina() {
+    Mundo mundo;
+    AbridorFalso abridor(mundo);
+    th::protocolo::Servidor s(abridor, "0.1.0");
+    s.receber(R"({"tipo":"ola","versao":1})");
+    s.receber(R"({"tipo":"abrir_sessao","missao":"treino","colunas":20,"linhas":3})");
+    mundo.encerrado = true; // o jogador digitou exit
+    const auto avisos = s.bombear(0ms);
+    conferir(avisos.size() == 1 && contem(avisos[0], "sessao_encerrada"), "fim do processo avisado");
+    conferir(s.sessoes() == 0, "sessão removida");
+    for (int i = 0; i < 4; ++i) {
+        s.receber(R"({"tipo":"abrir_sessao","missao":"treino","colunas":20,"linhas":3})");
+    }
+    conferir(contem(uma(s.receber(R"({"tipo":"abrir_sessao","missao":"treino","colunas":20,"linhas":3})")),
+                    "sessões demais"),
+             "limite de sessões");
+}
+
+} // namespace
+
+int main() {
+    teclas();
+    pedidos();
+    grade();
+    servidor();
+    processoQueTermina();
+    return th::teste::encerrar("protocolo");
+}

@@ -56,3 +56,15 @@ theme_override_colors/font_color = Color(0.482353, 0.811765, 0.537255, 1)
 theme_override_font_sizes/font_size = 12
 text = "penguin@antarctica:~$ whoami"
 horizontal_alignment = 1
+
+[node name="Dica" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 300.0
+offset_bottom = 320.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.576471, 0.658824, 0.596078, 1)
+theme_override_font_sizes/font_size = 10
+text = "Enter: abrir o terminal"
+horizontal_alignment = 1

@@ -2,6 +2,8 @@
 # Camadas em um só sentido, vigiadas pelo teste "arquitetura":
 #   nucleo (vocabulário e portas) <- processo (adaptador POSIX) e laboratorio (backends) <- app (labd)
 
+include(FetchContent)
+
 add_library(labd_cpp INTERFACE)
 target_compile_features(labd_cpp INTERFACE cxx_std_20)
 target_include_directories(labd_cpp INTERFACE src)
@@ -25,7 +27,6 @@ target_link_libraries(sessao PUBLIC nucleo)
 option(TH_GHOSTTY "Compila o adaptador da libghostty-vt (precisa do zig 0.17 no PATH)" OFF)
 set(TH_GHOSTTY_COMMIT 57f843b352563043c9bce45a9c44b12c59f4d902 CACHE STRING "Commit fixado da Ghostty")
 if(TH_GHOSTTY)
-    include(FetchContent)
     FetchContent_Declare(ghostty
         GIT_REPOSITORY https://github.com/ghostty-org/ghostty.git
         GIT_TAG ${TH_GHOSTTY_COMMIT})
@@ -34,6 +35,15 @@ if(TH_GHOSTTY)
     target_link_libraries(vt PUBLIC nucleo PRIVATE ghostty-vt)
 endif()
 
+FetchContent_Declare(nlohmann_json
+    GIT_REPOSITORY https://github.com/nlohmann/json.git
+    GIT_TAG v3.12.0
+    GIT_SHALLOW TRUE)
+FetchContent_MakeAvailable(nlohmann_json)
+
+add_library(protocolo STATIC src/protocolo/teclas.cpp src/protocolo/mensagens.cpp src/protocolo/servidor.cpp)
+target_link_libraries(protocolo PUBLIC nucleo sessao PRIVATE nlohmann_json::nlohmann_json)
+
 add_library(app_cli STATIC src/app/cli.cpp src/app/diagnostico.cpp)
 target_link_libraries(app_cli PUBLIC labd_cpp)
 
@@ -41,11 +51,15 @@ set(TH_POSIX OFF)
 if(UNIX)
     set(TH_POSIX ON)
     add_library(processo STATIC src/processo/posix_comum.cpp src/processo/executor_posix.cpp
-        src/processo/pty_posix.cpp src/processo/terminal_local.cpp)
+        src/processo/pty_posix.cpp src/processo/terminal_local.cpp src/processo/linhas_stdio.cpp)
     target_link_libraries(processo PUBLIC nucleo)
 
-    add_executable(labd src/app/main.cpp)
-    target_link_libraries(labd PRIVATE app_cli laboratorio processo)
+    add_executable(labd src/app/main.cpp src/app/missoes.cpp)
+    target_link_libraries(labd PRIVATE app_cli laboratorio processo protocolo sessao)
+    if(TH_GHOSTTY)
+        target_link_libraries(labd PRIVATE vt)
+        target_compile_definitions(labd PRIVATE TH_COM_GHOSTTY)
+    endif()
     target_compile_definitions(labd PRIVATE TH_VERSAO="${PROJECT_VERSION}")
 else()
     message(STATUS "labd: o executável e o adaptador de processos exigem POSIX nesta versão (Windows no M6).")
@@ -64,6 +78,7 @@ if(BUILD_TESTING)
     th_teste(laboratorio_podman laboratorio)
     th_teste(cli app_cli)
     th_teste(sessao_terminal sessao)
+    th_teste(protocolo protocolo)
 
     if(TH_GHOSTTY)
         th_teste(emulador_ghostty vt)
