@@ -1,0 +1,55 @@
+name: testes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  labd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compila
+        shell: bash
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build build --parallel 2>&1 | tee build.log
+          if grep -q "warning:" build.log; then echo "::error::A compilação gerou warnings."; exit 1; fi
+
+      - name: Testa
+        run: ctest --test-dir build --output-on-failure
+
+  godot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GODOT_VERSAO: 4.7.2
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixa a Godot
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSAO}-stable/Godot_v${GODOT_VERSAO}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSAO}-stable_linux.x86_64" godot
+
+      - name: Importa o projeto
+        run: ./godot --headless --path apps/godot --import
+
+      - name: Checa os scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for script in $(cd apps/godot && find . -name '*.gd' -not -path './.godot/*'); do
+            echo "checando ${script#./}"
+            ./godot --headless --path apps/godot --check-only --script "res://${script#./}"
+          done
+
+      - name: Abre a cena principal
+        run: ./godot --headless --path apps/godot --quit-after 30
