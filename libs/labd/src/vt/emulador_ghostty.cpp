@@ -91,6 +91,18 @@ nucleo::Celula celulaDe(GhosttyRenderStateRowCells celulas) {
     return celula;
 }
 
+nucleo::Rolagem rolagemDe(GhosttyTerminal terminal) {
+    GhosttyTerminalScrollbar barra{};
+    exigir(ghostty_terminal_get(terminal, GHOSTTY_TERMINAL_DATA_SCROLLBAR, &barra), "ler rolagem");
+    return {barra.total, barra.offset, barra.len};
+}
+
+bool moverVista(GhosttyTerminal terminal, GhosttyTerminalScrollViewport comando) {
+    const nucleo::Rolagem antes = rolagemDe(terminal);
+    exigir(ghostty_terminal_scroll_viewport(terminal, comando), "rolar");
+    return rolagemDe(terminal) != antes;
+}
+
 } // namespace
 
 struct EmuladorGhostty::Estado {
@@ -158,9 +170,27 @@ nucleo::Grade EmuladorGhostty::grade() {
     }
     GhosttyRenderStateCursor cursor = GHOSTTY_INIT_SIZED(GhosttyRenderStateCursor);
     exigir(ghostty_render_state_get(estado_->tela, GHOSTTY_RENDER_STATE_DATA_CURSOR, &cursor), "ler cursor");
+    // Com a vista no histórico, o cursor fica fora da tela e viewport_has_value é falso.
     grade.cursor = {cursor.viewport_x, cursor.viewport_y, cursor.visible && cursor.viewport_has_value};
+    grade.rolagem = rolagemDe(estado_->terminal);
     exigir(ghostty_render_state_clean(estado_->tela), "limpar estado de tela");
     return grade;
+}
+
+bool EmuladorGhostty::rolar(std::int32_t linhas) {
+    if (linhas == 0) {
+        return false;
+    }
+    GhosttyTerminalScrollViewport comando{};
+    comando.tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_DELTA;
+    comando.value.delta = linhas;
+    return moverVista(estado_->terminal, comando);
+}
+
+bool EmuladorGhostty::rolarParaFim() {
+    GhosttyTerminalScrollViewport comando{};
+    comando.tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_BOTTOM;
+    return moverVista(estado_->terminal, comando);
 }
 
 std::string EmuladorGhostty::respostas() {

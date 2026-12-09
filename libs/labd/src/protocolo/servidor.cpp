@@ -80,6 +80,14 @@ std::vector<std::string> Servidor::tratar(std::string_view linha) {
     case TipoPedido::Redimensionar:
         e.sessao->redimensionar(p.tamanho);
         return {};
+    case TipoPedido::Rolar:
+        // A grade nova sai na próxima bombeada, como qualquer mudança de tela.
+        if (p.fim) {
+            e.sessao->rolarParaFim();
+        } else {
+            e.sessao->rolar(p.linhas);
+        }
+        return {};
     case TipoPedido::Ocultar:
         e.visivel = false;
         return {};

@@ -29,7 +29,7 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 - [x] libghostty-vt por sessão: grade de células, cores, UTF-8, caracteres largos, cursor e 10.000 linhas de histórico
 - [x] Protocolo local frontend ↔ labd, por stdio ([ADR 0009](adr/0009-protocolo-por-stdio.md))
 - [x] Grade de células desenhada na Godot: cores, cursor, UTF-8, caracteres largos
-- [ ] Teclas especiais, Ctrl+C/D/Z, resize e colar (feito); rolar o histórico e copiar com seleção (falta)
+- [x] Teclas especiais, Ctrl+C/D/Z, resize, colar, rolar o histórico (roda e Shift+PageUp) e copiar com seleção (Ctrl+Shift+C)
 - [ ] Esconder e reabrir sem perder a sessão (protocolo pronto; falta a interface na Godot, no M4)
 - [x] Testar bash, less, man, nano, vim e htop
 

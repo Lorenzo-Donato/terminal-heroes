@@ -28,7 +28,24 @@ bool SessaoTerminal::bombear(std::chrono::milliseconds espera) {
 }
 
 void SessaoTerminal::teclar(std::string_view bytes) {
+    rolarParaFim();
     canal_->escrever(bytes);
+}
+
+bool SessaoTerminal::rolar(std::int32_t linhas) {
+    if (!emulador_->rolar(linhas)) {
+        return false;
+    }
+    ++revisao_;
+    return true;
+}
+
+bool SessaoTerminal::rolarParaFim() {
+    if (!emulador_->rolarParaFim()) {
+        return false;
+    }
+    ++revisao_;
+    return true;
 }
 
 void SessaoTerminal::redimensionar(nucleo::TamanhoTerminal tamanho) {

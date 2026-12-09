@@ -21,6 +21,8 @@ public:
 
     void alimentar(std::string_view bytes) override;
     void redimensionar(nucleo::TamanhoTerminal tamanho) override;
+    bool rolar(std::int32_t linhas) override;
+    bool rolarParaFim() override;
     [[nodiscard]] nucleo::Grade grade() override;
     [[nodiscard]] std::string respostas() override;
 

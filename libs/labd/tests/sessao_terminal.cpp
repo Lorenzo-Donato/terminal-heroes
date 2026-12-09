@@ -1,5 +1,6 @@
 // Testes de unidade da SessaoTerminal com canal e emulador falsos: conferem que bytes do processo
 // chegam à tela, que respostas do terminal voltam ao processo e que o tamanho anda junto.
+#include <algorithm>
 #include "sessao/sessao_terminal.hpp"
 #include "verificacao.hpp"
 
@@ -22,6 +23,7 @@ struct Registro {
     std::vector<TamanhoTerminal> tamanhosCanal;
     std::vector<TamanhoTerminal> tamanhosTela;
     std::string alimentado;          // o que chegou à tela
+    int vista = 0;                   // linhas acima do fim (0 = no fim), até 50
     bool encerrado = false;
 };
 
@@ -60,6 +62,11 @@ public:
         }
     }
     void redimensionar(TamanhoTerminal t) override { r_.tamanhosTela.push_back(t); }
+    bool rolar(std::int32_t linhas) override {
+        const int nova = std::clamp(r_.vista - linhas, 0, 50);
+        return std::exchange(r_.vista, nova) != nova;
+    }
+    bool rolarParaFim() override { return std::exchange(r_.vista, 0) != 0; }
     th::nucleo::Grade grade() override { return {}; }
     std::string respostas() override { return std::exchange(pendente_, {}); }
 
@@ -114,11 +121,27 @@ void teclarERedimensionar() {
     conferir(s.encerrar() == 0 && !s.ativa(), "encerrar termina o processo");
 }
 
+void rolar() {
+    Registro r;
+    auto s = criar(r);
+    const auto inicial = s.revisao();
+    conferir(!s.rolar(5), "no fim, descer não muda nada");
+    conferir(s.revisao() == inicial, "revisão parada sem mudança");
+    conferir(s.rolar(-10) && r.vista == 10, "subir no histórico");
+    conferir(s.revisao() == inicial + 1, "rolar avança a revisão");
+    conferir(s.rolar(-100) && r.vista == 50 && !s.rolar(-1), "para no topo do histórico");
+    s.teclar("x");
+    conferir(r.vista == 0 && r.escrito == "x", "digitar volta ao fim");
+    conferir(s.revisao() == inicial + 3, "volta ao fim avança a revisão");
+    conferir(!s.rolarParaFim(), "já no fim");
+}
+
 } // namespace
 
 int main() {
     construcao();
     bombear();
     teclarERedimensionar();
+    rolar();
     return th::teste::encerrar("sessao_terminal");
 }

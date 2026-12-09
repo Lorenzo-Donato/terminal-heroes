@@ -4,6 +4,7 @@ extends RefCounted
 ## Funções puras, sem estado: fáceis de testar sem labd e sem janela.
 
 const VERSAO := 1
+const MAXIMO_ROLAGEM := 10000
 
 ## Teclas especiais pelo nome que o labd entende; o labd decide os bytes (ADR 0003).
 const TECLAS := {
@@ -30,6 +31,38 @@ static func redimensionar(sessao: int, colunas: int, linhas: int) -> Dictionary:
 
 static func colar(sessao: int, texto: String) -> Dictionary:
 	return {"tipo": "colar", "sessao": sessao, "texto": texto}
+
+
+## linhas < 0 sobe no histórico, > 0 desce. O labd limita a 10.000 linhas por pedido.
+static func rolar(sessao: int, linhas: int) -> Dictionary:
+	return {"tipo": "rolar", "sessao": sessao, "linhas": clampi(linhas, -MAXIMO_ROLAGEM, MAXIMO_ROLAGEM)}
+
+
+static func rolar_ao_fim(sessao: int) -> Dictionary:
+	return {"tipo": "rolar", "sessao": sessao, "fim": true}
+
+
+## Atalhos do próprio terminal, que não vão ao programa: Shift+PageUp/PageDown rolam uma tela
+## do histórico, Shift+Home vai ao topo e Shift+End volta ao fim. Devolve {} para as outras teclas.
+static func rolagem_do_atalho(sessao: int, evento: InputEventKey, linhas_tela: int) -> Dictionary:
+	if not evento.pressed or not evento.shift_pressed or evento.ctrl_pressed or evento.alt_pressed:
+		return {}
+	var pagina := maxi(1, linhas_tela - 1)
+	match evento.keycode:
+		KEY_PAGEUP:
+			return rolar(sessao, -pagina)
+		KEY_PAGEDOWN:
+			return rolar(sessao, pagina)
+		KEY_HOME:
+			return rolar(sessao, -MAXIMO_ROLAGEM)
+		KEY_END:
+			return rolar_ao_fim(sessao)
+	return {}
+
+
+## Ctrl+Shift+C copia a seleção; nunca vai ao programa (Ctrl+C sozinho continua sendo SIGINT).
+static func e_copiar(evento: InputEventKey) -> bool:
+	return evento.pressed and evento.ctrl_pressed and evento.shift_pressed and evento.keycode == KEY_C
 
 
 static func simples(tipo: String, sessao: int) -> Dictionary:

@@ -74,7 +74,33 @@ void segurancaOsc() {
 
 } // namespace
 
+void historico() {
+    EmuladorGhostty e({20, 4});
+    for (int i = 1; i <= 30; ++i) {
+        e.alimentar("linha " + std::to_string(i) + "\r\n");
+    }
+    auto g = e.grade();
+    conferir(g.rolagem.noFim() && g.rolagem.visivel == 4 && g.rolagem.total >= 30, "vista no fim, com histórico");
+    conferir(g.cursor.visivel, "cursor visível no fim");
+    conferir(!e.rolar(5), "no fim, descer não muda nada");
+    conferir(e.rolar(-10), "subir no histórico");
+    g = e.grade();
+    conferir(!g.rolagem.noFim() && g.rolagem.deslocamento + g.rolagem.visivel + 10 == g.rolagem.total,
+             "deslocamento recua 10 linhas");
+    // No fim, a tela mostrava "linha 28" a "linha 30" e a linha vazia do cursor; 10 acima, "linha 18".
+    const std::string topo = "a tela mostra o histórico (achou: " + g.textoDaLinha(0) + ")";
+    conferir(g.textoDaLinha(0) == "linha 18", topo.c_str());
+    conferir(!g.cursor.visivel, "cursor fora da vista some");
+    e.alimentar("linha 31\r\n");
+    conferir(e.grade().textoDaLinha(0) == "linha 18", "saída nova não puxa a vista rolada");
+    conferir(e.rolar(-1000) && e.grade().rolagem.deslocamento == 0, "para no topo");
+    conferir(e.grade().textoDaLinha(0) == "linha 1", "topo é a primeira linha");
+    conferir(e.rolarParaFim() && e.grade().rolagem.noFim(), "volta ao fim");
+    conferir(!e.rolarParaFim(), "já no fim");
+}
+
 int main() {
+    historico();
     texto();
     estilosECores();
     largosEUtf8();
