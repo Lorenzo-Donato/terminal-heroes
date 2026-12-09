@@ -1,0 +1,56 @@
+# Roadmap
+
+Este é o plano de execução. Ele consolida os quatro roadmaps do material inicial (as Fases 0–4 do Raylib, o checklist "Núcleo Linux", as Fases 0–8 e Entregas P0–P3 do [Project Genesis](design/project-genesis.md), e a lista 001–010). M0 a M5 formam a vertical slice **The Permission Gate**. O M3 pode andar em paralelo com M1 e M2.
+
+As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
+
+## M0 — Genesis (1 semana)
+
+- [x] ADRs da engine, do terminal, do laboratório, do isolamento e da validação
+- [x] Modelo de ameaças inicial
+- [x] Auditoria dos sprites existentes e direção de arte a partir das pranchas
+- [x] Esqueleto: projeto Godot 4.7 e labd C++20 com testes e CI
+- [ ] Revisão e merge deste marco
+
+## M1 — The First Process (1–2 semanas)
+
+- [ ] labd cria, reseta e destrói um contêiner Debian slim rootless com limites e sem rede
+- [ ] Imagem do laboratório versionada em `environments/`
+- [ ] Executar comandos como usuários específicos, com argumentos estruturados
+- [ ] Testes de integração com Linux real: isolamento do host, limites, limpeza de órfãos
+
+## M2 — The Living Terminal (2–4 semanas)
+
+- [ ] PTY via `podman exec -it` dentro do labd e libghostty-vt por sessão
+- [ ] Protocolo local frontend ↔ labd
+- [ ] Grade de células desenhada na Godot: cores, cursor, UTF-8, caracteres largos
+- [ ] Teclas especiais, Ctrl+C/D/Z, resize, scrollback de 10.000 linhas, copiar e colar
+- [ ] Esconder e reabrir sem perder a sessão
+- [ ] Testar bash, less, man, nano, vim e htop
+
+## M3 — The First Penguin (1–2 semanas)
+
+- [ ] Importar os cinco pinguins com âncora nos pés ([auditoria](assets/auditoria-sprites.md))
+- [ ] Movimento em 8 direções normalizado, câmera e colisão
+- [ ] Uma sala da estação polar com porta, CRT e NPC
+
+## M4 — Context Is Everything (1–2 semanas)
+
+- [ ] Input router: Exploration, Dialogue, TerminalDocked, TerminalFullscreen, Pause
+- [ ] Interagir com o CRT abre a sessão da missão; o contexto é resolvido no labd
+- [ ] Painel de objetivo, modo docked e fullscreen
+
+## M5 — The Permission Gate (2–3 semanas)
+
+- [ ] Manifesto declarativo da missão
+- [ ] Validador por acesso efetivo; `chmod 777` e privilégio excessivo rejeitados
+- [ ] Porta abre, luz vermelha vira verde, NPC reage, progresso salvo, reset funciona
+- [ ] Testes adversariais e um playtest com alguém que nunca usou terminal
+
+## Depois da vertical slice (Alpha)
+
+- [ ] M6 — Penguin Virtual Machine: QEMU headless, overlay qcow2, QMP isolado, sessão por SSH; depois WHPX no Windows
+- [ ] M7 — Missões Who Am I, The Forgotten Manual, A Home for Everything e The Silent Radio, e o primeiro chefe
+- [ ] Uma rodada de pesquisa de assets, só para as salas do Alpha
+
+Fora do horizonte atual: regiões além de Phosphor Village e da estação polar, multi-host completo, editor de desafios, revisão espaçada, Android e o crossover com outros jogos da franquia.
