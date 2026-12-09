@@ -8,6 +8,8 @@ const VERSAO := 1
 
 var caminho := ARQUIVO_PADRAO
 var completas: Array[String] = []
+## Quando foi salvo pela última vez (data e hora local, ISO 8601).
+var atualizado := ""
 
 
 static func carregar(arquivo: String = ARQUIVO_PADRAO) -> Progresso:
@@ -20,6 +22,8 @@ static func carregar(arquivo: String = ARQUIVO_PADRAO) -> Progresso:
 		push_warning("progresso ilegível em %s; começando do zero" % arquivo)
 		return p
 	var dados = json.data
+	if dados is Dictionary:
+		p.atualizado = str(dados.get("atualizado", ""))
 	if dados is Dictionary and dados.get("completas") is Array:
 		for nome in dados["completas"]:
 			if nome is String and not p.completas.has(nome):
@@ -44,5 +48,6 @@ func salvar() -> bool:
 	if arquivo == null:
 		push_warning("não deu para salvar o progresso em %s" % caminho)
 		return false
-	arquivo.store_string(JSON.stringify({"versao": VERSAO, "completas": completas}, "\t") + "\n")
+	atualizado = Time.get_datetime_string_from_system()
+	arquivo.store_string(JSON.stringify({"versao": VERSAO, "completas": completas, "atualizado": atualizado}, "\t") + "\n")
 	return true

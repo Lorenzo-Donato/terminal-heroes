@@ -60,6 +60,8 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 - [ ] M7 — Missões Who Am I, The Forgotten Manual, A Home for Everything, Before the Storm e The Silent Radio (feitas, na campanha da vertical slice) e o primeiro chefe
 - [ ] Uma rodada de pesquisa de assets, só para as salas do Alpha
 
+O plano em ciclos (segurança, cérebro dos terminais, estação viva, distribuição) está em [plano-mestre.md](plano-mestre.md).
+
 Prioridades e ideias de jogabilidade depois do primeiro teste completo: [backlog-gameplay.md](backlog-gameplay.md).
 
 Fora do horizonte atual: regiões além de Phosphor Village e da estação polar, multi-host completo, editor de desafios, revisão espaçada, Android e o crossover com outros jogos da franquia.

@@ -19,6 +19,7 @@ const ACOES := {
 	"terminal_sair": [KEY_F10],
 	"dica": [KEY_F1],
 	"reiniciar_missao": [KEY_R],
+	"menu_principal": [KEY_M],
 }
 
 

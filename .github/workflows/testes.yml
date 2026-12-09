@@ -148,6 +148,9 @@ jobs:
       - name: Testes da estação (física, colisão e interações)
         run: ./godot --headless --path apps/godot --script res://testes/estacao.gd
 
+      - name: Testa a tela inicial e os jogos salvos
+        run: ./godot --headless --path apps/godot --script res://testes/menu.gd
+
       - name: Testes dos importadores de sprites, objetos e tiles
         run: |
           pip install --user pillow==13.0.0

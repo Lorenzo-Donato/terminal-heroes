@@ -18,6 +18,7 @@ func _initialize() -> void:
 	_testar_roteador()
 	_testar_aviso()
 	_testar_eventos()
+	_testar_saves()
 	print("godot: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 	quit(0 if _falhas == 0 else 1)
 
@@ -322,6 +323,7 @@ func _testar_aviso() -> void:
 
 
 func _testar_eventos() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://teste-rodar-eventos.json"))
 	var p := Progresso.carregar("user://teste-rodar-eventos.json")
 	conferir(EventosMissao.estado(p) == EventosMissao.ESTADO_INICIAL, "eventos: sem progresso, o mundo começa trancado e limpo")
 	p.marcar("before-the-storm", true)
@@ -340,3 +342,43 @@ func _testar_eventos() -> void:
 	conferir(EventosMissao.acoes("silent-radio", "objetivo_concluido", 2).is_empty(), "eventos: só o objetivo declarado reage")
 	for missao in EventosMissao.EVENTOS:
 		conferir(missao in Campanha.MISSOES, "eventos: %s é uma missão da campanha" % missao)
+
+
+func _testar_saves() -> void:
+	var pasta := "user://teste-saves"
+	for espaco in range(1, Saves.QUANTOS + 1):
+		Saves.apagar(espaco, pasta)
+	conferir(not Saves.algum(pasta) and Saves.texto(2, pasta) == "Espaço 2 — vazio", "saves: começa sem jogos")
+	var antigo := "user://teste-saves-antigo.json"
+	var velho := Progresso.carregar(antigo)
+	velho.marcar("who-am-i", true)
+	conferir(Saves.migrar(antigo, pasta) and Saves.resumo(1, pasta)["concluidas"] == 1, "saves: o progresso antigo vira o espaço 1")
+	conferir(not Saves.migrar(antigo, pasta), "saves: migrar de novo não apaga o espaço 1")
+	var caminho := Saves.novo(1, pasta)
+	conferir(Saves.resumo(1, pasta)["concluidas"] == 0 and caminho == Saves.caminho(1, pasta), "saves: jogo novo zera o espaço")
+	var p := Progresso.carregar(caminho)
+	p.marcar("who-am-i", true)
+	p.marcar("forgotten-manual", true)
+	var r := Saves.resumo(1, pasta)
+	conferir(r["concluidas"] == 2 and not str(r["atualizado"]).is_empty(), "saves: o resumo traz missões e quando salvou")
+	conferir(Saves.texto(1, pasta).begins_with("Espaço 1 — 2 de %d missões" % Campanha.MISSOES.size()), "saves: texto do espaço")
+	Saves.apagar(1, pasta)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(antigo))
+	var arquivo := "user://teste-configuracoes.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
+	var c := Configuracoes.carregar(arquivo)
+	conferir(not c.tela_cheia and c.tamanho_fonte == AtalhosTerminal.FONTE_PADRAO and c.idioma == "pt", "configurações: padrão")
+	c.tela_cheia = true
+	c.tamanho_fonte = 99
+	c.ultimo_espaco = 2
+	c.salvar()
+	var lida := Configuracoes.carregar(arquivo)
+	conferir(lida.tela_cheia and lida.ultimo_espaco == 2, "configurações: salvas e lidas")
+	conferir(lida.tamanho_fonte == AtalhosTerminal.FONTE_MAXIMA, "configurações: letra limitada ao máximo")
+	lida.aplicar()
+	conferir(TerminalVivo.fonte_escolhida == AtalhosTerminal.FONTE_MAXIMA, "configurações: a letra vale para os terminais")
+	TerminalVivo.fonte_escolhida = AtalhosTerminal.FONTE_PADRAO
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
+	var r2 := RoteadorEntrada.new()
+	r2.ir(RoteadorEntrada.Contexto.PAUSA)
+	conferir(r2.acao(_tecla(KEY_M)) == "menu", "na pausa, M volta ao menu principal")
