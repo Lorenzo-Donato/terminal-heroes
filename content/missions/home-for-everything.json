@@ -1,0 +1,232 @@
+{
+  "nome": "home-for-everything",
+  "laboratorio": "th-home-for-everything",
+  "usuario": "penguin",
+  "host": "deposito",
+  "titulo": "A Home for Everything",
+  "preparacao": [
+    {
+      "como": "penguin",
+      "comando": [
+        "mkdir",
+        "-p",
+        "/home/penguin/bagunca"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/home/penguin/bagunca/foto-pinguim.png"
+      ],
+      "entrada": "(foto de um pinguim)\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chown",
+        "penguin:penguin",
+        "/home/penguin/bagunca/foto-pinguim.png"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/home/penguin/bagunca/foto-iceberg.png"
+      ],
+      "entrada": "(foto de um iceberg)\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chown",
+        "penguin:penguin",
+        "/home/penguin/bagunca/foto-iceberg.png"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/home/penguin/bagunca/nota-reuniao.txt"
+      ],
+      "entrada": "Reunião às 9h no refeitório.\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chown",
+        "penguin:penguin",
+        "/home/penguin/bagunca/nota-reuniao.txt"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/home/penguin/bagunca/nota-compras.txt"
+      ],
+      "entrada": "Peixe, mais peixe, gelo.\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chown",
+        "penguin:penguin",
+        "/home/penguin/bagunca/nota-compras.txt"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/home/penguin/bagunca/lixo.tmp"
+      ],
+      "entrada": "x\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chown",
+        "penguin:penguin",
+        "/home/penguin/bagunca/lixo.tmp"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/home/penguin/bagunca/rascunho.tmp"
+      ],
+      "entrada": "y\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chown",
+        "penguin:penguin",
+        "/home/penguin/bagunca/rascunho.tmp"
+      ]
+    }
+  ],
+  "objetivos": [
+    {
+      "texto": "Crie ~/organizado com as pastas fotos e notas",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "test",
+            "-d",
+            "/home/penguin/organizado/fotos"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "root",
+          "comando": [
+            "test",
+            "-d",
+            "/home/penguin/organizado/notas"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Mova as fotos (.png) de ~/bagunca para ~/organizado/fotos",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "grep",
+            "-q",
+            "pinguim",
+            "/home/penguin/organizado/fotos/foto-pinguim.png"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "root",
+          "comando": [
+            "grep",
+            "-q",
+            "iceberg",
+            "/home/penguin/organizado/fotos/foto-iceberg.png"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "root",
+          "comando": [
+            "find",
+            "/home/penguin/bagunca",
+            "-name",
+            "*.png"
+          ],
+          "espera": "sucesso",
+          "saida": ""
+        }
+      ]
+    },
+    {
+      "texto": "Mova as notas (.txt) de ~/bagunca para ~/organizado/notas",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "grep",
+            "-q",
+            "Reunião",
+            "/home/penguin/organizado/notas/nota-reuniao.txt"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "root",
+          "comando": [
+            "grep",
+            "-q",
+            "Peixe",
+            "/home/penguin/organizado/notas/nota-compras.txt"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "root",
+          "comando": [
+            "find",
+            "/home/penguin/bagunca",
+            "-name",
+            "*.txt"
+          ],
+          "espera": "sucesso",
+          "saida": ""
+        }
+      ]
+    },
+    {
+      "texto": "Apague os arquivos temporários (.tmp)",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "find",
+            "/home/penguin",
+            "-name",
+            "*.tmp"
+          ],
+          "espera": "sucesso",
+          "saida": ""
+        }
+      ]
+    }
+  ],
+  "dicas": [
+    "Olhe a bagunça primeiro: ls -l ~/bagunca",
+    "mkdir cria pastas; mkdir -p cria o caminho inteiro de uma vez.",
+    "mv origem destino move. O * casa com qualquer coisa: *.png são todos os .png.",
+    "mkdir -p ~/organizado/fotos ~/organizado/notas, depois mv ~/bagunca/*.png ~/organizado/fotos/ e rm ~/bagunca/*.tmp (rm não tem lixeira!)"
+  ]
+}

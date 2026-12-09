@@ -65,6 +65,14 @@ void testarLeitura() {
     const Manifesto orientacao = lerManifesto(
         R"({"nome":"t","laboratorio":"th-t","usuario":"penguin","host":"h","titulo":"T","objetivos":["ls"]})");
     conferir(!orientacao.validavel() && orientacao.objetivos[0].texto == "ls", "objetivo só de texto não é validável");
+    conferir(orientacao.dicas.empty(), "sem dicas, lista vazia");
+    const Manifesto comDicas = lerManifesto(
+        R"({"nome":"t","laboratorio":"th-t","usuario":"penguin","host":"h","titulo":"T","objetivos":["ls"],"dicas":["a","b"]})");
+    conferir(comDicas.dicas == std::vector<std::string>{"a", "b"}, "dicas em ordem");
+    conferir(lanca<ErroManifesto>([] {
+                 (void)lerManifesto(R"({"nome":"t","laboratorio":"th-t","usuario":"penguin","host":"h","titulo":"T","objetivos":["ls"],"dicas":[1]})");
+             }),
+             "dica que não é texto");
 }
 
 void testarRecusas() {
@@ -143,7 +151,7 @@ void testarManifestosDoJogo() {
             conferir(false, entrada.path().filename().string() + ": " + erro.what());
         }
     }
-    conferir(lidos >= 2, "treino e permission-gate em content/missions");
+    conferir(lidos >= 5, "treino e as quatro missões da campanha em content/missions");
     std::ifstream arquivo(std::filesystem::path(TH_PASTA_MISSOES) / "permission-gate.json");
     std::stringstream conteudo;
     conteudo << arquivo.rdbuf();

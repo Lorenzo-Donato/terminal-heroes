@@ -55,7 +55,7 @@ std::unique_ptr<sessao::SessaoTerminal> SessoesDeMissao::abrir(const std::string
 
 protocolo::ContextoMissao SessoesDeMissao::contexto(const std::string& missao) {
     const missao::Manifesto& m = missaoDe(missao);
-    protocolo::ContextoMissao c{m.host, m.titulo, {}, m.validavel()};
+    protocolo::ContextoMissao c{m.host, m.titulo, {}, m.validavel(), m.dicas};
     for (const auto& objetivo : m.objetivos) {
         c.objetivos.push_back(objetivo.texto);
     }

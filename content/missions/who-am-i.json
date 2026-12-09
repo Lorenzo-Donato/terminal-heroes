@@ -1,0 +1,78 @@
+{
+  "nome": "who-am-i",
+  "laboratorio": "th-who-am-i",
+  "usuario": "penguin",
+  "host": "antarctica",
+  "titulo": "Who Am I?",
+  "preparacao": [
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/home/penguin/bem-vindo.txt"
+      ],
+      "entrada": "Bem-vindo à estação Antarctica, recruta.\n\nO rádio da base só fala com quem se identifica. Antes de tudo:\n  1. grave o seu nome de usuário em ~/identidade.txt\n  2. grave o seu número de usuário (uid) em ~/uid.txt\n  3. grave a palavra-código de hoje em ~/resposta.txt\n\nPalavra-código de hoje: aurora\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chown",
+        "penguin:penguin",
+        "/home/penguin/bem-vindo.txt"
+      ]
+    }
+  ],
+  "objetivos": [
+    {
+      "texto": "Grave o seu nome de usuário em ~/identidade.txt",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "grep",
+            "-qx",
+            "penguin",
+            "/home/penguin/identidade.txt"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Grave o seu número de usuário (uid) em ~/uid.txt",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "grep",
+            "-qx",
+            "1000",
+            "/home/penguin/uid.txt"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Leia ~/bem-vindo.txt e grave a palavra-código em ~/resposta.txt",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "grep",
+            "-qxi",
+            "aurora",
+            "/home/penguin/resposta.txt"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    }
+  ],
+  "dicas": [
+    "Comece lendo a mensagem: cat ~/bem-vindo.txt",
+    "whoami responde quem você é. id mostra os números: uid é o seu.",
+    "echo texto > arquivo grava o texto num arquivo. E comando > arquivo grava a saída do comando.",
+    "Experimente: whoami > ~/identidade.txt   e   id -u > ~/uid.txt"
+  ]
+}

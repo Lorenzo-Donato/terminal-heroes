@@ -12,6 +12,7 @@ Manifestos declarativos das missões, conforme o [ADR 0006](../../docs/adr/0006-
   "preparacao": [                       // estado inicial, rodado ao criar e ao reiniciar o laboratório
     {"como": "root", "comando": ["tee", "/srv/oficina/porta.conf"], "entrada": "..."}
   ],
+  "dicas": ["a mais vaga", "...", "a mais direta"],  // o pinguim da estação dá uma por vez
   "objetivos": [
     "Texto só de orientação",           // sem conferência
     {"texto": "A porta lê a configuração",
@@ -27,5 +28,10 @@ Manifestos declarativos das missões, conforme o [ADR 0006](../../docs/adr/0006-
 
 | Missão | Ensina | Solução esperada | Recusado |
 | --- | --- | --- | --- |
-| `treino` | whoami, pwd, ls | — | — |
+| `treino` | whoami, pwd, ls (só orientação, usada nos testes) | — | — |
+| `who-am-i` | cat, whoami, id, `>` | `whoami > ~/identidade.txt`, `id -u > ~/uid.txt`, a palavra-código em `~/resposta.txt` | outro usuário, uid errado |
+| `forgotten-manual` | man, --help, ls -a, wc, sort | o código do arquivo oculto, a contagem de linhas (com ou sem o nome do arquivo), os nomes ordenados | o arquivo errado, contagem errada, nomes fora de ordem |
+| `home-for-everything` | mkdir, mv, rm, `*` | pastas `fotos` e `notas`, cada arquivo movido, os `.tmp` apagados | copiar em vez de mover, apagar tudo |
 | `permission-gate` | ls -l, stat, id, groups, chmod, chgrp, setfacl | arquivo do grupo `oficina` com 640, ou ACL `u:porta:r` | 777, 644, 660, mexer no conteúdo |
+
+A ordem da campanha fica no jogo (`apps/godot/scripts/mundo/campanha.gd`): o CRT abre a primeira missão não concluída, e a Permission Gate, a última, destrava a porta do servidor. `dicas` vão da mais vaga à mais direta, e o pinguim da estação dá uma por conversa.
