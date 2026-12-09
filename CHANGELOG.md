@@ -11,6 +11,11 @@
 - Primeira sala da estação: paredes com colisão, câmera presa à sala, CRT que abre o terminal vivo, pinguim da estação que conversa e porta trancada da sala do servidor. WASD ou setas para andar; E ou espaço para interagir.
 - A tela inicial agora entra na estação.
 - Testes: `testes/estacao.gd` (física, colisão, câmera e interações), testes de unidade dos pinguins e do importador.
+- Oito tilesets do PixelLab importados por `tools/tiles/importar_tiles.py`: as 47 máscaras do modelo 3x3 da Godot (2 montadas por quadrantes), variações giradas e espelhadas do chão e do alto cheio, e o tipo de cada terreno (`chao`, `parede`, `agua`) no manifesto ([tiles](docs/assets/tiles.md)).
+- 85 objetos (alarmes, câmeras, terminais, CRT, rádio, portões, painel e cofres) importados por `tools/sprites/importar_objetos.py`, com o lugar de cada um (chão, parede ou porta) decidindo a colisão e cada categoria reduzida para a proporção certa ao lado do pinguim (alarmes e câmeras pequenos, cofre e terminal quase da altura dele, portão na largura da porta).
+- `GerenciadorTiles`: TileSet montado do manifesto, com colisão nas paredes e na água, e máscara de vizinhança com a regra do blob.
+- `GeradorMapa`: estação gerada por semente, com ilha, prédio dividido em salas, portas que sempre ligam as salas abertas sem passar pelo servidor trancado, e objetos que nunca fecham caminho. A estação passa a usar o mapa gerado.
+- Testes: máscaras, colisão e variações das peças, determinismo e alcance do gerador em várias sementes, estação com parede, água, CRT, NPC, portão e painel; testes Python dos dois importadores no CI.
 
 ### M2 — The Living Terminal
 

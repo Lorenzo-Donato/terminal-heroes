@@ -91,10 +91,11 @@ jobs:
       - name: Testes da estação (física, colisão e interações)
         run: ./godot --headless --path apps/godot --script res://testes/estacao.gd
 
-      - name: Testes do importador de sprites
+      - name: Testes dos importadores de sprites, objetos e tiles
         run: |
           pip install --user pillow==13.0.0
           python3 -m unittest discover -s tools/sprites -v
+          python3 -m unittest discover -s tools/tiles -v
 
       - name: Abre a cena principal
         run: ./godot --headless --path apps/godot --quit-after 30

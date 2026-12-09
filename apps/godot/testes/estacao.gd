@@ -1,12 +1,18 @@
 extends SceneTree
-## Testes da estação (M3) com física de verdade: andar, colidir, câmera e interações.
+## Testes da estação gerada (M3) com física de verdade: andar, colidir com parede, água e
+## objetos, câmera e interações. As posições saem do próprio mapa, então valem para qualquer
+## semente.
 ## godot --headless --path apps/godot --script res://testes/estacao.gd
+
+const PECA := GerenciadorTiles.PECA
 
 var _falhas := 0
 var _estacao: Estacao
 var _etapa := 0
 var _quadros := 0
 var _inicio := Vector2.ZERO
+var _alvo := Vector2i.ZERO
+var _passo := Vector2i.ZERO
 
 
 func _initialize() -> void:
@@ -23,69 +29,156 @@ func conferir(certo: bool, mensagem: String) -> void:
 ## Uma etapa por vez, cada uma com alguns quadros de física.
 func _physics_process(_delta: float) -> bool:
 	_quadros += 1
-	var j := _estacao.jogador
-	match _etapa:
-		0:
-			conferir(j.sprite.animation == "parado_norte", "jogador começa parado, olhando a porta")
-			conferir(_estacao.interativo_perto().is_empty(), "nada perto no começo")
-			j.controlado = false # o teste escreve em entrada no lugar do teclado
-			_inicio = j.position
-			j.entrada = Vector2(1, 1).normalized()
-			_proxima()
-		1:
-			if _quadros == 30:
-				var andado := j.position - _inicio
-				conferir(absf(andado.x - andado.y) < 0.5 and andado.x > 20, "anda na diagonal: %s" % andado)
-				conferir(j.sprite.animation == "andar_sudeste", "anima andando para sudeste")
-				var esperado := j.velocidade * 30.0 / Engine.physics_ticks_per_second
-				conferir(absf(andado.length() - esperado) < 1.0, "diagonal na mesma velocidade (%.1f de %.1f)" % [andado.length(), esperado])
-				j.entrada = Vector2.UP
-				_proxima()
-		2:
-			if _quadros == 240: # tempo de sobra para bater na parede de cima
-				conferir(j.position.y >= Estacao.PAREDE_TOPO and j.position.y < Estacao.PAREDE_TOPO + 12,
-					"parede de cima segura o jogador (y = %.1f)" % j.position.y)
-				conferir(j.sprite.animation == "andar_norte", "anima andando para o norte")
-				j.entrada = Vector2.ZERO
-				j.position = Vector2(600, 200) # embaixo do CRT
-				j.entrada = Vector2.UP
-				_proxima()
-		3:
-			if _quadros == 120:
-				conferir(j.position.y > 124 and j.position.y < 150, "mesa do CRT colide (y = %.1f)" % j.position.y)
-				conferir(_estacao.interativo_perto().get("nome") == "crt", "CRT ao alcance")
-				j.entrada = Vector2.ZERO
-				j.position = _estacao.npc.position + Vector2(24, 8)
-				_proxima()
-		4:
-			if _quadros == 2:
-				conferir(j.sprite.animation.begins_with("parado_"), "parado sem entrada")
-				conferir(_estacao.interagir() == "npc", "conversa com o NPC")
-				conferir(_estacao.fala_visivel().contains("ls"), "NPC fala do terminal")
-				conferir(_estacao.npc.direcao == Pinguins.direcao_de(Vector2(24, 8)), "NPC vira para o jogador")
-				conferir(_estacao.interagir() == "" and _estacao.fala_visivel() == "", "interagir de novo fecha a fala")
-				j.position = Vector2(Estacao.LARGURA / 2.0, Estacao.PAREDE_TOPO + 10)
-				_proxima()
-		5:
-			if _quadros == 2:
-				conferir(_estacao.interagir() == "porta", "porta ao alcance")
-				conferir(_estacao.fala_visivel().contains("permissão"), "porta trancada fala de permissão")
-				j.position = Vector2(384, 300)
-				_proxima()
-		6:
-			if _quadros == 30:
-				conferir(_estacao.fala_visivel() == "", "a fala fecha ao se afastar")
-				var camera: Camera2D = j.get_node("Camera")
-				conferir(camera.is_current() and camera.limit_right == Estacao.LARGURA and camera.limit_bottom == Estacao.ALTURA,
-					"câmera segue o jogador, presa à sala")
-				print("estacao: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
-				quit(0 if _falhas == 0 else 1)
-				return true
+	var etapa := _etapa
+	call("_etapa_%d" % _etapa, _estacao.jogador, _estacao.mapa)
+	if _etapa == -1:
+		return true
 	if _quadros > 600:
-		conferir(false, "etapa %d não terminou" % _etapa)
+		conferir(false, "etapa %d não terminou" % etapa)
 		quit(1)
 		return true
 	return false
+
+
+func _etapa_0(j: Pinguim, mapa: Mapa) -> void:
+	conferir(j.sprite.animation == "parado_norte", "jogador começa parado, olhando a porta")
+	conferir(_estacao.interativo_perto().is_empty(), "nada perto no começo")
+	conferir(_estacao.terreno.get_used_cells().size() == mapa.largura * mapa.altura, "terreno cobre o mapa")
+	j.controlado = false # o teste escreve em entrada no lugar do teclado
+	_inicio = j.position
+	j.entrada = Vector2(1, 1).normalized()
+	_proxima()
+
+
+func _etapa_1(j: Pinguim, mapa: Mapa) -> void:
+	if _quadros == 30:
+		var andado := j.position - _inicio
+		conferir(absf(andado.x - andado.y) < 0.5 and andado.x > 20, "anda na diagonal: %s" % andado)
+		conferir(j.sprite.animation == "andar_sudeste", "anima andando para sudeste")
+		var esperado := j.velocidade * 30.0 / Engine.physics_ticks_per_second
+		conferir(absf(andado.length() - esperado) < 1.0, "diagonal na mesma velocidade (%.1f de %.1f)" % [andado.length(), esperado])
+		# Embaixo de uma parede livre da sala de entrada, andando para cima.
+		var r: Rect2i = mapa.sala("entrada")["rect"]
+		_alvo = Vector2i(-1, -1)
+		for x in range(r.position.x, r.end.x):
+			var c := Vector2i(x, r.position.y + 2)
+			if mapa.objeto_em(Vector2i(x, r.position.y)).is_empty() and mapa.andavel(c) and c != mapa.npc:
+				_alvo = c
+				break
+		conferir(_alvo.x >= 0, "achou uma parede livre")
+		_ir(_alvo, Vector2.UP)
+		_proxima()
+
+
+func _etapa_2(j: Pinguim, mapa: Mapa) -> void:
+	if _quadros == 120:
+		var topo := float(_alvo.y - 2) * PECA # a borda de baixo da parede
+		conferir(j.position.y > topo - 4 and j.position.y < topo + 12, "parede segura o jogador (y = %.1f, parede em %.0f)" % [j.position.y, topo])
+		conferir(j.sprite.animation == "andar_norte", "anima andando para o norte")
+		# Na beira do mar, andando para a água.
+		var beira := _beira_do_mar()
+		conferir(beira[0].x >= 0, "achou a beira do mar")
+		_alvo = beira[0]
+		_passo = beira[1]
+		_ir(_alvo, Vector2(_passo))
+		_proxima()
+
+
+func _etapa_3(j: Pinguim, mapa: Mapa) -> void:
+	if _quadros == 120:
+		var celula := _estacao.celula_de(j.position)
+		conferir(not mapa.e_alto(celula), "a água segura o jogador (parou em %s, beira %s)" % [celula, _alvo])
+		conferir(j.position.distance_to(Estacao.centro(_alvo)) > 4, "andou até a água")
+		var crt: Vector2i = mapa.objetos_da("crt")[0]["celula"]
+		_alvo = crt
+		_ir(crt + Vector2i(0, 2), Vector2.UP)
+		_proxima()
+
+
+func _etapa_4(j: Pinguim, mapa: Mapa) -> void:
+	if _quadros == 120:
+		var base := Estacao.centro(_alvo).y + PECA / 2.0
+		conferir(j.position.y > base and j.position.y < base + 24, "o CRT colide (y = %.1f, base em %.0f)" % [j.position.y, base])
+		conferir(_estacao.interativo_perto().get("nome") == "crt", "CRT ao alcance")
+		j.entrada = Vector2.ZERO
+		j.position = _estacao.npc.position + Vector2(24, 8)
+		_proxima()
+
+
+func _etapa_5(j: Pinguim, mapa: Mapa) -> void:
+	if _quadros == 2:
+		conferir(j.sprite.animation.begins_with("parado_"), "parado sem entrada")
+		conferir(_estacao.interagir() == "npc", "conversa com o NPC")
+		conferir(_estacao.fala_visivel().contains("ls"), "NPC fala do terminal")
+		conferir(_estacao.npc.direcao == Pinguins.direcao_de(Vector2(24, 8)), "NPC vira para o jogador")
+		conferir(_estacao.interagir() == "" and _estacao.fala_visivel() == "", "interagir de novo fecha a fala")
+		var servidor := mapa.sala("servidor")
+		_alvo = servidor["porta"]
+		_passo = _lado_de_fora(_alvo, servidor["rect"])
+		j.position = Estacao.centro(_alvo + _passo)
+		j.entrada = -Vector2(_passo)
+		_proxima()
+
+
+func _etapa_6(j: Pinguim, mapa: Mapa) -> void:
+	if _quadros == 60:
+		conferir(_estacao.celula_de(j.position) == _alvo + _passo, "o portão trancado segura o jogador")
+		j.entrada = Vector2.ZERO
+		conferir(_estacao.interagir() == "porta", "porta ao alcance")
+		conferir(_estacao.fala_visivel().contains("permissão"), "porta trancada fala de permissão")
+		_estacao.interagir()
+		var painel: Vector2i = mapa.objetos_da("painel")[0]["celula"]
+		j.position = Estacao.centro(painel + _passo)
+		_proxima()
+
+
+func _etapa_7(j: Pinguim, mapa: Mapa) -> void:
+	if _quadros == 2:
+		conferir(_estacao.interagir() == "painel", "painel ao alcance")
+		conferir(_estacao.fala_visivel().contains("ACESSO NEGADO"), "painel nega o acesso")
+		j.position = Estacao.centro(mapa.inicio)
+		_proxima()
+
+
+func _etapa_8(j: Pinguim, mapa: Mapa) -> void:
+	if _quadros == 30:
+		conferir(_estacao.fala_visivel() == "", "a fala fecha ao se afastar")
+		var camera: Camera2D = j.get_node("Camera")
+		conferir(camera.is_current() and camera.limit_right == mapa.largura * PECA and camera.limit_bottom == mapa.altura * PECA,
+			"câmera segue o jogador, presa ao mapa")
+		print("estacao: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
+		quit(0 if _falhas == 0 else 1)
+		_etapa = -1
+
+
+func _ir(celula: Vector2i, direcao: Vector2) -> void:
+	var j := _estacao.jogador
+	j.entrada = Vector2.ZERO
+	j.position = Estacao.centro(celula)
+	j.velocity = Vector2.ZERO
+	j.entrada = direcao
+
+
+## Uma célula de chão com mar logo ao lado (e chão atrás, para o teste ter onde ficar): [célula, passo].
+func _beira_do_mar() -> Array:
+	var mapa := _estacao.mapa
+	for y in range(2, mapa.altura - 2):
+		for x in range(2, mapa.largura - 2):
+			var c := Vector2i(x, y)
+			if not mapa.andavel(c):
+				continue
+			for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if mapa.e_alto(c + d) and mapa.bioma(c + d) == GeradorMapa.MAR and mapa.e_alto(c + d * 2) and mapa.andavel(c - d):
+					return [c, d]
+	return [Vector2i(-1, -1), Vector2i.ZERO]
+
+
+## Direção da porta para o lado que não é a sala trancada.
+func _lado_de_fora(porta: Vector2i, sala: Rect2i) -> Vector2i:
+	for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		if not sala.has_point(porta + d) and _estacao.mapa.andavel(porta + d):
+			return d
+	return Vector2i.ZERO
 
 
 func _proxima() -> void:

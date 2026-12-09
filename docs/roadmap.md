@@ -38,6 +38,8 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 - [x] Importar os cinco pinguins com âncora nos pés ([auditoria](assets/auditoria-sprites.md), `tools/sprites/importar.py`)
 - [x] Movimento em 8 direções normalizado, câmera e colisão
 - [x] Uma sala da estação polar com porta, CRT e NPC
+- [x] Tilesets e objetos do PixelLab importados, com o tipo de cada terreno (chão, parede, água) e colisão ([tiles](assets/tiles.md))
+- [x] Gerador de mapas por semente: ilha, prédio com salas, portas e objetos, sempre com caminho até o CRT
 
 ## M4 — Context Is Everything (1–2 semanas)
 

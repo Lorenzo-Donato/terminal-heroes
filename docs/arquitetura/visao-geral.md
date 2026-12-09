@@ -56,3 +56,10 @@ sequenceDiagram
 ## Frontend
 
 `apps/godot` contém o projeto Godot. Ele não executa processos nem decide nada sobre o laboratório: só desenha, lê input e conversa com o labd pelo [protocolo](protocolo.md).
+
+| Pasta | O que tem |
+| --- | --- |
+| `scripts/terminal` | Cliente do labd, protocolo e o terminal desenhado |
+| `scripts/mundo` | Estação: `GeradorMapa` (mapa por semente), `Mapa` (grade, salas, objetos, alcance), `GerenciadorTiles` (TileSet com colisão por tipo de terreno), `Objeto`, `Pinguim` e `Estacao` |
+| `assets/` | Pinguins, tiles e objetos importados por `tools/sprites` e `tools/tiles` ([tiles](../assets/tiles.md)) |
+| `testes/` | Testes de unidade, da estação com física e ponta a ponta |

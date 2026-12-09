@@ -13,7 +13,7 @@ Um RPG educacional de exploração em que pequenos pinguins aprendem Linux, Bash
 
 ## Estado
 
-O projeto está no **M2 — The Living Terminal**: o labd já cria, reseta e destrói laboratórios Linux reais em contêineres Podman rootless e abre neles um terminal interativo de verdade. Ainda não há jogo jogável na Godot. O plano completo está no [roadmap](docs/roadmap.md).
+O projeto concluiu o **M3 — The First Penguin**: o labd cria, reseta e destrói laboratórios Linux reais em contêineres Podman rootless e abre neles um terminal interativo de verdade, e a Godot já tem uma estação polar gerada por semente, onde o pinguim anda, colide com paredes e água e usa o CRT para abrir o terminal. O próximo passo é o M4 (contexto de input e terminal sobre a exploração). O plano completo está no [roadmap](docs/roadmap.md).
 
 | Parte | Estado |
 | --- | --- |
@@ -25,7 +25,8 @@ O projeto está no **M2 — The Living Terminal**: o labd já cria, reseta e des
 | Arquitetura em portas e adaptadores com 11 fitness functions no CI | Implementado e testado |
 | Projeto Godot 4.7 com configuração de pixel art e tela inicial | Implementado, abre em modo headless |
 | Terminal desenhado na Godot (libghostty-vt e protocolo local) | Implementado; testado de ponta a ponta no CI |
-| Estação polar: cinco pinguins, movimento em 8 direções, primeira sala com CRT, NPC e porta | Implementado; testado com física no CI |
+| Estação polar: cinco pinguins, movimento em 8 direções, câmera e colisão | Implementado; testado com física no CI |
+| Mapa gerado por semente com os tilesets e objetos do PixelLab: ilha, salas, portas, CRT, NPC, servidor trancado | Implementado; testado em várias sementes no CI |
 | Missões | Planejado (M4 e M5) |
 | Máquinas virtuais QEMU, Windows | Planejado (M6) |
 
@@ -60,7 +61,7 @@ Para usar um laboratório na mão:
 
 ## Abrir o jogo
 
-Instale a [Godot 4.7](https://godotengine.org/download), compile o labd com o emulador (`-DTH_GHOSTTY=ON`, veja o [CONTRIBUTING](CONTRIBUTING.md)) e construa a imagem do laboratório. Depois abra `apps/godot/project.godot` e rode. Na tela inicial, Enter abre o terminal ligado a um laboratório Linux de verdade. A Godot procura o labd em `build/libs/labd/labd`; para usar outro caminho, defina `TH_LABD`.
+Instale a [Godot 4.7](https://godotengine.org/download), compile o labd com o emulador (`-DTH_GHOSTTY=ON`, veja o [CONTRIBUTING](CONTRIBUTING.md)) e construa a imagem do laboratório. Depois abra `apps/godot/project.godot` e rode. Na tela inicial, Enter entra na estação: WASD ou setas para andar, E ou espaço para interagir. O CRT bege abre o terminal ligado a um laboratório Linux de verdade. A Godot procura o labd em `build/libs/labd/labd`; para usar outro caminho, defina `TH_LABD`.
 
 ## Documentos
 
@@ -68,7 +69,7 @@ Instale a [Godot 4.7](https://godotengine.org/download), compile o labd com o em
 - [Roadmap](docs/roadmap.md)
 - [ADRs](docs/adr/README.md)
 - [Modelo de ameaças](docs/seguranca.md)
-- [Direção de arte](docs/direcao-de-arte.md) e [auditoria dos sprites](docs/assets/auditoria-sprites.md)
+- [Direção de arte](docs/direcao-de-arte.md), [auditoria dos sprites](docs/assets/auditoria-sprites.md) e [tiles, objetos e gerador de mapas](docs/assets/tiles.md)
 - [Protocolo frontend ↔ labd](docs/arquitetura/protocolo.md) (rascunho)
 - [Project Genesis](docs/design/project-genesis.md), o documento de visão original
 

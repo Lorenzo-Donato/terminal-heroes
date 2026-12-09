@@ -1,36 +1,36 @@
 class_name Estacao
 extends Node2D
-## Primeira sala da estação polar (M3): o jogador anda em 8 direções, a câmera o segue dentro
-## da sala, as paredes e os móveis colidem, e três coisas respondem ao botão de interagir:
-## o CRT (abre o terminal vivo), o pinguim da estação (conversa) e a porta (trancada).
-## Sem tileset ainda: chão, paredes e móveis são desenhados aqui, na paleta do jogo.
+## A estação polar (M3): mapa gerado pelo GeradorMapa, desenhado com o GerenciadorTiles (paredes
+## e água colidem), objetos do PixelLab e os pinguins. O jogador anda em 8 direções, a câmera o
+## segue presa ao mapa, e quatro coisas respondem ao botão de interagir: o CRT (abre o terminal
+## vivo), o pinguim da estação (conversa), a porta trancada do servidor e o painel ao lado dela.
 
-const LARGURA := 768
-const ALTURA := 448
-const PAREDE_TOPO := 64 # a face da parede de cima aparece na vista de cima baixa
-const PAREDE := 16
-const ALCANCE := 30.0 # distância dos pés até um objeto para interagir
+const ALCANCE := 40.0 # dos pés do jogador até o centro da célula do objeto
 
-const COR_CHAO_A := Color("#1b2a2e")
-const COR_CHAO_B := Color("#203236")
-const COR_JUNTA := Color("#13201f")
-const COR_PAREDE := Color("#2b3f47")
-const COR_PAREDE_TOPO := Color("#3d5661")
-const COR_RODAPE := Color("#0f1a1c")
-const COR_PORTA := Color("#4a3a2a")
-const COR_AVISO := Color("#e0b44c")
 const COR_TELA := Color("#0c1612")
 const COR_FOSFORO := Color("#85c78a")
-const POSICAO_CRT := Vector2(600, 124)
 
 const FALAS := {
-	"npc": "Bem-vindo à estação Antarctica! Aquele CRT ali fala com o servidor. Experimenta um ls.",
+	"npc": "Bem-vindo à estação Antarctica! Aquele CRT bege fala com o servidor. Experimenta um ls.",
 	"porta": "Trancada. Uma placa diz: \"Sala do servidor. Só com permissão.\"",
+	"painel": "O painel pisca: ACESSO NEGADO. Quem tem permissão para abrir isto?",
+}
+const DICAS := {
+	"crt": "E: usar o terminal",
+	"npc": "E: conversar",
+	"porta": "E: abrir a porta",
+	"painel": "E: ler o painel",
 }
 
+## Semente do mapa: a mesma semente, a mesma estação.
+@export var semente := 7
+
+var mapa: Mapa
+var tiles: GerenciadorTiles
+var terreno: TileMapLayer
 var jogador: Pinguim
 var npc: Pinguim
-## Coisas com que se interage: nome, ponto de interação (pés do jogador perto dele) e dica.
+## Coisas com que se interage: nome, ponto (centro da célula) e dica.
 var interativos: Array[Dictionary] = []
 var _dica: Label
 var _caixa: PanelContainer
@@ -40,21 +40,55 @@ var _fala: Label
 func _ready() -> void:
 	Controles.registrar()
 	y_sort_enabled = true
-	_criar_paredes()
-	var crt := Crt.new()
-	crt.name = "CRT"
-	crt.position = POSICAO_CRT
-	add_child(crt)
-	npc = _criar_pinguim("peng-npc", Vector2(200, 210), 1)
-	jogador = _criar_pinguim("peng-000", Vector2(384, 320), 4)
+	tiles = GerenciadorTiles.carregar()
+	mapa = GeradorMapa.gerar(semente)
+	_desenhar_terreno()
+	for info in mapa.objetos:
+		add_child(Objeto.criar(info))
+	npc = _criar_pinguim("peng-npc", centro(mapa.npc), 0)
+	jogador = _criar_pinguim("peng-000", centro(mapa.inicio), 4)
 	jogador.controlado = true
 	_criar_camera()
-	interativos = [
-		{"nome": "crt", "ponto": POSICAO_CRT + Vector2(0, 14), "dica": "E: usar o terminal"},
-		{"nome": "npc", "ponto": npc.position, "dica": "E: conversar"},
-		{"nome": "porta", "ponto": Vector2(LARGURA / 2.0, PAREDE_TOPO + 8), "dica": "E: abrir a porta"},
-	]
+	interativos.append({"nome": "npc", "ponto": npc.position, "dica": DICAS["npc"]})
+	for info in mapa.objetos:
+		if not str(info["interacao"]).is_empty():
+			interativos.append({"nome": info["interacao"], "ponto": centro(info["celula"]), "dica": DICAS[info["interacao"]]})
 	_criar_interface()
+
+
+## Centro de uma célula em pixels (os pés de quem está nela).
+static func centro(celula: Vector2i) -> Vector2:
+	return Vector2(celula) * GerenciadorTiles.PECA + Vector2.ONE * (GerenciadorTiles.PECA / 2.0)
+
+
+func celula_de(ponto: Vector2) -> Vector2i:
+	return Vector2i((ponto / GerenciadorTiles.PECA).floor())
+
+
+func _desenhar_terreno() -> void:
+	terreno = TileMapLayer.new()
+	terreno.name = "Terreno"
+	terreno.tile_set = tiles.tileset
+	terreno.z_index = -10 # sempre embaixo dos objetos e pinguins, que se ordenam por Y
+	add_child(terreno)
+	for y in mapa.altura:
+		for x in mapa.largura:
+			var c := Vector2i(x, y)
+			var bioma := mapa.bioma(c)
+			var alto := mapa.e_alto(c)
+			var m := 0
+			if alto:
+				var tipo_alto := tiles.tipo(bioma, true)
+				m = GerenciadorTiles.mascara(func(dx: int, dy: int) -> bool: return _liga(c + Vector2i(dx, dy), tipo_alto))
+			terreno.set_cell(c, tiles.fonte(bioma), tiles.peca(bioma, alto, m, c))
+
+
+## Um vizinho liga com uma célula alta quando também é alto do mesmo tipo (parede com parede,
+## água com água), mesmo sendo de outro tileset. Fora do mapa conta como ligado.
+func _liga(c: Vector2i, tipo_alto: String) -> bool:
+	if not mapa.dentro(c):
+		return true
+	return mapa.e_alto(c) and tiles.tipo(mapa.bioma(c), true) == tipo_alto
 
 
 func _process(_delta: float) -> void:
@@ -120,35 +154,13 @@ func _criar_pinguim(personagem: String, posicao: Vector2, direcao: int) -> Pingu
 	return p
 
 
-func _criar_paredes() -> void:
-	var corpo := StaticBody2D.new()
-	corpo.name = "Paredes"
-	add_child(corpo)
-	for r in [
-		Rect2(0, 0, LARGURA, PAREDE_TOPO), # parede de cima (com a porta, que está trancada)
-		Rect2(0, ALTURA - PAREDE, LARGURA, PAREDE),
-		Rect2(0, 0, PAREDE, ALTURA),
-		Rect2(LARGURA - PAREDE, 0, PAREDE, ALTURA),
-	]:
-		_retangulo_solido(corpo, r)
-
-
-func _retangulo_solido(corpo: StaticBody2D, r: Rect2) -> void:
-	var forma := CollisionShape2D.new()
-	var retangulo := RectangleShape2D.new()
-	retangulo.size = r.size
-	forma.shape = retangulo
-	forma.position = r.get_center()
-	corpo.add_child(forma)
-
-
 func _criar_camera() -> void:
 	var camera := Camera2D.new()
 	camera.name = "Camera"
 	camera.limit_left = 0
 	camera.limit_top = 0
-	camera.limit_right = LARGURA
-	camera.limit_bottom = ALTURA
+	camera.limit_right = mapa.largura * GerenciadorTiles.PECA
+	camera.limit_bottom = mapa.altura * GerenciadorTiles.PECA
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 8.0
 	jogador.add_child(camera)
@@ -179,31 +191,3 @@ func _criar_interface() -> void:
 	_caixa.add_child(_fala)
 	_caixa.hide()
 	camada.add_child(_caixa)
-
-
-func _draw() -> void:
-	_desenhar_chao()
-	_desenhar_paredes()
-
-
-func _desenhar_chao() -> void:
-	for y in range(PAREDE_TOPO, ALTURA, 32):
-		for x in range(0, LARGURA, 32):
-			var cor := COR_CHAO_A if (x / 32 + y / 32) % 2 == 0 else COR_CHAO_B
-			draw_rect(Rect2(x, y, 32, 32), cor)
-			draw_rect(Rect2(x, y, 32, 32), COR_JUNTA, false)
-
-
-func _desenhar_paredes() -> void:
-	draw_rect(Rect2(0, 0, LARGURA, PAREDE_TOPO), COR_PAREDE)
-	draw_rect(Rect2(0, 0, LARGURA, 10), COR_PAREDE_TOPO)
-	draw_rect(Rect2(0, PAREDE_TOPO - 4, LARGURA, 4), COR_RODAPE)
-	# Porta da sala do servidor, com a placa de aviso.
-	var porta := Rect2(LARGURA / 2.0 - 20, 14, 40, PAREDE_TOPO - 14)
-	draw_rect(porta, COR_PORTA)
-	draw_rect(porta, COR_RODAPE, false, 2.0)
-	draw_rect(Rect2(porta.position + Vector2(12, 10), Vector2(16, 8)), COR_AVISO)
-	draw_rect(Rect2(LARGURA / 2.0 + 12, 38, 3, 6), COR_AVISO) # maçaneta
-	draw_rect(Rect2(0, 0, PAREDE, ALTURA), COR_PAREDE)
-	draw_rect(Rect2(LARGURA - PAREDE, 0, PAREDE, ALTURA), COR_PAREDE)
-	draw_rect(Rect2(0, ALTURA - PAREDE, LARGURA, PAREDE), COR_PAREDE_TOPO)
