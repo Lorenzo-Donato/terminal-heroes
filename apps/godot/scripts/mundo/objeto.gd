@@ -2,10 +2,12 @@ class_name Objeto
 extends StaticBody2D
 ## Um objeto do mapa (alarme, câmera, terminal, CRT, portão, painel, cofre), com o sprite do
 ## PixelLab apoiado pela base no pé da célula. Objetos de chão colidem só na base; portões
-## colidem na célula inteira; objetos de parede não colidem.
+## colidem na célula inteira; objetos de parede não colidem e ficam no alto da parede. O tamanho
+## de cada categoria já vem certo da importação (tools/sprites/importar_objetos.py, ESCALAS).
 
 const PASTA := "res://assets/objetos/"
-const QUADRO := 48
+const QUADRO := 48 # tamanho original dos quadros, se o manifesto não disser
+const ALTURA_NA_PAREDE := 10.0 # quanto os objetos de parede sobem a partir do pé da célula
 
 static var _manifesto := {}
 
@@ -36,7 +38,9 @@ func _ready() -> void:
 	sprite = Sprite2D.new()
 	sprite.texture = load(PASTA + str(m.get("arquivo", "")))
 	sprite.centered = false
-	sprite.offset = Vector2(-QUADRO / 2.0, -float(m.get("base", QUADRO)))
+	var quadro := float(m.get("quadro", QUADRO))
+	var subir := ALTURA_NA_PAREDE if dados["lugar"] == "parede" else 0.0
+	sprite.offset = Vector2(-quadro / 2.0, -float(m.get("base", quadro)) - subir)
 	add_child(sprite)
 	match dados["lugar"]:
 		"chao":

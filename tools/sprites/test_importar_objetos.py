@@ -48,13 +48,33 @@ class TestesObjetos(unittest.TestCase):
             self.assertEqual(ids, ["cofre-00", "cofre-01", "portao-00"])
             cofre = tudo["objetos"][0]
             self.assertEqual((cofre["categoria"], cofre["lugar"]), ("cofre", "chao"))
-            self.assertEqual(cofre["base"], 44)  # da vista south
-            self.assertEqual(cofre["largura"], 20)
+            lado = round(48 * io_.ESCALAS["cofre"])
+            self.assertEqual(cofre["quadro"], lado)
+            self.assertAlmostEqual(cofre["base"], 44 * io_.ESCALAS["cofre"], delta=1.5)  # da vista south
+            self.assertAlmostEqual(cofre["largura"], 20 * io_.ESCALAS["cofre"], delta=1.5)
+            self.assertEqual(Image.open(saida / "cofre-00.png").size, (lado, lado))
             portao = tudo["objetos"][2]
             self.assertEqual(portao["lugar"], "porta")
             self.assertEqual(portao["abrir"]["quadros"], 4)
-            self.assertEqual(Image.open(saida / "portao-00-abrir.png").size, (48 * 4, 48))
-            self.assertEqual(json.loads((saida / "objetos.json").read_text(encoding="utf-8"))["quadro"], 48)
+            lado_portao = portao["quadro"]
+            self.assertEqual(Image.open(saida / "portao-00-abrir.png").size, (lado_portao * 4, lado_portao))
+            self.assertEqual(json.loads((saida / "objetos.json").read_text(encoding="utf-8"))["versao"], 2)
+
+    def test_escalas_em_proporcao(self):
+        e = io_.ESCALAS
+        self.assertEqual(set(e), {c for c, _ in io_.CATEGORIAS.values()})
+        self.assertLess(e["alarme"], e["camera"])
+        self.assertLess(e["camera"], e["crt"])
+        self.assertLess(e["crt"], e["cofre"])
+        self.assertTrue(all(0 < v <= 1 for v in e.values()))
+        self.assertEqual(round(48 * e["portao"]), 36)  # bbox de ~43 px vira a largura da porta (32 px)
+
+    def test_reduzir_mantem_alfa_binario(self):
+        imagem = Image.open(io.BytesIO(_png(44)))
+        menor = io_.reduzir(imagem, 0.5)
+        self.assertEqual(menor.size, (24, 24))
+        self.assertTrue(set(menor.getchannel("A").getdata()) <= {0, 255})
+        self.assertIs(io_.reduzir(imagem, 1.0), imagem)
 
     def test_toda_categoria_tem_lugar_conhecido(self):
         for categoria, lugar in io_.CATEGORIAS.values():

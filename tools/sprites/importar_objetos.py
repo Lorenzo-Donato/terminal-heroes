@@ -41,6 +41,34 @@ CATEGORIAS = {
 }
 
 
+# Escala de cada categoria na importação. Os quadros do PixelLab vêm todos em 48x48, então um
+# alarme sai do tamanho de um cofre. A referência é o pinguim (cerca de 34 px de altura, ~1 m no
+# jogo) e a célula de 32 px: alarme e painel com ~14 px, câmera com ~16 px (o mínimo que ainda se lê), rádio na altura da
+# barriga do pinguim, CRT e terminal no peito, cofre quase da altura dele e o portão com a largura
+# exata da porta (uma célula).
+ESCALAS = {
+    "alarme": 0.36,
+    "painel": 0.4,
+    "camera": 0.42,
+    "radio": 0.5,
+    "crt": 0.6,
+    "cofre": 0.68,
+    "terminal": 0.72,
+    "portao": 0.75,
+}
+
+
+def reduzir(imagem: Image.Image, escala: float) -> Image.Image:
+    """Reduz pixel art: média por área (BOX) e alfa binário, para as bordas continuarem nítidas."""
+    if escala >= 1.0:
+        return imagem
+    lado = max(1, round(imagem.width * escala))
+    menor = imagem.resize((lado, lado), Image.Resampling.BOX)
+    alfa = menor.getchannel("A").point(lambda a: 255 if a >= 128 else 0)
+    menor.putalpha(alfa)
+    return menor
+
+
 class ErroObjetos(Exception):
     pass
 
@@ -89,26 +117,28 @@ def importar(origem: Path, saida: Path) -> dict:
     objetos = []
     for prefixo, caminhos in sorted(grupos.items(), key=lambda g: CATEGORIAS[g[0]][0]):
         categoria, lugar = CATEGORIAS[prefixo]
+        escala = ESCALAS.get(categoria, 1.0)
         for n, caminho in enumerate(sorted(caminhos, key=_ordem)):
             ident = f"{categoria}-{n:02}"
             with zipfile.ZipFile(caminho) as zipe:
                 nomes = zipe.namelist()
-                vista = _abrir(zipe, _vista(nomes))
-                quadros = [_abrir(zipe, q) for q in _animacao(nomes)]
+                vista = reduzir(_abrir(zipe, _vista(nomes)), escala)
+                quadros = [reduzir(_abrir(zipe, q), escala) for q in _animacao(nomes)]
+            lado = vista.width
             caixa = vista.getchannel("A").getbbox()
             if caixa is None:
                 raise ErroObjetos(f"{caminho.name}: vista transparente")
             vista.save(saida / f"{ident}.png", optimize=True)
             item = {"id": ident, "categoria": categoria, "lugar": lugar, "arquivo": f"{ident}.png",
-                    "base": caixa[3], "largura": caixa[2] - caixa[0]}
+                    "quadro": lado, "base": caixa[3], "largura": caixa[2] - caixa[0], "altura": caixa[3] - caixa[1]}
             if quadros:
-                tira = Image.new("RGBA", (QUADRO * len(quadros), QUADRO))
+                tira = Image.new("RGBA", (lado * len(quadros), lado))
                 for i, q in enumerate(quadros):
-                    tira.paste(q, (i * QUADRO, 0))
+                    tira.paste(q, (i * lado, 0))
                 tira.save(saida / f"{ident}-abrir.png", optimize=True)
                 item["abrir"] = {"arquivo": f"{ident}-abrir.png", "quadros": len(quadros)}
             objetos.append(item)
-    tudo = {"versao": 1, "quadro": QUADRO, "objetos": objetos}
+    tudo = {"versao": 2, "objetos": objetos}
     (saida / "objetos.json").write_text(json.dumps(tudo, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return tudo
 

@@ -44,18 +44,20 @@ No jogo, `GerenciadorTiles` monta o `TileSet` a partir do manifesto. As peças a
 
 ## Objetos
 
-85 objetos de 48x48 em 8 categorias. O lugar decide a colisão:
+85 objetos em 8 categorias. O PixelLab entrega todos em quadros de 48x48, então o importador reduz cada categoria para uma proporção que faça sentido ao lado do pinguim (cerca de 34 px de altura, ~1 m no jogo) e da célula de 32 px. A redução usa média por área e alfa binário, para as bordas da pixel art continuarem nítidas. O lugar decide a colisão.
 
-| Categoria | Quantos | Lugar | Colisão |
-| --- | --- | --- | --- |
-| alarme | 16 | parede | nenhuma |
-| camera | 16 | parede | nenhuma |
-| painel | 1 | parede | nenhuma |
-| terminal | 16 | chao | na base |
-| crt | 1 | chao | na base |
-| radio | 1 | chao | na base |
-| cofre | 16 | chao | na base |
-| portao | 18 | porta | a célula inteira |
+| Categoria | Quantos | Escala | Altura no jogo | Lugar | Colisão |
+| --- | --- | --- | --- | --- | --- |
+| alarme | 16 | 0,36 | ~15 px | parede | nenhuma |
+| painel | 1 | 0,40 | ~14 px | parede | nenhuma |
+| camera | 16 | 0,42 | ~16 px | parede | nenhuma |
+| radio | 1 | 0,50 | ~20 px | chao | na base |
+| crt | 1 | 0,60 | ~23 px | chao | na base |
+| cofre | 16 | 0,68 | ~31 px | chao | na base |
+| terminal | 16 | 0,72 | ~32 px | chao | na base |
+| portao | 18 | 0,75 | ~32 px, a largura da porta | porta | a célula inteira |
+
+Objetos de parede ficam 10 px acima do pé da célula, no alto da parede.
 
 Alguns portões trazem a animação de abrir, guardada em tira (`<id>-abrir.png`) para o M5.
 
