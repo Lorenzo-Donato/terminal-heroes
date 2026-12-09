@@ -63,11 +63,24 @@ class TestesObjetos(unittest.TestCase):
     def test_escalas_em_proporcao(self):
         e = io_.ESCALAS
         self.assertEqual(set(e), {c for c, _ in io_.CATEGORIAS.values()})
-        self.assertLess(e["alarme"], e["camera"])
-        self.assertLess(e["camera"], e["crt"])
+        for pequeno in ("alarme", "camera", "painel", "radio", "crt"):
+            self.assertEqual(e[pequeno], io_.METADE, pequeno)
         self.assertLess(e["crt"], e["cofre"])
         self.assertTrue(all(0 < v <= 1 for v in e.values()))
         self.assertEqual(round(48 * e["portao"]), 36)  # bbox de ~43 px vira a largura da porta (32 px)
+
+    def test_metade_e_exata_e_nao_mistura_cores(self):
+        imagem = Image.new("RGBA", (4, 4), (0, 0, 0, 0))
+        for x in range(4):
+            imagem.putpixel((x, 0), (10, 10, 10, 255))   # contorno escuro de 1 px
+            imagem.putpixel((x, 1), (200, 50, 50, 255))  # corpo vermelho
+        imagem.putpixel((0, 3), (200, 50, 50, 255))      # pixel solto: some
+        menor = io_.reduzir(imagem, io_.METADE)
+        self.assertEqual(menor.size, (2, 2))
+        self.assertEqual(menor.getpixel((0, 0)), (10, 10, 10, 255))  # empate: o contorno ganha
+        self.assertEqual(menor.getpixel((0, 1))[3], 0)
+        cores_novas = {c for c in menor.getdata() if c[3]} - {(10, 10, 10, 255), (200, 50, 50, 255)}
+        self.assertEqual(cores_novas, set())
 
     def test_reduzir_mantem_alfa_binario(self):
         imagem = Image.open(io.BytesIO(_png(44)))

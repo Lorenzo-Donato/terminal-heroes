@@ -43,25 +43,58 @@ CATEGORIAS = {
 
 # Escala de cada categoria na importação. Os quadros do PixelLab vêm todos em 48x48, então um
 # alarme sai do tamanho de um cofre. A referência é o pinguim (cerca de 34 px de altura, ~1 m no
-# jogo) e a célula de 32 px: alarme e painel com ~14 px, câmera com ~16 px (o mínimo que ainda se lê), rádio na altura da
-# barriga do pinguim, CRT e terminal no peito, cofre quase da altura dele e o portão com a largura
-# exata da porta (uma célula).
+# jogo) e a célula de 32 px.
+#
+# Pixel art não se reduz bem por fração: média borra e vizinho mais próximo come linhas inteiras
+# (o objeto fica "esmagado"). Por isso os objetos pequenos usam METADE, uma redução exata 2:1 em que
+# cada bloco 2x2 vira um pixel com a cor que mais aparece nele (a paleta continua a mesma e o
+# contorno não some). Alarme, câmera, painel, rádio e CRT ficam com 18 a 22 px, nítidos. Cofre,
+# terminal e portão precisam de tamanhos entre a metade e o original (o portão tem de caber na
+# porta), e por isso ainda usam fração; o ideal para eles é gerar no PixelLab já no tamanho final.
+METADE = 0.5
 ESCALAS = {
-    "alarme": 0.36,
-    "painel": 0.4,
-    "camera": 0.42,
-    "radio": 0.5,
-    "crt": 0.6,
+    "alarme": METADE,
+    "painel": METADE,
+    "camera": METADE,
+    "radio": METADE,
+    "crt": METADE,
     "cofre": 0.68,
     "terminal": 0.72,
     "portao": 0.75,
 }
 
 
+def _cor_do_bloco(pixels: list[tuple[int, int, int, int]]) -> tuple[int, int, int, int]:
+    """A cor que mais aparece entre os pixels opacos do bloco; no empate, a mais escura (contorno)."""
+    opacos = [p for p in pixels if p[3] >= 128]
+    if len(opacos) * 2 < len(pixels):
+        return (0, 0, 0, 0)
+    contagem: dict[tuple[int, int, int, int], int] = {}
+    for p in opacos:
+        cor = (p[0], p[1], p[2], 255)
+        contagem[cor] = contagem.get(cor, 0) + 1
+    return max(contagem, key=lambda c: (contagem[c], -(c[0] + c[1] + c[2])))
+
+
+def reduzir_metade(imagem: Image.Image) -> Image.Image:
+    """Redução exata 2:1 de pixel art, sem misturar cores."""
+    largura, altura = imagem.width // 2, imagem.height // 2
+    menor = Image.new("RGBA", (largura, altura))
+    origem = imagem.load()
+    destino = menor.load()
+    for y in range(altura):
+        for x in range(largura):
+            bloco = [origem[2 * x + dx, 2 * y + dy] for dy in (0, 1) for dx in (0, 1)]
+            destino[x, y] = _cor_do_bloco(bloco)
+    return menor
+
+
 def reduzir(imagem: Image.Image, escala: float) -> Image.Image:
-    """Reduz pixel art: média por área (BOX) e alfa binário, para as bordas continuarem nítidas."""
+    """Reduz pixel art: METADE é exata; outras frações usam média por área e alfa binário."""
     if escala >= 1.0:
         return imagem
+    if escala == METADE:
+        return reduzir_metade(imagem)
     lado = max(1, round(imagem.width * escala))
     menor = imagem.resize((lado, lado), Image.Resampling.BOX)
     alfa = menor.getchannel("A").point(lambda a: 255 if a >= 128 else 0)

@@ -44,15 +44,17 @@ No jogo, `GerenciadorTiles` monta o `TileSet` a partir do manifesto. As peças a
 
 ## Objetos
 
-85 objetos em 8 categorias. O PixelLab entrega todos em quadros de 48x48, então o importador reduz cada categoria para uma proporção que faça sentido ao lado do pinguim (cerca de 34 px de altura, ~1 m no jogo) e da célula de 32 px. A redução usa média por área e alfa binário, para as bordas da pixel art continuarem nítidas. O lugar decide a colisão.
+85 objetos em 8 categorias. O PixelLab entrega todos em quadros de 48x48, então o importador reduz cada categoria para uma proporção que faça sentido ao lado do pinguim (cerca de 34 px de altura, ~1 m no jogo) e da célula de 32 px. O lugar decide a colisão.
+
+Pixel art não se reduz bem por fração: a média borra e o vizinho mais próximo come linhas inteiras, e o objeto fica "esmagado". Os objetos pequenos usam uma redução exata 2:1, em que cada bloco 2x2 vira um pixel com a cor que mais aparece nele (no empate, a mais escura, para o contorno não sumir). Assim a paleta continua a mesma e nada borra. Cofre, terminal e portão ainda usam fração (média por área com alfa binário), porque precisam de tamanhos entre a metade e o original; o ideal para eles é gerar de novo no PixelLab já no tamanho final.
 
 | Categoria | Quantos | Escala | Altura no jogo | Lugar | Colisão |
 | --- | --- | --- | --- | --- | --- |
-| alarme | 16 | 0,36 | ~15 px | parede | nenhuma |
-| painel | 1 | 0,40 | ~14 px | parede | nenhuma |
-| camera | 16 | 0,42 | ~16 px | parede | nenhuma |
-| radio | 1 | 0,50 | ~20 px | chao | na base |
-| crt | 1 | 0,60 | ~23 px | chao | na base |
+| alarme | 16 | 1/2 exata | ~20 px | parede | nenhuma |
+| painel | 1 | 1/2 exata | ~18 px | parede | nenhuma |
+| camera | 16 | 1/2 exata | ~20 px | parede | nenhuma |
+| radio | 1 | 1/2 exata | ~20 px | chao | na base |
+| crt | 1 | 1/2 exata | ~20 px | chao | na base |
 | cofre | 16 | 0,68 | ~31 px | chao | na base |
 | terminal | 16 | 0,72 | ~32 px | chao | na base |
 | portao | 18 | 0,75 | ~32 px, a largura da porta | porta | a célula inteira |
