@@ -9,6 +9,10 @@ signal sessao_encerrada(codigo: int)
 signal falha(motivo: String)
 ## O labd abriu a sessão e mandou o contexto da missão: host, título e objetivos.
 signal missao_aberta(contexto: Dictionary)
+## O labd conferiu os objetivos (M5): {"objetivos": [bool, ...], "completa": bool}.
+signal validacao(estado: Dictionary)
+## O jogador mandou um comando (Enter): bom momento para conferir os objetivos.
+signal comando_enviado
 
 const COR_FUNDO := Color("#0c1612")
 const COR_TEXTO := Color("#d5e9c2")
@@ -67,6 +71,18 @@ func conectar(caminho: String = ClienteLabd.caminho_padrao()) -> void:
 		var t := tamanho_em_celulas()
 		_tamanho_enviado = t
 		cliente.enviar(ProtocoloLabd.abrir_sessao(missao, t.x, t.y))
+
+
+## Pede ao labd que confira os objetivos da missão; a resposta chega pelo sinal `validacao`.
+func validar() -> void:
+	if cliente != null and sessao > 0:
+		cliente.enviar(ProtocoloLabd.validar(missao))
+
+
+## Volta o laboratório ao estado inicial. O labd fecha a sessão (sinal `sessao_encerrada`).
+func reiniciar_missao() -> void:
+	if cliente != null and sessao > 0:
+		cliente.enviar(ProtocoloLabd.reiniciar(missao))
 
 
 ## Esconde o terminal sem fechar a sessão: o shell continua vivo no laboratório e o labd para de
@@ -140,7 +156,11 @@ func _ao_receber(mensagem: Dictionary) -> void:
 				grade = mensagem
 				queue_redraw()
 		"sessao_encerrada":
-			sessao_encerrada.emit(int(mensagem.get("codigo", 0)))
+			if int(mensagem.get("sessao", sessao)) == sessao:
+				sessao_encerrada.emit(int(mensagem.get("codigo", 0)))
+		"validacao":
+			if str(mensagem.get("missao", "")) == missao:
+				validacao.emit(mensagem)
 		"erro":
 			falha.emit(str(mensagem.get("motivo", "erro do labd")))
 
@@ -188,6 +208,8 @@ func _ao_teclar(tecla: InputEventKey) -> void:
 		if pedido.is_empty():
 			return
 		cliente.enviar(pedido)
+		if pedido.get("tecla", "") == "Enter":
+			comando_enviado.emit()
 	# Digitar volta a vista ao fim (o labd cuida disso) e desfaz a seleção.
 	limpar_selecao()
 	accept_event()

@@ -24,7 +24,7 @@ const PAPEIS := [
 	["caverna", "dark-frozen"],
 ]
 ## Só o nome vai para o labd; laboratório, usuário, host e objetivos ele resolve sozinho.
-const MISSAO_DO_CRT := "treino"
+const MISSAO_DO_CRT := "permission-gate"
 const SALA_MINIMA := Vector2i(7, 6)
 
 var _rng := RandomNumberGenerator.new()

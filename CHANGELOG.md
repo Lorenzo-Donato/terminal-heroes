@@ -4,6 +4,13 @@
 
 - Licença MIT.
 
+### M5 — The Permission Gate (jogo)
+
+- O CRT abre a Permission Gate. Depois de cada comando (Enter) o jogo pede ao labd que confira os objetivos, e o painel marca com ✓ os cumpridos.
+- Missão completa: o portão do servidor abre (com a animação do PixelLab, ou recolhendo quando visto de lado), a luz do painel fica verde, o pinguim da estação comemora e o progresso fica salvo em `user://progresso.json`. Ao voltar ao jogo, a porta continua aberta.
+- Na pausa, R reinicia a missão: o labd volta o laboratório ao estado inicial, e portão, luz e progresso voltam ao começo.
+- Testes: progresso salvo e lido (e arquivo corrompido), pedidos validar e reiniciar, R na pausa; estação com objetivos marcados, portão abrindo e deixando passar, luz verde, fala do NPC e reinício; ponta a ponta resolvendo a Permission Gate contra Podman real (777 recusado, grupo + 640 aceito, reinício).
+
 ### M5 — The Permission Gate (labd)
 
 - Manifesto declarativo das missões em `content/missions/*.json`, embutido no labd na compilação: laboratório, usuário, host, título, preparação do estado inicial e objetivos com verificações. `treino` e `permission-gate` são as primeiras.

@@ -101,4 +101,6 @@ func acao(evento: InputEvent) -> String:
 		Contexto.PAUSA:
 			if evento.is_action("pausar"):
 				return "retomar"
+			if evento.is_action("reiniciar_missao"):
+				return "reiniciar"
 	return ""

@@ -51,7 +51,7 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 
 - [x] Manifesto declarativo da missão ([content/missions](../content/missions/README.md))
 - [x] Validador por acesso efetivo; `chmod 777` e privilégio excessivo rejeitados
-- [ ] Porta abre, luz vermelha vira verde, NPC reage, progresso salvo, reset funciona
+- [x] Porta abre, luz vermelha vira verde, NPC reage, progresso salvo, reset funciona
 - [ ] Testes adversariais e um playtest com alguém que nunca usou terminal
 
 ## Depois da vertical slice (Alpha)
