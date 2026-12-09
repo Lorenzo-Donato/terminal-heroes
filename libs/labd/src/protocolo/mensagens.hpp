@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <vector>
 
 // Protocolo local frontend ↔ labd (docs/arquitetura/protocolo.md): JSON, uma mensagem por linha.
 // O frontend manda intenções (missão, teclas); usuário, imagem e comandos nunca vêm dele.
@@ -24,6 +25,13 @@ public:
 };
 
 enum class TipoPedido { Ola, AbrirSessao, Teclar, Colar, Redimensionar, Rolar, Ocultar, Mostrar, Fechar };
+
+// O que o jogo mostra sobre a missão. Vem do labd, nunca do frontend: o jogo só manda o nome.
+struct ContextoMissao {
+    std::string host;                   // rótulo no prompt
+    std::string titulo;                 // nome da missão no painel de objetivo
+    std::vector<std::string> objetivos; // passos mostrados no painel (a validação é do M5)
+};
 
 struct Pedido {
     TipoPedido tipo = TipoPedido::Ola;
@@ -42,7 +50,7 @@ struct Pedido {
 [[nodiscard]] Pedido interpretarPedido(std::string_view linha);
 
 [[nodiscard]] std::string mensagemOla(std::string_view versaoLabd);
-[[nodiscard]] std::string mensagemSessaoAberta(std::uint32_t sessao, std::string_view host, nucleo::TamanhoTerminal t);
+[[nodiscard]] std::string mensagemSessaoAberta(std::uint32_t sessao, const ContextoMissao& contexto, nucleo::TamanhoTerminal t);
 [[nodiscard]] std::string mensagemSessaoEncerrada(std::uint32_t sessao, int codigo);
 [[nodiscard]] std::string mensagemErro(std::string_view motivo);
 

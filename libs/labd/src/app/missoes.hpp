@@ -10,15 +10,18 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 // Liga missões a laboratórios (M2: só a missão "treino"). O manifesto declarativo do M5 substitui
 // esta tabela; o frontend continua mandando só o nome da missão.
 namespace th::app {
 
 struct Missao {
-    std::string laboratorio; // nome do laboratório (th-...)
-    std::string usuario;     // quem joga
-    std::string host;        // rótulo no prompt
+    std::string laboratorio;            // nome do laboratório (th-...)
+    std::string usuario;                // quem joga
+    std::string host;                   // rótulo no prompt
+    std::string titulo;                 // nome no painel de objetivo
+    std::vector<std::string> objetivos; // passos no painel de objetivo
 };
 
 [[nodiscard]] const std::map<std::string, Missao>& missoesConhecidas();
@@ -32,7 +35,7 @@ public:
 
     // Cria o laboratório da missão se ele ainda não existir; se existir, continua de onde parou.
     std::unique_ptr<sessao::SessaoTerminal> abrir(const std::string& missao, nucleo::TamanhoTerminal tamanho) override;
-    [[nodiscard]] std::string host(const std::string& missao) override;
+    [[nodiscard]] protocolo::ContextoMissao contexto(const std::string& missao) override;
 
 private:
     nucleo::ExecutorDeProcessos& executor_;

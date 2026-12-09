@@ -1,6 +1,7 @@
 #pragma once
 
 #include "nucleo/terminal.hpp"
+#include "protocolo/mensagens.hpp"
 #include "sessao/sessao_terminal.hpp"
 
 #include <chrono>
@@ -26,8 +27,8 @@ public:
     // para missão desconhecida e std::runtime_error se o laboratório falhar.
     virtual std::unique_ptr<sessao::SessaoTerminal> abrir(const std::string& missao, nucleo::TamanhoTerminal tamanho) = 0;
 
-    // Nome do host exibido para a missão (só rótulo).
-    [[nodiscard]] virtual std::string host(const std::string& missao) = 0;
+    // Host, título e objetivos da missão, para o jogo mostrar.
+    [[nodiscard]] virtual ContextoMissao contexto(const std::string& missao) = 0;
 };
 
 class Servidor {

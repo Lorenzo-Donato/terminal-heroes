@@ -183,7 +183,9 @@ public:
         return std::make_unique<th::sessao::SessaoTerminal>(std::make_unique<CanalFalso>(m_),
                                                             std::make_unique<EmuladorTexto>(), t);
     }
-    std::string host(const std::string&) override { return "antarctica"; }
+    th::protocolo::ContextoMissao contexto(const std::string&) override {
+        return {"antarctica", "Primeiro contato", {"whoami", "ls"}};
+    }
 
 private:
     Mundo& m_;
@@ -206,6 +208,8 @@ void servidor() {
     const auto aberta = s.receber(R"({"tipo":"abrir_sessao","missao":"treino","colunas":20,"linhas":3})");
     conferir(aberta.size() == 2 && contem(aberta[0], R"("tipo":"sessao_aberta")") && contem(aberta[0], "antarctica"),
              "sessão aberta com host");
+    conferir(contem(aberta[0], R"("titulo":"Primeiro contato")") && contem(aberta[0], R"("objetivos":["whoami","ls"])"),
+             "sessão aberta com título e objetivos da missão");
     conferir(contem(aberta[1], R"("tipo":"grade")"), "grade inicial enviada");
     conferir(contem(uma(s.receber(R"({"tipo":"abrir_sessao","missao":"root","colunas":20,"linhas":3})")),
                     "missão desconhecida"),

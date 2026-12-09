@@ -29,7 +29,7 @@ O frontend envia **intenções** com identificadores do conteúdo (`missao`). O 
 | jogo → labd | `ola` | `versao` (1). Precisa ser a primeira. |
 | labd → jogo | `ola` | `versao`, `labd` (versão do labd) |
 | jogo → labd | `abrir_sessao` | `missao`, `colunas`, `linhas` |
-| labd → jogo | `sessao_aberta` | `sessao`, `host`, `colunas`, `linhas` |
+| labd → jogo | `sessao_aberta` | `sessao`, `host`, `titulo`, `objetivos` (lista de textos), `colunas`, `linhas`. Título e objetivos vêm da missão no labd; o jogo só os mostra |
 | jogo → labd | `teclar` | `sessao` e **ou** `texto` (digitado) **ou** `tecla` (nome) com `modificadores` (`ctrl`, `alt`, `shift`) |
 | jogo → labd | `colar` | `sessao`, `texto` |
 | jogo → labd | `redimensionar` | `sessao`, `colunas`, `linhas` |
@@ -72,7 +72,7 @@ Células em branco sem cor de fundo não viram trecho. A `revisao` só cresce. U
 → {"tipo":"ola","versao":1}
 ← {"labd":"0.1.0","tipo":"ola","versao":1}
 → {"tipo":"abrir_sessao","missao":"treino","colunas":80,"linhas":24}
-← {"colunas":80,"host":"antarctica","linhas":24,"sessao":1,"tipo":"sessao_aberta"}
+← {"colunas":80,"host":"antarctica","linhas":24,"objetivos":["Descubra quem você é: whoami","Veja onde você está: pwd","Olhe o que tem aqui: ls"],"sessao":1,"tipo":"sessao_aberta","titulo":"Primeiro contato"}
 ← {"colunas":80,"conteudo":[[{"c":0,"t":"penguin@antarctica:~$"}],[],...],"cursor":{...},"tipo":"grade",...}
 → {"tipo":"teclar","sessao":1,"texto":"ls"}
 → {"tipo":"teclar","sessao":1,"tecla":"Enter","modificadores":[]}

@@ -4,6 +4,14 @@
 
 - Licença MIT.
 
+### M4 — Context Is Everything
+
+- `RoteadorEntrada`: um contexto por vez (Exploration, Dialogue, TerminalDocked, TerminalFullscreen, Pause), com as transições permitidas e o que cada tecla faz em cada um. No terminal, só F10 (voltar à estação), F11 (tela cheia ou acoplado) e F12 (pausa) são do jogo; Esc e o resto vão para o shell.
+- O CRT abre o terminal por cima da estação, sem trocar de cena: acoplado na parte de baixo (a câmera desce para o pinguim continuar à vista) ou em tela cheia. Sair do terminal só o esconde (`ocultar`/`mostrar` no protocolo), e a sessão continua viva no laboratório até o `exit`.
+- O CRT manda ao labd só o nome da missão. O labd resolve laboratório, usuário, host, título e objetivos, e `sessao_aberta` passa a trazer `titulo` e `objetivos`.
+- Painel de objetivo no canto da tela, com o que o labd mandou; aparece na exploração e no terminal acoplado.
+- Pausa com Esc (ou F12 no terminal): o mundo para e o terminal continua recebendo a saída do laboratório.
+- Testes: unidade do roteador; estação com CRT, acoplado, tela cheia, F10, reabrir a mesma sessão, pausa, objetivo e `exit`; protocolo com título e objetivos; ponta a ponta confere que o contexto vem do labd.
 ### Endurecimento do labd
 
 - Cota de disco no laboratório: raiz só leitura e `/home`, `/srv`, `/tmp` e `/var/tmp` em tmpfs com teto (`Limites::discoMiB`, padrão 128 MiB), com o conteúdo da imagem copiado com dono e permissões ([ADR 0010](docs/adr/0010-disco-e-dono-do-laboratorio.md)).

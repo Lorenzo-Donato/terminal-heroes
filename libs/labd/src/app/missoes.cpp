@@ -18,7 +18,12 @@ const Missao& missaoDe(const std::string& nome) {
 
 const std::map<std::string, Missao>& missoesConhecidas() {
     static const std::map<std::string, Missao> tabela{
-        {"treino", {"th-treino", "penguin", std::string(laboratorio::hostPadrao)}},
+        {"treino",
+         {"th-treino",
+          "penguin",
+          std::string(laboratorio::hostPadrao),
+          "Primeiro contato",
+          {"Descubra quem você é: whoami", "Veja onde você está: pwd", "Olhe o que tem aqui: ls"}}},
     };
     return tabela;
 }
@@ -38,8 +43,9 @@ std::unique_ptr<sessao::SessaoTerminal> SessoesDeMissao::abrir(const std::string
     return std::make_unique<sessao::SessaoTerminal>(lab.abrirSessao(m.usuario, tamanho), emuladores_(tamanho), tamanho);
 }
 
-std::string SessoesDeMissao::host(const std::string& missao) {
-    return missaoDe(missao).host;
+protocolo::ContextoMissao SessoesDeMissao::contexto(const std::string& missao) {
+    const Missao& m = missaoDe(missao);
+    return {m.host, m.titulo, m.objetivos};
 }
 
 } // namespace th::app

@@ -23,6 +23,8 @@ const PAPEIS := [
 	["deposito", "dirty-antartic-industrial"],
 	["caverna", "dark-frozen"],
 ]
+## Só o nome vai para o labd; laboratório, usuário, host e objetivos ele resolve sozinho.
+const MISSAO_DO_CRT := "treino"
 const SALA_MINIMA := Vector2i(7, 6)
 
 var _rng := RandomNumberGenerator.new()
@@ -327,6 +329,8 @@ func _mobiliar(mapa: Mapa) -> void:
 	_encostar(mapa, entrada, "crt", "crt", re.position.x + 2)
 	if mapa.objetos_da("crt").is_empty():
 		_encostar(mapa, entrada, "crt", "crt")
+	for crt in mapa.objetos_da("crt"):
+		crt["missao"] = MISSAO_DO_CRT
 	mapa.npc = Vector2i(re.end.x - 3, re.position.y + 2)
 	var laboratorio := mapa.sala("laboratorio")
 	if not laboratorio.is_empty():

@@ -13,7 +13,7 @@ Um RPG educacional de exploração em que pequenos pinguins aprendem Linux, Bash
 
 ## Estado
 
-O projeto concluiu o **M3 — The First Penguin**: o labd cria, reseta e destrói laboratórios Linux reais em contêineres Podman rootless e abre neles um terminal interativo de verdade, e a Godot já tem uma estação polar gerada por semente, onde o pinguim anda, colide com paredes e água e usa o CRT para abrir o terminal. O próximo passo é o M4 (contexto de input e terminal sobre a exploração). O plano completo está no [roadmap](docs/roadmap.md).
+O projeto concluiu o **M3 — The First Penguin**: o labd cria, reseta e destrói laboratórios Linux reais em contêineres Podman rootless e abre neles um terminal interativo de verdade, e a Godot já tem uma estação polar gerada por semente, onde o pinguim anda, colide com paredes e água e usa o CRT para abrir o terminal. O M4 trouxe o contexto: o CRT abre o terminal por cima da estação, acoplado ou em tela cheia, com o objetivo da missão vindo do labd. O próximo é o M5, The Permission Gate. O plano completo está no [roadmap](docs/roadmap.md).
 
 | Parte | Estado |
 | --- | --- |
@@ -27,7 +27,8 @@ O projeto concluiu o **M3 — The First Penguin**: o labd cria, reseta e destró
 | Terminal desenhado na Godot (libghostty-vt e protocolo local) | Implementado; testado de ponta a ponta no CI |
 | Estação polar: cinco pinguins, movimento em 8 direções, câmera e colisão | Implementado; testado com física no CI |
 | Mapa gerado por semente com os tilesets e objetos do PixelLab: ilha, salas, portas, CRT, NPC, servidor trancado | Implementado; testado em várias sementes no CI |
-| Missões | Planejado (M4 e M5) |
+| Roteador de input, terminal acoplado ou em tela cheia sobre a estação, objetivo da missão vindo do labd | Implementado; testado no CI |
+| Missões com validação | Planejado (M5) |
 | Máquinas virtuais QEMU, Windows | Planejado (M6) |
 
 Referência rápida: o [guia do projeto](docs/guia/index.html) (regras, comandos, receitas, roadmap) e o [painel de arquitetura](docs/painel/arquitetura.html) (acoplamento, complexidade ciclomática, testes). São HTML: abra no navegador a partir do clone.
@@ -61,7 +62,7 @@ Para usar um laboratório na mão:
 
 ## Abrir o jogo
 
-Instale a [Godot 4.7](https://godotengine.org/download), compile o labd com o emulador (`-DTH_GHOSTTY=ON`, veja o [CONTRIBUTING](CONTRIBUTING.md)) e construa a imagem do laboratório. Depois abra `apps/godot/project.godot` e rode. Na tela inicial, Enter entra na estação: WASD ou setas para andar, E ou espaço para interagir. O CRT bege abre o terminal ligado a um laboratório Linux de verdade. A Godot procura o labd em `build/libs/labd/labd`; para usar outro caminho, defina `TH_LABD`.
+Instale a [Godot 4.7](https://godotengine.org/download), compile o labd com o emulador (`-DTH_GHOSTTY=ON`, veja o [CONTRIBUTING](CONTRIBUTING.md)) e construa a imagem do laboratório. Depois abra `apps/godot/project.godot` e rode. Na tela inicial, Enter entra na estação: WASD ou setas para andar, E ou espaço para interagir. O CRT bege abre o terminal ligado a um laboratório Linux de verdade, por cima da estação: F11 alterna entre acoplado e tela cheia, F10 volta à estação (a sessão continua) e Esc ou F12 pausam. A Godot procura o labd em `build/libs/labd/labd`; para usar outro caminho, defina `TH_LABD`.
 
 ## Documentos
 
