@@ -24,7 +24,8 @@ from pathlib import Path
 
 from PIL import Image
 
-QUADRO = 48
+QUADRO_MINIMO = 8
+QUADRO_MAXIMO = 128
 
 # Prefixo do nome do zip -> (categoria, como fica no mapa)
 #   "chao": apoiado no chão, colide na base; "parede": preso na parede, sem colisão;
@@ -41,26 +42,22 @@ CATEGORIAS = {
 }
 
 
-# Escala de cada categoria na importação. Os quadros do PixelLab vêm todos em 48x48, então um
-# alarme sai do tamanho de um cofre. A referência é o pinguim (cerca de 34 px de altura, ~1 m no
-# jogo) e a célula de 32 px.
+# Quadro final de cada categoria no jogo, em pixels (quadrado). A referência é o pinguim: quadro
+# de 64 px com ~34 px de altura visível (~1 m no jogo), e a célula do mapa, de 32 px.
 #
-# Pixel art não se reduz bem por fração: média borra e vizinho mais próximo come linhas inteiras
-# (o objeto fica "esmagado"). Por isso os objetos pequenos usam METADE, uma redução exata 2:1 em que
-# cada bloco 2x2 vira um pixel com a cor que mais aparece nele (a paleta continua a mesma e o
-# contorno não some). Alarme, câmera, painel, rádio e CRT ficam com 18 a 22 px, nítidos. Cofre,
-# terminal e portão precisam de tamanhos entre a metade e o original (o portão tem de caber na
-# porta), e por isso ainda usam fração; o ideal para eles é gerar no PixelLab já no tamanho final.
-METADE = 0.5
-ESCALAS = {
-    "alarme": METADE,
-    "painel": METADE,
-    "camera": METADE,
-    "radio": METADE,
-    "crt": METADE,
-    "cofre": 0.68,
-    "terminal": 0.72,
-    "portao": 0.75,
+# Para um objeto sair nítido, gere-o no PixelLab já com este quadro: o importador usa a imagem como
+# veio. Um quadro com o dobro do tamanho é reduzido de forma exata 2:1 (cada bloco 2x2 vira a cor
+# mais frequente), também sem borrar. Qualquer outro tamanho cai numa redução fracionária, que
+# borra um pouco; o importador avisa quais objetos estão nesse caso para serem gerados de novo.
+TAMANHOS = {
+    "alarme": 24,    # giroflex: ~20 px visíveis, no alto da parede
+    "painel": 24,    # teclado de acesso ao lado da porta: ~18 px
+    "camera": 24,    # câmera de segurança: ~20 px
+    "radio": 24,     # rádio de campo: ~20 px, na barriga do pinguim
+    "crt": 28,       # PC bege com monitor: ~23 px, no peito do pinguim
+    "cofre": 32,     # cofre pesado: ~30 px, quase da altura do pinguim
+    "terminal": 32,  # console industrial: ~30 px
+    "portao": 32,    # portão: a largura exata da porta (uma célula), de parede a parede
 }
 
 
@@ -89,17 +86,16 @@ def reduzir_metade(imagem: Image.Image) -> Image.Image:
     return menor
 
 
-def reduzir(imagem: Image.Image, escala: float) -> Image.Image:
-    """Reduz pixel art: METADE é exata; outras frações usam média por área e alfa binário."""
-    if escala >= 1.0:
-        return imagem
-    if escala == METADE:
-        return reduzir_metade(imagem)
-    lado = max(1, round(imagem.width * escala))
+def ajustar(imagem: Image.Image, lado: int) -> tuple[Image.Image, str]:
+    """Leva um quadro quadrado ao lado final. Devolve a imagem e como foi: "original", "metade"
+    (exata 2:1) ou "fracao" (média por área com alfa binário, que borra um pouco)."""
+    if imagem.width == lado:
+        return imagem, "original"
+    if imagem.width == 2 * lado:
+        return reduzir_metade(imagem), "metade"
     menor = imagem.resize((lado, lado), Image.Resampling.BOX)
-    alfa = menor.getchannel("A").point(lambda a: 255 if a >= 128 else 0)
-    menor.putalpha(alfa)
-    return menor
+    menor.putalpha(menor.getchannel("A").point(lambda a: 255 if a >= 128 else 0))
+    return menor, "fracao"
 
 
 class ErroObjetos(Exception):
@@ -113,8 +109,8 @@ def _ordem(caminho: Path) -> int:
 
 def _abrir(zipe: zipfile.ZipFile, nome: str) -> Image.Image:
     imagem = Image.open(io.BytesIO(zipe.read(nome))).convert("RGBA")
-    if imagem.size != (QUADRO, QUADRO):
-        raise ErroObjetos(f"{nome}: esperava {QUADRO}x{QUADRO}, achei {imagem.size}")
+    if imagem.width != imagem.height or not QUADRO_MINIMO <= imagem.width <= QUADRO_MAXIMO:
+        raise ErroObjetos(f"{nome}: esperava um quadro quadrado de {QUADRO_MINIMO} a {QUADRO_MAXIMO} px, achei {imagem.size}")
     return imagem
 
 
@@ -150,20 +146,19 @@ def importar(origem: Path, saida: Path) -> dict:
     objetos = []
     for prefixo, caminhos in sorted(grupos.items(), key=lambda g: CATEGORIAS[g[0]][0]):
         categoria, lugar = CATEGORIAS[prefixo]
-        escala = ESCALAS.get(categoria, 1.0)
+        lado = TAMANHOS[categoria]
         for n, caminho in enumerate(sorted(caminhos, key=_ordem)):
             ident = f"{categoria}-{n:02}"
             with zipfile.ZipFile(caminho) as zipe:
                 nomes = zipe.namelist()
-                vista = reduzir(_abrir(zipe, _vista(nomes)), escala)
-                quadros = [reduzir(_abrir(zipe, q), escala) for q in _animacao(nomes)]
-            lado = vista.width
+                vista, ajuste = ajustar(_abrir(zipe, _vista(nomes)), lado)
+                quadros = [ajustar(_abrir(zipe, q), lado)[0] for q in _animacao(nomes)]
             caixa = vista.getchannel("A").getbbox()
             if caixa is None:
                 raise ErroObjetos(f"{caminho.name}: vista transparente")
             vista.save(saida / f"{ident}.png", optimize=True)
             item = {"id": ident, "categoria": categoria, "lugar": lugar, "arquivo": f"{ident}.png",
-                    "quadro": lado, "base": caixa[3], "largura": caixa[2] - caixa[0], "altura": caixa[3] - caixa[1]}
+                    "quadro": lado, "ajuste": ajuste, "base": caixa[3], "largura": caixa[2] - caixa[0], "altura": caixa[3] - caixa[1]}
             if quadros:
                 tira = Image.new("RGBA", (lado * len(quadros), lado))
                 for i, q in enumerate(quadros):
@@ -171,7 +166,7 @@ def importar(origem: Path, saida: Path) -> dict:
                 tira.save(saida / f"{ident}-abrir.png", optimize=True)
                 item["abrir"] = {"arquivo": f"{ident}-abrir.png", "quadros": len(quadros)}
             objetos.append(item)
-    tudo = {"versao": 2, "objetos": objetos}
+    tudo = {"versao": 3, "objetos": objetos}
     (saida / "objetos.json").write_text(json.dumps(tudo, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return tudo
 
@@ -190,6 +185,13 @@ def main() -> int:
     for o in tudo["objetos"]:
         contagem[o["categoria"]] = contagem.get(o["categoria"], 0) + 1
     print(", ".join(f"{c}: {n}" for c, n in contagem.items()))
+    borrados: dict[str, int] = {}
+    for o in tudo["objetos"]:
+        if o["ajuste"] == "fracao":
+            borrados[o["categoria"]] = borrados.get(o["categoria"], 0) + 1
+    for categoria, n in borrados.items():
+        lado = TAMANHOS[categoria]
+        print(f"aviso: {n} {categoria} com redução fracionária; gere em {lado}x{lado} (ou {2 * lado}x{2 * lado}) para ficar nítido")
     return 0
 
 

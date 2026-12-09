@@ -16,8 +16,9 @@ import importar_objetos as io_  # noqa: E402
 
 
 def _png(base: int, tamanho: int = 48) -> bytes:
+    largura = min(20, tamanho - 4)
     imagem = Image.new("RGBA", (tamanho, tamanho))
-    for x in range(10, 30):
+    for x in range(2, 2 + largura):
         for y in range(base - 15, base):
             imagem.putpixel((x, y), (0, 200, 0, 255))
     saida = io.BytesIO()
@@ -25,14 +26,14 @@ def _png(base: int, tamanho: int = 48) -> bytes:
     return saida.getvalue()
 
 
-def _zip(caminho: Path, quadros: int = 0, tamanho: int = 48) -> None:
+def _zip(caminho: Path, quadros: int = 0, tamanho: int = 48, base: int = 44) -> None:
     caminho.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(caminho, "w") as zipe:
-        zipe.writestr("obj/rotations/north.png", _png(30, tamanho))
-        zipe.writestr("obj/rotations/south.png", _png(44, tamanho))
+        zipe.writestr("obj/rotations/north.png", _png(base - 10, tamanho))
+        zipe.writestr("obj/rotations/south.png", _png(base, tamanho))
         for i in range(quadros):
-            zipe.writestr(f"obj/animations/abrir/south/frame_{i:03}.png", _png(40, tamanho))
-            zipe.writestr(f"obj/animations/abrir/north/frame_{i:03}.png", _png(20, tamanho))
+            zipe.writestr(f"obj/animations/abrir/south/frame_{i:03}.png", _png(base - 4, tamanho))
+            zipe.writestr(f"obj/animations/abrir/north/frame_{i:03}.png", _png(base - 20, tamanho))
 
 
 class TestesObjetos(unittest.TestCase):
@@ -48,26 +49,36 @@ class TestesObjetos(unittest.TestCase):
             self.assertEqual(ids, ["cofre-00", "cofre-01", "portao-00"])
             cofre = tudo["objetos"][0]
             self.assertEqual((cofre["categoria"], cofre["lugar"]), ("cofre", "chao"))
-            lado = round(48 * io_.ESCALAS["cofre"])
-            self.assertEqual(cofre["quadro"], lado)
-            self.assertAlmostEqual(cofre["base"], 44 * io_.ESCALAS["cofre"], delta=1.5)  # da vista south
-            self.assertAlmostEqual(cofre["largura"], 20 * io_.ESCALAS["cofre"], delta=1.5)
+            lado = io_.TAMANHOS["cofre"]
+            self.assertEqual((cofre["quadro"], cofre["ajuste"]), (lado, "fracao"))  # 48 -> 32
+            self.assertAlmostEqual(cofre["base"], 44 * lado / 48, delta=1.5)  # da vista south
             self.assertEqual(Image.open(saida / "cofre-00.png").size, (lado, lado))
             portao = tudo["objetos"][2]
             self.assertEqual(portao["lugar"], "porta")
             self.assertEqual(portao["abrir"]["quadros"], 4)
-            lado_portao = portao["quadro"]
-            self.assertEqual(Image.open(saida / "portao-00-abrir.png").size, (lado_portao * 4, lado_portao))
-            self.assertEqual(json.loads((saida / "objetos.json").read_text(encoding="utf-8"))["versao"], 2)
+            self.assertEqual(Image.open(saida / "portao-00-abrir.png").size, (lado * 4, lado))
+            self.assertEqual(json.loads((saida / "objetos.json").read_text(encoding="utf-8"))["versao"], 3)
 
-    def test_escalas_em_proporcao(self):
-        e = io_.ESCALAS
-        self.assertEqual(set(e), {c for c, _ in io_.CATEGORIAS.values()})
-        for pequeno in ("alarme", "camera", "painel", "radio", "crt"):
-            self.assertEqual(e[pequeno], io_.METADE, pequeno)
-        self.assertLess(e["crt"], e["cofre"])
-        self.assertTrue(all(0 < v <= 1 for v in e.values()))
-        self.assertEqual(round(48 * e["portao"]), 36)  # bbox de ~43 px vira a largura da porta (32 px)
+    def test_asset_no_tamanho_final_entra_como_veio(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            origem = Path(tmp, "objects")
+            _zip(origem / "a" / "Small_red_rotating_emergency_a.zip", tamanho=24, base=22)  # alarme 24
+            _zip(origem / "b" / "Retro_industrial_CCTV_security.zip", tamanho=48)          # câmera 48 = 2x
+            tudo = io_.importar(origem, Path(tmp, "saida"))
+            alarme, camera = tudo["objetos"]
+            self.assertEqual((alarme["quadro"], alarme["ajuste"]), (24, "original"))
+            self.assertEqual((camera["quadro"], camera["ajuste"]), (24, "metade"))
+            original = Image.open(io.BytesIO(_png(22, 24)))
+            importado = Image.open(Path(tmp, "saida", "alarme-00.png")).convert("RGBA")
+            self.assertEqual(importado.tobytes(), original.tobytes())
+
+    def test_tamanhos_em_proporcao(self):
+        t = io_.TAMANHOS
+        self.assertEqual(set(t), {c for c, _ in io_.CATEGORIAS.values()})
+        self.assertLessEqual(t["alarme"], t["crt"])
+        self.assertLess(t["crt"], t["cofre"])
+        self.assertEqual(t["portao"], 32)  # a largura da porta
+        self.assertTrue(all(t[c] < 64 for c in t))  # menores que o quadro do pinguim
 
     def test_metade_e_exata_e_nao_mistura_cores(self):
         imagem = Image.new("RGBA", (4, 4), (0, 0, 0, 0))
@@ -75,19 +86,19 @@ class TestesObjetos(unittest.TestCase):
             imagem.putpixel((x, 0), (10, 10, 10, 255))   # contorno escuro de 1 px
             imagem.putpixel((x, 1), (200, 50, 50, 255))  # corpo vermelho
         imagem.putpixel((0, 3), (200, 50, 50, 255))      # pixel solto: some
-        menor = io_.reduzir(imagem, io_.METADE)
-        self.assertEqual(menor.size, (2, 2))
+        menor, ajuste = io_.ajustar(imagem, 2)
+        self.assertEqual((menor.size, ajuste), ((2, 2), "metade"))
         self.assertEqual(menor.getpixel((0, 0)), (10, 10, 10, 255))  # empate: o contorno ganha
         self.assertEqual(menor.getpixel((0, 1))[3], 0)
         cores_novas = {c for c in menor.getdata() if c[3]} - {(10, 10, 10, 255), (200, 50, 50, 255)}
         self.assertEqual(cores_novas, set())
 
-    def test_reduzir_mantem_alfa_binario(self):
+    def test_fracao_mantem_alfa_binario(self):
         imagem = Image.open(io.BytesIO(_png(44)))
-        menor = io_.reduzir(imagem, 0.5)
-        self.assertEqual(menor.size, (24, 24))
+        menor, ajuste = io_.ajustar(imagem, 30)
+        self.assertEqual((menor.size, ajuste), ((30, 30), "fracao"))
         self.assertTrue(set(menor.getchannel("A").getdata()) <= {0, 255})
-        self.assertIs(io_.reduzir(imagem, 1.0), imagem)
+        self.assertIs(io_.ajustar(imagem, 48)[0], imagem)
 
     def test_toda_categoria_tem_lugar_conhecido(self):
         for categoria, lugar in io_.CATEGORIAS.values():
@@ -101,7 +112,7 @@ class TestesObjetos(unittest.TestCase):
 
     def test_quadro_de_tamanho_errado(self):
         with tempfile.TemporaryDirectory() as tmp:
-            _zip(Path(tmp, "o", "x", "Heavy_dark_gray_industrial_saf.zip"), tamanho=64)
+            _zip(Path(tmp, "o", "x", "Heavy_dark_gray_industrial_saf.zip"), tamanho=200, base=100)
             with self.assertRaises(io_.ErroObjetos):
                 io_.importar(Path(tmp, "o"), Path(tmp, "s"))
 

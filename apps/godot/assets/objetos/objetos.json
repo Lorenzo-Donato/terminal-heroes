@@ -1,5 +1,5 @@
 {
- "versao": 2,
+ "versao": 3,
  "objetos": [
   {
    "id": "alarme-00",
@@ -7,6 +7,7 @@
    "lugar": "parede",
    "arquivo": "alarme-00.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 23,
    "largura": 16,
    "altura": 21
@@ -17,6 +18,7 @@
    "lugar": "parede",
    "arquivo": "alarme-01.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 22,
    "largura": 20,
    "altura": 20
@@ -27,6 +29,7 @@
    "lugar": "parede",
    "arquivo": "alarme-02.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 23,
    "largura": 18,
    "altura": 23
@@ -37,6 +40,7 @@
    "lugar": "parede",
    "arquivo": "alarme-03.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 23,
    "largura": 16,
    "altura": 21
@@ -47,6 +51,7 @@
    "lugar": "parede",
    "arquivo": "alarme-04.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 22,
    "largura": 16,
    "altura": 20
@@ -57,6 +62,7 @@
    "lugar": "parede",
    "arquivo": "alarme-05.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 22,
    "largura": 17,
    "altura": 21
@@ -67,6 +73,7 @@
    "lugar": "parede",
    "arquivo": "alarme-06.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 23,
    "largura": 20,
    "altura": 21
@@ -77,6 +84,7 @@
    "lugar": "parede",
    "arquivo": "alarme-07.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 23,
    "largura": 18,
    "altura": 22
@@ -87,6 +95,7 @@
    "lugar": "parede",
    "arquivo": "alarme-08.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 22,
    "largura": 15,
    "altura": 20
@@ -97,6 +106,7 @@
    "lugar": "parede",
    "arquivo": "alarme-09.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 24,
    "largura": 16,
    "altura": 23
@@ -107,6 +117,7 @@
    "lugar": "parede",
    "arquivo": "alarme-10.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 22,
    "largura": 22,
    "altura": 20
@@ -117,6 +128,7 @@
    "lugar": "parede",
    "arquivo": "alarme-11.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 23,
    "largura": 22,
    "altura": 22
@@ -127,6 +139,7 @@
    "lugar": "parede",
    "arquivo": "alarme-12.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 22,
    "largura": 18,
    "altura": 21
@@ -137,6 +150,7 @@
    "lugar": "parede",
    "arquivo": "alarme-13.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 22,
    "largura": 16,
    "altura": 21
@@ -147,6 +161,7 @@
    "lugar": "parede",
    "arquivo": "alarme-14.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 23,
    "largura": 22,
    "altura": 22
@@ -157,6 +172,7 @@
    "lugar": "parede",
    "arquivo": "alarme-15.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 23,
    "largura": 15,
    "altura": 22
@@ -167,6 +183,7 @@
    "lugar": "parede",
    "arquivo": "camera-00.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 22,
    "largura": 18,
    "altura": 21
@@ -177,6 +194,7 @@
    "lugar": "parede",
    "arquivo": "camera-01.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 23,
    "largura": 22,
    "altura": 22
@@ -187,6 +205,7 @@
    "lugar": "parede",
    "arquivo": "camera-02.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 21,
    "largura": 22,
    "altura": 18
@@ -197,6 +216,7 @@
    "lugar": "parede",
    "arquivo": "camera-03.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 22,
    "largura": 22,
    "altura": 20
@@ -207,6 +227,7 @@
    "lugar": "parede",
    "arquivo": "camera-04.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 22,
    "largura": 22,
    "altura": 20
@@ -217,6 +238,7 @@
    "lugar": "parede",
    "arquivo": "camera-05.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 22,
    "largura": 22,
    "altura": 20
@@ -227,6 +249,7 @@
    "lugar": "parede",
    "arquivo": "camera-06.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 21,
    "largura": 21,
    "altura": 19
@@ -237,6 +260,7 @@
    "lugar": "parede",
    "arquivo": "camera-07.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 22,
    "largura": 20,
    "altura": 20
@@ -247,6 +271,7 @@
    "lugar": "parede",
    "arquivo": "camera-08.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 23,
    "largura": 21,
    "altura": 22
@@ -257,6 +282,7 @@
    "lugar": "parede",
    "arquivo": "camera-09.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 22,
    "largura": 22,
    "altura": 20
@@ -267,6 +293,7 @@
    "lugar": "parede",
    "arquivo": "camera-10.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 22,
    "largura": 22,
    "altura": 19
@@ -277,6 +304,7 @@
    "lugar": "parede",
    "arquivo": "camera-11.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 21,
    "largura": 21,
    "altura": 18
@@ -287,6 +315,7 @@
    "lugar": "parede",
    "arquivo": "camera-12.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 23,
    "largura": 22,
    "altura": 21
@@ -297,6 +326,7 @@
    "lugar": "parede",
    "arquivo": "camera-13.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 21,
    "largura": 22,
    "altura": 19
@@ -307,6 +337,7 @@
    "lugar": "parede",
    "arquivo": "camera-14.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 23,
    "largura": 22,
    "altura": 22
@@ -317,6 +348,7 @@
    "lugar": "parede",
    "arquivo": "camera-15.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 23,
    "largura": 22,
    "altura": 22
@@ -326,89 +358,98 @@
    "categoria": "cofre",
    "lugar": "chao",
    "arquivo": "cofre-00.png",
-   "quadro": 33,
-   "base": 32,
-   "largura": 30,
-   "altura": 31
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 29,
+   "altura": 30
   },
   {
    "id": "cofre-01",
    "categoria": "cofre",
    "lugar": "chao",
    "arquivo": "cofre-01.png",
-   "quadro": 33,
-   "base": 32,
-   "largura": 27,
-   "altura": 31
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 26,
+   "altura": 30
   },
   {
    "id": "cofre-02",
    "categoria": "cofre",
    "lugar": "chao",
    "arquivo": "cofre-02.png",
-   "quadro": 33,
-   "base": 32,
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
    "largura": 28,
-   "altura": 30
+   "altura": 29
   },
   {
    "id": "cofre-03",
    "categoria": "cofre",
    "lugar": "chao",
    "arquivo": "cofre-03.png",
-   "quadro": 33,
-   "base": 32,
-   "largura": 27,
-   "altura": 31
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 26,
+   "altura": 30
   },
   {
    "id": "cofre-04",
    "categoria": "cofre",
    "lugar": "chao",
    "arquivo": "cofre-04.png",
-   "quadro": 33,
-   "base": 32,
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
    "largura": 27,
-   "altura": 31
+   "altura": 30
   },
   {
    "id": "cofre-05",
    "categoria": "cofre",
    "lugar": "chao",
    "arquivo": "cofre-05.png",
-   "quadro": 33,
-   "base": 32,
-   "largura": 26,
-   "altura": 30
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 25,
+   "altura": 29
   },
   {
    "id": "cofre-06",
    "categoria": "cofre",
    "lugar": "chao",
    "arquivo": "cofre-06.png",
-   "quadro": 33,
-   "base": 33,
-   "largura": 27,
-   "altura": 31
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 32,
+   "largura": 26,
+   "altura": 30
   },
   {
    "id": "cofre-07",
    "categoria": "cofre",
    "lugar": "chao",
    "arquivo": "cofre-07.png",
-   "quadro": 33,
-   "base": 32,
-   "largura": 29,
-   "altura": 30
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 28,
+   "altura": 29
   },
   {
    "id": "cofre-08",
    "categoria": "cofre",
    "lugar": "chao",
    "arquivo": "cofre-08.png",
-   "quadro": 33,
-   "base": 33,
-   "largura": 27,
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 32,
+   "largura": 26,
    "altura": 32
   },
   {
@@ -416,39 +457,43 @@
    "categoria": "cofre",
    "lugar": "chao",
    "arquivo": "cofre-09.png",
-   "quadro": 33,
-   "base": 32,
-   "largura": 27,
-   "altura": 30
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 26,
+   "altura": 29
   },
   {
    "id": "cofre-10",
    "categoria": "cofre",
    "lugar": "chao",
    "arquivo": "cofre-10.png",
-   "quadro": 33,
-   "base": 32,
-   "largura": 25,
-   "altura": 31
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 24,
+   "altura": 30
   },
   {
    "id": "cofre-11",
    "categoria": "cofre",
    "lugar": "chao",
    "arquivo": "cofre-11.png",
-   "quadro": 33,
-   "base": 32,
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
    "largura": 26,
-   "altura": 31
+   "altura": 30
   },
   {
    "id": "cofre-12",
    "categoria": "cofre",
    "lugar": "chao",
    "arquivo": "cofre-12.png",
-   "quadro": 33,
-   "base": 33,
-   "largura": 25,
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 32,
+   "largura": 24,
    "altura": 32
   },
   {
@@ -456,40 +501,44 @@
    "categoria": "cofre",
    "lugar": "chao",
    "arquivo": "cofre-13.png",
-   "quadro": 33,
-   "base": 32,
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
    "largura": 31,
-   "altura": 30
+   "altura": 29
   },
   {
    "id": "cofre-14",
    "categoria": "cofre",
    "lugar": "chao",
    "arquivo": "cofre-14.png",
-   "quadro": 33,
-   "base": 32,
-   "largura": 28,
-   "altura": 31
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 27,
+   "altura": 30
   },
   {
    "id": "cofre-15",
    "categoria": "cofre",
    "lugar": "chao",
    "arquivo": "cofre-15.png",
-   "quadro": 33,
-   "base": 31,
-   "largura": 28,
-   "altura": 29
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 30,
+   "largura": 27,
+   "altura": 28
   },
   {
    "id": "crt-00",
    "categoria": "crt",
    "lugar": "chao",
    "arquivo": "crt-00.png",
-   "quadro": 24,
-   "base": 23,
-   "largura": 16,
-   "altura": 20,
+   "quadro": 28,
+   "ajuste": "fracao",
+   "base": 26,
+   "largura": 19,
+   "altura": 23,
    "abrir": {
     "arquivo": "crt-00-abrir.png",
     "quadros": 9
@@ -501,6 +550,7 @@
    "lugar": "parede",
    "arquivo": "painel-00.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 22,
    "largura": 11,
    "altura": 19
@@ -510,10 +560,11 @@
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-00.png",
-   "quadro": 36,
-   "base": 35,
-   "largura": 34,
-   "altura": 32,
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 31,
+   "altura": 29,
    "abrir": {
     "arquivo": "portao-00-abrir.png",
     "quadros": 9
@@ -524,10 +575,11 @@
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-01.png",
-   "quadro": 36,
-   "base": 33,
-   "largura": 32,
-   "altura": 29,
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 29,
+   "largura": 28,
+   "altura": 25,
    "abrir": {
     "arquivo": "portao-01-abrir.png",
     "quadros": 9
@@ -538,10 +590,11 @@
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-02.png",
-   "quadro": 36,
-   "base": 35,
-   "largura": 28,
-   "altura": 34,
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 24,
+   "altura": 30,
    "abrir": {
     "arquivo": "portao-02-abrir.png",
     "quadros": 9
@@ -552,100 +605,110 @@
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-03.png",
-   "quadro": 36,
-   "base": 34,
-   "largura": 33,
-   "altura": 30
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 30,
+   "largura": 29,
+   "altura": 27
   },
   {
    "id": "portao-04",
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-04.png",
-   "quadro": 36,
-   "base": 35,
-   "largura": 33,
-   "altura": 31
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 29,
+   "altura": 28
   },
   {
    "id": "portao-05",
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-05.png",
-   "quadro": 36,
-   "base": 35,
-   "largura": 34,
-   "altura": 31
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 30,
+   "altura": 28
   },
   {
    "id": "portao-06",
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-06.png",
-   "quadro": 36,
-   "base": 34,
-   "largura": 33,
-   "altura": 33
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 30,
+   "largura": 29,
+   "altura": 29
   },
   {
    "id": "portao-07",
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-07.png",
-   "quadro": 36,
-   "base": 34,
-   "largura": 34,
-   "altura": 32
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 30,
+   "largura": 31,
+   "altura": 28
   },
   {
    "id": "portao-08",
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-08.png",
-   "quadro": 36,
-   "base": 34,
-   "largura": 32,
-   "altura": 30
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 30,
+   "largura": 29,
+   "altura": 27
   },
   {
    "id": "portao-09",
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-09.png",
-   "quadro": 36,
-   "base": 35,
-   "largura": 34,
-   "altura": 33
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 30,
+   "altura": 29
   },
   {
    "id": "portao-10",
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-10.png",
-   "quadro": 36,
-   "base": 34,
-   "largura": 33,
-   "altura": 32
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 30,
+   "largura": 29,
+   "altura": 28
   },
   {
    "id": "portao-11",
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-11.png",
-   "quadro": 36,
-   "base": 34,
-   "largura": 33,
-   "altura": 32
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 30,
+   "largura": 29,
+   "altura": 28
   },
   {
    "id": "portao-12",
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-12.png",
-   "quadro": 36,
-   "base": 35,
-   "largura": 30,
-   "altura": 32,
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 27,
+   "altura": 29,
    "abrir": {
     "arquivo": "portao-12-abrir.png",
     "quadros": 9
@@ -656,50 +719,55 @@
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-13.png",
-   "quadro": 36,
-   "base": 35,
-   "largura": 31,
-   "altura": 31
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 28,
+   "altura": 28
   },
   {
    "id": "portao-14",
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-14.png",
-   "quadro": 36,
-   "base": 34,
-   "largura": 33,
-   "altura": 32
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 30,
+   "largura": 29,
+   "altura": 28
   },
   {
    "id": "portao-15",
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-15.png",
-   "quadro": 36,
-   "base": 35,
-   "largura": 31,
-   "altura": 32
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 28,
+   "altura": 29
   },
   {
    "id": "portao-16",
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-16.png",
-   "quadro": 36,
-   "base": 35,
-   "largura": 34,
-   "altura": 31
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 31,
+   "altura": 28
   },
   {
    "id": "portao-17",
    "categoria": "portao",
    "lugar": "porta",
    "arquivo": "portao-17.png",
-   "quadro": 36,
-   "base": 35,
-   "largura": 34,
-   "altura": 33,
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 30,
+   "altura": 29,
    "abrir": {
     "arquivo": "portao-17-abrir.png",
     "quadros": 9
@@ -711,6 +779,7 @@
    "lugar": "chao",
    "arquivo": "radio-00.png",
    "quadro": 24,
+   "ajuste": "metade",
    "base": 23,
    "largura": 13,
    "altura": 21,
@@ -724,160 +793,176 @@
    "categoria": "terminal",
    "lugar": "chao",
    "arquivo": "terminal-00.png",
-   "quadro": 35,
-   "base": 34,
-   "largura": 31,
-   "altura": 33
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 28,
+   "altura": 30
   },
   {
    "id": "terminal-01",
    "categoria": "terminal",
    "lugar": "chao",
    "arquivo": "terminal-01.png",
-   "quadro": 35,
-   "base": 34,
-   "largura": 32,
-   "altura": 33
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 29,
+   "altura": 30
   },
   {
    "id": "terminal-02",
    "categoria": "terminal",
    "lugar": "chao",
    "arquivo": "terminal-02.png",
-   "quadro": 35,
-   "base": 34,
-   "largura": 31,
-   "altura": 33
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 28,
+   "altura": 30
   },
   {
    "id": "terminal-03",
    "categoria": "terminal",
    "lugar": "chao",
    "arquivo": "terminal-03.png",
-   "quadro": 35,
-   "base": 34,
-   "largura": 29,
-   "altura": 32
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 27,
+   "altura": 29
   },
   {
    "id": "terminal-04",
    "categoria": "terminal",
    "lugar": "chao",
    "arquivo": "terminal-04.png",
-   "quadro": 35,
-   "base": 34,
-   "largura": 27,
-   "altura": 33
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 25,
+   "altura": 30
   },
   {
    "id": "terminal-05",
    "categoria": "terminal",
    "lugar": "chao",
    "arquivo": "terminal-05.png",
-   "quadro": 35,
-   "base": 34,
-   "largura": 31,
-   "altura": 32
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 28,
+   "altura": 29
   },
   {
    "id": "terminal-06",
    "categoria": "terminal",
    "lugar": "chao",
    "arquivo": "terminal-06.png",
-   "quadro": 35,
-   "base": 34,
-   "largura": 28,
-   "altura": 33
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 26,
+   "altura": 30
   },
   {
    "id": "terminal-07",
    "categoria": "terminal",
    "lugar": "chao",
    "arquivo": "terminal-07.png",
-   "quadro": 35,
-   "base": 34,
-   "largura": 31,
-   "altura": 33
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 28,
+   "altura": 30
   },
   {
    "id": "terminal-08",
    "categoria": "terminal",
    "lugar": "chao",
    "arquivo": "terminal-08.png",
-   "quadro": 35,
-   "base": 33,
-   "largura": 33,
-   "altura": 30
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 30,
+   "largura": 30,
+   "altura": 28
   },
   {
    "id": "terminal-09",
    "categoria": "terminal",
    "lugar": "chao",
    "arquivo": "terminal-09.png",
-   "quadro": 35,
-   "base": 34,
-   "largura": 33,
-   "altura": 33
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 30,
+   "altura": 30
   },
   {
    "id": "terminal-10",
    "categoria": "terminal",
    "lugar": "chao",
    "arquivo": "terminal-10.png",
-   "quadro": 35,
-   "base": 34,
-   "largura": 29,
-   "altura": 32
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 27,
+   "altura": 29
   },
   {
    "id": "terminal-11",
    "categoria": "terminal",
    "lugar": "chao",
    "arquivo": "terminal-11.png",
-   "quadro": 35,
-   "base": 34,
-   "largura": 33,
-   "altura": 33
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 30,
+   "altura": 30
   },
   {
    "id": "terminal-12",
    "categoria": "terminal",
    "lugar": "chao",
    "arquivo": "terminal-12.png",
-   "quadro": 35,
-   "base": 31,
-   "largura": 31,
-   "altura": 27
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 28,
+   "largura": 28,
+   "altura": 24
   },
   {
    "id": "terminal-13",
    "categoria": "terminal",
    "lugar": "chao",
    "arquivo": "terminal-13.png",
-   "quadro": 35,
-   "base": 32,
-   "largura": 26,
-   "altura": 28
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 29,
+   "largura": 25,
+   "altura": 26
   },
   {
    "id": "terminal-14",
    "categoria": "terminal",
    "lugar": "chao",
    "arquivo": "terminal-14.png",
-   "quadro": 35,
-   "base": 34,
-   "largura": 25,
-   "altura": 33
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 31,
+   "largura": 23,
+   "altura": 30
   },
   {
    "id": "terminal-15",
    "categoria": "terminal",
    "lugar": "chao",
    "arquivo": "terminal-15.png",
-   "quadro": 35,
-   "base": 33,
-   "largura": 27,
-   "altura": 30
+   "quadro": 32,
+   "ajuste": "fracao",
+   "base": 30,
+   "largura": 24,
+   "altura": 28
   }
  ]
 }
