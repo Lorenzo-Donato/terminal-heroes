@@ -44,20 +44,26 @@ No jogo, `GerenciadorTiles` monta o `TileSet` a partir do manifesto. As peças a
 
 ## Objetos
 
-85 objetos em 8 categorias. O PixelLab entrega todos em quadros de 48x48, então o importador reduz cada categoria para uma proporção que faça sentido ao lado do pinguim (cerca de 34 px de altura, ~1 m no jogo) e da célula de 32 px. O lugar decide a colisão.
+85 objetos em 8 categorias, vindos do PixelLab. Eles são fáceis de trocar: o jogo só lê `apps/godot/assets/objetos/` (PNG e `objetos.json`), que o importador apaga e escreve de novo a cada execução. Para trocar um objeto, gere de novo no PixelLab, ponha o zip na pasta de origem e rode o importador. O lugar de cada categoria decide a colisão.
 
-Pixel art não se reduz bem por fração: a média borra e o vizinho mais próximo come linhas inteiras, e o objeto fica "esmagado". Os objetos pequenos usam uma redução exata 2:1, em que cada bloco 2x2 vira um pixel com a cor que mais aparece nele (no empate, a mais escura, para o contorno não sumir). Assim a paleta continua a mesma e nada borra. Cofre, terminal e portão ainda usam fração (média por área com alfa binário), porque precisam de tamanhos entre a metade e o original; o ideal para eles é gerar de novo no PixelLab já no tamanho final.
+### Tamanhos de referência para gerar no PixelLab
 
-| Categoria | Quantos | Escala | Altura no jogo | Lugar | Colisão |
+A referência é o pinguim, que tem quadro de 64 px e ~34 px de altura visível (~1 m no jogo), e a célula do mapa, de 32 px. Gere cada objeto com o quadro desta tabela: o importador usa a imagem como veio, sem reduzir, e ela fica nítida. Um quadro com o dobro do tamanho também fica nítido, porque é reduzido de forma exata 2:1 (cada bloco 2x2 vira a cor mais frequente). Qualquer outro tamanho é reduzido por fração, borra um pouco, e o importador avisa quais objetos gerar de novo.
+
+| Categoria | Quadro para gerar | Altura visível esperada | Proporção do pinguim | Lugar | Colisão |
 | --- | --- | --- | --- | --- | --- |
-| alarme | 16 | 1/2 exata | ~20 px | parede | nenhuma |
-| painel | 1 | 1/2 exata | ~18 px | parede | nenhuma |
-| camera | 16 | 1/2 exata | ~20 px | parede | nenhuma |
-| radio | 1 | 1/2 exata | ~20 px | chao | na base |
-| crt | 1 | 1/2 exata | ~20 px | chao | na base |
-| cofre | 16 | 0,68 | ~31 px | chao | na base |
-| terminal | 16 | 0,72 | ~32 px | chao | na base |
-| portao | 18 | 0,75 | ~32 px, a largura da porta | porta | a célula inteira |
+| alarme | 24x24 (ou 48x48) | ~20 px | ~0,6 | parede | nenhuma |
+| painel | 24x24 (ou 48x48) | ~18 px | ~0,55 | parede | nenhuma |
+| camera | 24x24 (ou 48x48) | ~20 px | ~0,6 | parede | nenhuma |
+| radio | 24x24 (ou 48x48) | ~20 px | ~0,6 | chao | na base |
+| crt | 28x28 (ou 56x56) | ~23 px | ~0,7 | chao | na base |
+| cofre | 32x32 (ou 64x64) | ~30 px | ~0,9 | chao | na base |
+| terminal | 32x32 (ou 64x64) | ~30 px | ~0,9 | chao | na base |
+| portao | 32x32 (ou 64x64), de parede a parede | ~30 px, largura de 32 px | ~0,9 | porta | a célula inteira |
+
+Hoje alarme, câmera, painel e rádio vieram em 48x48 e entram nítidos pela redução 2:1. CRT, cofre, terminal e portão ainda usam fração. O portão atual também fica um pouco mais estreito que a porta, porque o desenho não ocupa o quadro inteiro.
+
+Os tamanhos ficam em `TAMANHOS`, em `tools/sprites/importar_objetos.py`.
 
 Objetos de parede ficam 10 px acima do pé da célula, no alto da parede.
 
