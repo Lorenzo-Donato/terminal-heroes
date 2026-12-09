@@ -4,6 +4,14 @@
 
 - Licença MIT.
 
+### Endurecimento do labd
+
+- Cota de disco no laboratório: raiz só leitura e `/home`, `/srv`, `/tmp` e `/var/tmp` em tmpfs com teto (`Limites::discoMiB`, padrão 128 MiB), com o conteúdo da imagem copiado com dono e permissões ([ADR 0010](docs/adr/0010-disco-e-dono-do-laboratorio.md)).
+- Podman rootless obrigatório: o labd confere em `podman info` que o Podman é rootless e que nenhum UID do contêiner vira root do host, e recusa se não for.
+- Antes de reusar, executar, abrir sessão ou remover um laboratório pelo nome, o labd confere o rótulo `terminal-heroes=laboratorio`; a remoção usa o ID conferido.
+- Testes: unidade das três regras e integração com Podman rootless real (cota, raiz só leitura, contêiner alheio intocado, recusa sem rootless). No CI, `TH_EXIGIR_ROOTLESS=1` faz um Podman rootful ser falha.
+- Docs: ADR 0010, modelo de ameaças, nota sobre a dependência de POSIX no ADR 0004.
+
 ### M3 — The First Penguin
 
 - Os cinco pinguins importados do PixelLab por `tools/sprites/importar.py`: uma folha 9x8 de células 64x64 por personagem, com os pés na mesma linha de base em todas as direções.

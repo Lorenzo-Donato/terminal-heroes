@@ -14,7 +14,19 @@ struct Limites {
     int memoriaMiB = 256;
     int processos = 128;
     int milesimosDeCpu = 1000; // 1000 = 1 CPU
+    int discoMiB = 128;        // teto de cada área gravável (tmpfs); a raiz é só leitura
 };
+
+// Rótulo que marca os contêineres criados pelo labd. Antes de reusar ou remover um contêiner pelo
+// nome, o labd confere que ele tem este rótulo.
+inline constexpr std::string_view chaveRotulo = "terminal-heroes";
+inline constexpr std::string_view valorRotulo = "laboratorio";
+
+// Áreas graváveis do laboratório, cada uma um tmpfs com teto de Limites::discoMiB. O resto do
+// sistema de arquivos é só leitura, o que dá ao laboratório uma cota de disco de verdade mesmo
+// no Podman rootless (onde --storage-opt size= quase nunca funciona). O conteúdo da imagem é
+// copiado para o tmpfs na criação, com dono e permissões.
+inline constexpr std::string_view areasGravaveis[] = {"/home", "/srv", "/tmp", "/var/tmp"};
 
 struct EspecificacaoLaboratorio {
     std::string nome;   // validado por nucleo::nomeLaboratorioValido
@@ -39,6 +51,28 @@ std::vector<std::string> argumentosSessao(const std::string& nome, const std::st
 
 // Remove o laboratório imediatamente, mesmo em execução.
 std::vector<std::string> argumentosRemover(const std::string& nome);
+
+// Remove pelo ID completo (64 dígitos hexadecimais), o que o labd conferiu antes com Inspecionar.
+std::vector<std::string> argumentosRemoverPorId(const std::string& id);
+
+// Escreve "<id> <valor do rótulo terminal-heroes>" do contêiner `nome`.
+std::vector<std::string> argumentosInspecionar(const std::string& nome);
+
+struct Inspecao {
+    std::string id;
+    bool doJogo = false; // tem o rótulo terminal-heroes=laboratorio
+};
+
+// Lê a saída de argumentosInspecionar. Lança std::invalid_argument se ela não tiver um ID válido.
+Inspecao lerInspecao(std::string_view saida);
+
+// Escreve se o Podman roda rootless e o mapa de UIDs do namespace de usuário.
+std::vector<std::string> argumentosAmbiente();
+
+// Confirma, pela saída de argumentosAmbiente, que o Podman é rootless de verdade: ele diz que é,
+// o mapa de UIDs existe, o root do contêiner é um usuário comum do host e nenhum UID do contêiner
+// vira o root do host.
+[[nodiscard]] bool rootlessConfirmado(std::string_view saida);
 
 // Sai com 0 se o laboratório existe e 1 se não existe.
 std::vector<std::string> argumentosExiste(const std::string& nome);

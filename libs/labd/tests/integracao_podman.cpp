@@ -1,5 +1,7 @@
 // Teste de integração com o Podman real (ADR 0006: semântica de Linux se testa em Linux real).
-// Sai com 77 (ignorado pelo CTest) quando o Podman não está instalado.
+// Sai com 77 (ignorado pelo CTest) quando o Podman não está instalado ou não é rootless (nesse caso
+// confere antes que o labd se recusa a criar o laboratório). Com TH_EXIGIR_ROOTLESS=1 (o CI), um
+// Podman que não é rootless é falha.
 #include "laboratorio/laboratorio_podman.hpp"
 #include "processo/executor_posix.hpp"
 #include "processo/pty_posix.hpp"
@@ -277,6 +279,37 @@ void ferramentasDoJogo(LaboratorioPodman& lab) {
     }
 }
 
+// Raiz só leitura e áreas graváveis com teto (cota de disco), sem perder o conteúdo da imagem.
+void disco(LaboratorioPodman& lab) {
+    conferir(como(lab, "root", {"touch", "/usr/bin/intruso"}).codigo != 0, "raiz só leitura, nem para o root");
+    conferir(como(lab, "penguin", {"stat", "-c", "%U", "/home/penguin/.bashrc"}).saida == "penguin\n",
+             "home da imagem copiada com o dono");
+    conferir(como(lab, "penguin", {"sh", "-c", "echo ok > /home/penguin/nota && cat nota"}).saida == "ok\n", "home gravável");
+    const ResultadoProcesso cheio = como(lab, "penguin", {"dd", "if=/dev/zero", "of=/tmp/grande", "bs=1M", "count=200"});
+    conferir(cheio.codigo != 0 && cheio.erro.find("No space left") != std::string::npos, "cota de disco em /tmp");
+    conferir(como(lab, "penguin", {"rm", "/tmp/grande"}).codigo == 0, "apaga o arquivo grande");
+    conferir(como(lab, "penguin", {"sh", "-c", "df -m /home | tail -1"}).saida.find(" 128 ") != std::string::npos,
+             "home com 128 MiB");
+}
+
+// Um contêiner com nome de laboratório, mas sem o rótulo do jogo, nunca é removido nem reusado.
+void conteinerAlheio(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
+    const std::string nome = "th-alheio-" + std::to_string(::getpid());
+    th::nucleo::PedidoProcesso pedido;
+    pedido.argumentos = {"podman", "run", "--detach", "--network=none", "--name=" + nome, imagem, "sleep", "infinity"};
+    pedido.prazo = 30s;
+    conferir(executor.executar(pedido).sucesso(), "cria um contêiner sem o rótulo");
+    LaboratorioPodman alheio(executor, terminais, {nome, imagem, {}});
+    conferir(th::teste::lanca<th::laboratorio::ErroLaboratorio>([&] { alheio.remover(); }), "não remove contêiner alheio");
+    conferir(th::teste::lanca<th::laboratorio::ErroLaboratorio>([&] { alheio.criar(); }), "não cria por cima");
+    conferir(th::teste::lanca<th::laboratorio::ErroLaboratorio>([&] { (void)como(alheio, "penguin", {"id"}); }),
+             "não executa em contêiner alheio");
+    pedido.argumentos = {"podman", "container", "exists", nome};
+    conferir(executor.executar(pedido).sucesso(), "o contêiner alheio continua lá");
+    pedido.argumentos = {"podman", "rm", "--force", "--time=0", nome};
+    (void)executor.executar(pedido);
+}
+
 void remocao(LaboratorioPodman& lab) {
     lab.remover();
     conferir(!lab.existe(), "laboratório removido");
@@ -298,6 +331,7 @@ void cenario(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& te
         identidade(lab);
         isolamento(lab);
         limites(lab);
+        disco(lab);
         ferramentasDoJogo(lab);
         sessaoInterativa(lab);
 #ifdef TH_COM_GHOSTTY
@@ -310,6 +344,21 @@ void cenario(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& te
         throw;
     }
     remocao(lab);
+    conteinerAlheio(executor, terminais);
+}
+
+// Sem Podman rootless, o labd tem de recusar criar o laboratório.
+bool rootless(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
+    th::nucleo::PedidoProcesso pedido;
+    pedido.argumentos = th::laboratorio::argumentosAmbiente();
+    pedido.prazo = 30s;
+    if (th::laboratorio::rootlessConfirmado(executor.executar(pedido).saida)) {
+        return true;
+    }
+    LaboratorioPodman lab(executor, terminais, {nomeLab, imagem, {}});
+    conferir(th::teste::lanca<th::laboratorio::ErroLaboratorio>([&] { lab.criar(); }),
+             "sem Podman rootless o labd recusa criar o laboratório");
+    return false;
 }
 
 } // namespace
@@ -322,6 +371,15 @@ int main() {
     }
     try {
         th::processo::AbridorPty terminais;
+        if (!rootless(executor, terminais)) {
+            const char* exigir = std::getenv("TH_EXIGIR_ROOTLESS");
+            if (exigir != nullptr && std::string(exigir) == "1") {
+                std::cerr << "erro: o Podman não está rootless e TH_EXIGIR_ROOTLESS=1\n";
+                return EXIT_FAILURE;
+            }
+            std::cout << "podman não é rootless: o labd recusou (conferido); resto ignorado\n";
+            return th::teste::falhas == 0 ? th::teste::ignorado : EXIT_FAILURE;
+        }
         cenario(executor, terminais);
     } catch (const std::exception& erro) {
         std::cerr << "erro: " << erro.what() << '\n';

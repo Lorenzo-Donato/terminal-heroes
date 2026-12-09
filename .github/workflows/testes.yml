@@ -41,6 +41,8 @@ jobs:
 
       - name: Testa
         shell: bash
+        env:
+          TH_EXIGIR_ROOTLESS: "1"
         run: |
           ctest --test-dir build --output-on-failure 2>&1 | tee ctest.log
           if grep -q "Not Run\|Skipped" ctest.log; then echo "::error::Algum teste foi ignorado no CI."; exit 1; fi
