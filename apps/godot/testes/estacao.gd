@@ -236,8 +236,11 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		conferir(_estacao.fala_visivel() == "Dica 2 de 2: faça", "e depois a próxima")
 		_estacao.fechar_fala()
 		var t := _estacao.terminal
+		t.validacao.emit({"missao": t.missao, "objetivos": [false, false], "completa": false})
+		conferir(not _estacao._comemorar.ocupado(), "a primeira conferência não avisa nada")
 		t.validacao.emit({"missao": t.missao, "objetivos": [true, false], "completa": false})
 		conferir(_estacao._lista_objetivo.text.count("✓") == 1, "o painel marca os objetivos cumpridos")
+		conferir(_estacao._comemorar.visible and _estacao._comemorar.text == "✓ a", "cumprir um objetivo dá um aviso na hora")
 		t.validacao.emit({"missao": t.missao, "objetivos": [true, true], "completa": true})
 		conferir(_estacao.progresso.completa("who-am-i") and _estacao.missao_atual() == "forgotten-manual", "concluída, o CRT passa à próxima")
 		conferir(not _estacao.porta_aberta and not _portao(porta).aberto, "a porta só abre na última missão")

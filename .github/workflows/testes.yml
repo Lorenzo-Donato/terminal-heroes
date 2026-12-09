@@ -2,6 +2,7 @@ name: testes
 
 on:
   pull_request:
+  workflow_dispatch: # rodar à mão quando o GitHub não disparar o pull_request
   push:
     branches: [main]
 

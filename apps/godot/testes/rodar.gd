@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_testar_tiles()
 	_testar_gerador()
 	_testar_roteador()
+	_testar_aviso()
 	print("godot: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 	quit(0 if _falhas == 0 else 1)
 
@@ -114,8 +115,24 @@ func _testar_rolagem() -> void:
 	conferir(ProtocoloLabd.rolagem_do_atalho(1, _tecla(KEY_END, 0, false, true), 24).get("fim") == true,
 		"Shift+End volta ao fim")
 	conferir(ProtocoloLabd.rolagem_do_atalho(1, _tecla(KEY_PAGEUP), 24).is_empty(), "PageUp sem Shift vai ao programa")
-	conferir(ProtocoloLabd.e_copiar(_tecla(KEY_C, 0, true, true)), "Ctrl+Shift+C copia")
-	conferir(not ProtocoloLabd.e_copiar(_tecla(KEY_C, 0, true)), "Ctrl+C continua indo ao programa")
+	var A := AtalhosTerminal
+	conferir(A.acao(_tecla(KEY_C, 0, true, true), false) == A.COPIAR, "Ctrl+Shift+C copia")
+	conferir(A.acao(_tecla(KEY_C, 0, true), true) == A.COPIAR, "Ctrl+C com seleção copia")
+	conferir(A.acao(_tecla(KEY_C, 0, true), false) == "", "Ctrl+C sem seleção continua indo ao programa")
+	conferir(A.acao(_tecla(KEY_V, 0, true), false) == A.COLAR and A.acao(_tecla(KEY_V, 0, true, true), false) == A.COLAR,
+		"Ctrl+V e Ctrl+Shift+V colam")
+	conferir(A.acao(_tecla(KEY_D, 0, true), true) == "", "Ctrl+D vai ao programa")
+	var altgr := _tecla(KEY_Q, "/".unicode_at(0), true)
+	altgr.alt_pressed = true
+	conferir(A.acao(altgr, false) == "", "AltGr não é atalho do terminal")
+	conferir(ProtocoloLabd.teclar(1, altgr).get("texto") == "/", "AltGr+Q no ABNT2 vira a barra")
+	var altgr_c := _tecla(KEY_C, 0, true)
+	altgr_c.alt_pressed = true
+	conferir(ProtocoloLabd.teclar(1, altgr_c).get("tecla") == "c", "Ctrl+Alt+C sem caractere continua atalho do programa")
+	conferir(A.tamanho_fonte(12, A.acao(_tecla(KEY_EQUAL, 0, true), false)) == 14, "Ctrl+= aumenta a letra")
+	conferir(A.tamanho_fonte(A.FONTE_MINIMA, A.acao(_tecla(KEY_MINUS, 0, true), false)) == A.FONTE_MINIMA, "Ctrl+- para no mínimo")
+	conferir(A.tamanho_fonte(20, A.acao(_tecla(KEY_0, 0, true), false)) == A.FONTE_PADRAO, "Ctrl+0 volta ao normal")
+	conferir(A.tamanho_fonte(A.FONTE_MAXIMA, A.AUMENTAR) == A.FONTE_MAXIMA, "a letra tem tamanho máximo")
 	conferir(GradeTerminal.no_fim({}), "sem rolagem, no fim")
 	conferir(GradeTerminal.no_fim({"rolagem": {"total": 50, "deslocamento": 26, "visivel": 24}}), "no fim do histórico")
 	var rolada := {"rolagem": {"total": 50, "deslocamento": 10, "visivel": 24}}
@@ -273,3 +290,19 @@ func _testar_roteador() -> void:
 	solta.pressed = false
 	conferir(r.acao(solta) == "", "soltar tecla não é ação")
 	conferir(mudancas.size() == 6 and mudancas[0] == [C.EXPLORACAO, C.DIALOGO], "sinal a cada mudança (%d)" % mudancas.size())
+
+
+func _testar_aviso() -> void:
+	conferir(Aviso.novos_cumpridos([], [true, false, true]) == [0, 2], "aviso: tudo que já vem cumprido é novo contra o vazio")
+	conferir(Aviso.novos_cumpridos([true, false, true], [true, true, true]) == [1], "aviso: só o que acabou de ser cumprido")
+	conferir(Aviso.novos_cumpridos([true, true], [false, true]).is_empty(), "aviso: desfazer um objetivo não avisa")
+	var aviso := Aviso.new()
+	root.add_child(aviso)
+	aviso.avisar("✓ um")
+	aviso.avisar("✓ dois")
+	conferir(aviso.visible and aviso.text == "✓ um" and aviso.ocupado(), "aviso: mostra o primeiro e guarda o segundo")
+	aviso._process(Aviso.DURACAO + 0.01)
+	conferir(aviso.text == "✓ dois", "aviso: depois do tempo, o próximo da fila")
+	aviso._process(Aviso.DURACAO + 0.01)
+	conferir(not aviso.visible and not aviso.ocupado(), "aviso: fila vazia, some")
+	aviso.free()
