@@ -6,7 +6,11 @@
 #include "protocolo/teclas.hpp"
 #include "verificacao.hpp"
 
+#include <atomic>
+#include <condition_variable>
 #include <deque>
+#include <mutex>
+#include <thread>
 #include <memory>
 #include <string>
 #include <utility>
@@ -193,15 +197,41 @@ public:
         if (missao != "treino" && missao != "porta") {
             throw std::invalid_argument("missão desconhecida");
         }
+        ++validacoes;
+        std::unique_lock trava(mutex_);
+        liberado_.wait(trava, [this] { return !segurar_; }); // os testes seguram para simular podman lento
         return {{true, false}, false};
+    }
+    void segurar(bool sim) {
+        {
+            std::lock_guard trava(mutex_);
+            segurar_ = sim;
+        }
+        liberado_.notify_all();
     }
     void reiniciar(const std::string& missao) override { reiniciadas.push_back(missao); }
 
     std::vector<std::string> reiniciadas;
+    std::atomic<int> validacoes{0};
 
 private:
     Mundo& m_;
+    std::mutex mutex_;
+    std::condition_variable liberado_;
+    bool segurar_ = false;
 };
+
+// Bombeia até a validação em andamento devolver alguma coisa (ou desistir em 2 s).
+std::vector<std::string> esperarValidacao(th::protocolo::Servidor& s) {
+    for (int i = 0; i < 200; ++i) {
+        auto saida = s.bombear(0ms);
+        if (!saida.empty()) {
+            return saida;
+        }
+        std::this_thread::sleep_for(10ms);
+    }
+    return {};
+}
 
 std::string uma(const std::vector<std::string>& v) {
     return v.size() == 1 ? v.front() : "<" + std::to_string(v.size()) + " mensagens>";
@@ -275,19 +305,59 @@ void validarEReiniciar() {
     conferir(contem(porta[0], R"("dicas":["olhe com ls -l"])") && contem(porta[0], R"("validavel":true)"),
              "sessao_aberta traz as dicas da missão");
     s.receber(R"({"tipo":"fechar","sessao":2})");
-    const auto validacao = uma(s.receber(R"({"tipo":"validar","missao":"treino"})"));
+    mundo.encerrado = false; // o falso é um processo só: a sessão 1 continua viva
+    conferir(s.receber(R"({"tipo":"validar","missao":"treino"})").empty(), "validar não prende a resposta");
+    const auto validacao = uma(esperarValidacao(s));
     conferir(contem(validacao, R"("tipo":"validacao")") && contem(validacao, R"("objetivos":[true,false])") &&
                  contem(validacao, R"("completa":false)") && contem(validacao, R"("missao":"treino")"),
              "validar devolve um resultado por objetivo");
     conferir(contem(uma(s.receber(R"({"tipo":"validar"})")), "missao"), "validar sem missão vira erro");
-    conferir(contem(uma(s.receber(R"({"tipo":"validar","missao":"root"})")), "missão desconhecida"),
-             "validar missão desconhecida vira erro");
+    s.receber(R"({"tipo":"validar","missao":"root"})");
+    conferir(contem(uma(esperarValidacao(s)), "missão desconhecida"), "validar missão desconhecida vira erro");
     const auto reiniciada = s.receber(R"({"tipo":"reiniciar","missao":"treino"})");
     conferir(reiniciada.size() == 2 && contem(reiniciada[0], "sessao_encerrada") &&
                  contem(reiniciada[1], R"({"missao":"treino","tipo":"missao_reiniciada"})"),
              "reiniciar fecha a sessão da missão e avisa");
     conferir(s.sessoes() == 0 && mundo.encerrado && abridor.reiniciadas == std::vector<std::string>{"treino"},
              "laboratório reiniciado depois de fechar a sessão");
+}
+
+// Uma validação lenta (vários podman exec) não congela o terminal, e pedidos que chegam no meio
+// viram uma só conferência a mais, do estado mais recente.
+void validacaoEmSegundoPlano() {
+    Mundo mundo;
+    AbridorFalso abridor(mundo);
+    th::protocolo::Servidor s(abridor, "0.1.0");
+    s.receber(R"({"tipo":"ola","versao":1})");
+    s.receber(R"({"tipo":"abrir_sessao","missao":"porta","colunas":20,"linhas":3})");
+    abridor.segurar(true);
+    s.receber(R"({"tipo":"validar","missao":"porta"})");
+    s.receber(R"({"tipo":"validar","missao":"porta"})");
+    s.receber(R"({"tipo":"validar","missao":"porta"})");
+    conferir(s.validando(), "validação em andamento");
+    s.receber(R"({"tipo":"teclar","sessao":1,"texto":"ls"})");
+    mundo.saida.push_back("$ ls");
+    const auto durante = s.bombear(0ms);
+    conferir(durante.size() == 1 && contem(durante[0], R"("tipo":"grade")"), "o terminal segue respondendo durante a validação");
+    conferir(mundo.recebido == "ls", "e as teclas chegam ao shell");
+    abridor.segurar(false);
+    conferir(contem(uma(esperarValidacao(s)), R"("tipo":"validacao")"), "a validação chega numa bombeada");
+    conferir(contem(uma(esperarValidacao(s)), R"("tipo":"validacao")"), "e os pedidos do meio viram uma conferência a mais");
+    for (int i = 0; i < 20 && s.validando(); ++i) {
+        s.bombear(0ms);
+        std::this_thread::sleep_for(10ms);
+    }
+    conferir(!s.validando() && abridor.validacoes == 2, "só duas conferências para três pedidos");
+    abridor.segurar(true);
+    s.receber(R"({"tipo":"validar","missao":"porta"})");
+    std::thread soltar([&abridor] {
+        std::this_thread::sleep_for(50ms);
+        abridor.segurar(false);
+    });
+    const auto reiniciada = s.receber(R"({"tipo":"reiniciar","missao":"porta"})");
+    soltar.join();
+    conferir(reiniciada.size() == 2 && !s.validando(), "reiniciar espera a validação e descarta o resultado antigo");
+    conferir(s.bombear(0ms).empty(), "nenhum resultado velho depois de reiniciar");
 }
 
 void processoQueTermina() {
@@ -316,6 +386,7 @@ int main() {
     grade();
     servidor();
     validarEReiniciar();
+    validacaoEmSegundoPlano();
     processoQueTermina();
     return th::teste::encerrar("protocolo");
 }
