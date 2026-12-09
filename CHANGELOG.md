@@ -6,7 +6,7 @@
 
 ### Testes e CI mais rápidos
 
-- A libghostty-vt passa a ser compilada para CPU genérica (`-Dcpu=baseline`) e o cache local do Zig fica fora da pasta `build`, no cache do Actions: a compilação dela (4 a 7 min por execução no CI) só se repete quando o commit da Ghostty ou o Zig mudam.
+- A libghostty-vt passa a ser compilada para CPU genérica (`-Dcpu=baseline`) e, no CI, a biblioteca pronta fica em cache pelo commit fixado da Ghostty: a compilação dela (4 a 7 min por execução) só se repete quando o commit ou o Zig mudam.
 - `integracao_missao` vira uma entrada do CTest por missão (`integracao_missao_<nome>`), cada uma no seu contêiner, e o CI roda o `ctest` em paralelo. A fixture `imagem_lab` constrói a imagem do laboratório uma vez antes dos testes com Podman.
 - A imagem do laboratório fica no cache do CI, renovada quando o Containerfile muda e uma vez por mês.
 - Toda missão validável de `content/missions` precisa ter casos adversariais no teste de integração, senão o teste falha.

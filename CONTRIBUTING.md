@@ -35,7 +35,7 @@ pip install ziglang==0.17.1   # ou o Zig do site oficial, no PATH como "zig"
 cmake -S . -B build -DBUILD_TESTING=ON -DTH_GHOSTTY=ON
 ```
 
-Sem a opção, o resto do labd compila e testa normalmente. O CI sempre liga. A libghostty-vt é compilada para CPU genérica (`-Dcpu=baseline`), então o cache do Zig vale entre máquinas; apagar a pasta `build` não obriga a recompilá-la se o cache local ficar fora dela (`export ZIG_LOCAL_CACHE_DIR=~/.cache/zig-local`), como faz o CI.
+Sem a opção, o resto do labd compila e testa normalmente. O CI sempre liga. A libghostty-vt é compilada para CPU genérica (`-Dcpu=baseline`), para o labd rodar em qualquer máquina. Ela só é recompilada quando `build/_deps/ghostty-src/zig-out` some: evite apagar a pasta `build` inteira à toa. O CI guarda essa pasta em cache pelo commit fixado da Ghostty.
 
 Rótulos dos testes no CTest: `unidade`, `integracao`, `podman`, `fumaca` e `fitness`. No dia a dia:
 
