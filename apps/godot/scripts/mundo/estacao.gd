@@ -10,7 +10,8 @@ extends Node2D
 ## esconde, e a sessão continua viva no laboratório até o shell terminar. O jogo manda ao labd só
 ## o nome da missão do CRT; o labd devolve host, título e objetivos, que vão para o painel.
 ##
-## M5: a missão do CRT é a Permission Gate. Depois de cada comando o jogo pede ao labd que confira
+## Campanha: o CRT abre a próxima missão (Campanha), o pinguim da estação apresenta cada uma e,
+## com o terminal aberto, dá dicas progressivas. M5: a última missão é a Permission Gate. Depois de cada comando o jogo pede ao labd que confira
 ## os objetivos no laboratório (o labd confere de fora, pelo acesso efetivo). Quando a missão fica
 ## completa, o portão do servidor abre, a luz do painel fica verde, o pinguim da estação comemora e
 ## o progresso é salvo. Na pausa, R reinicia a missão: laboratório, portão e progresso voltam ao início.
@@ -29,15 +30,14 @@ const DICA_PAUSA := "PAUSA\n\nEsc ou F12 para voltar\nR para reiniciar a missão
 const ESPERA_VALIDAR := 0.7
 
 const FALAS := {
-	"npc": "A porta do servidor travou depois que alguém mexeu nas permissões da configuração dela. O CRT bege abre o terminal da oficina: começa com um ls -l ~/oficina.",
 	"porta": "Trancada. Uma placa diz: \"Sala do servidor. Só com permissão.\"",
 	"painel": "O painel pisca: ACESSO NEGADO. O controlador não consegue ler a configuração.",
 }
-const FALAS_CONCLUIDO := {
-	"npc": "Você conseguiu! O controlador lê a configuração, ninguém de fora lê, e a porta abriu. Isso é permissão certa, não permissão demais.",
+const FALAS_ABERTA := {
 	"porta": "Aberta. Dá para passar.",
 	"painel": "ACESSO LIBERADO. A luz está verde.",
 }
+const FALA_FIM := "Você terminou tudo o que a estação precisava! Quer treinar de novo? O CRT abre a Permission Gate, e R na pausa reinicia a missão."
 const DICAS := {
 	"crt": "E: usar o terminal",
 	"npc": "E: conversar",
@@ -75,7 +75,10 @@ var _titulo_objetivo: Label
 var _lista_objetivo: Label
 var _pausa: Control
 var progresso: Progresso
-var missao_completa := false
+## A porta do servidor está aberta (a Permission Gate foi concluída).
+var porta_aberta := false
+var _dicas: Array = []
+var _proxima_dica := 0
 var _objetivos: Array = []
 var _cumpridos: Array = []
 var _validar_em := -1.0
@@ -101,13 +104,12 @@ func _ready() -> void:
 	interativos.append({"nome": "npc", "ponto": npc.position, "dica": DICAS["npc"]})
 	for info in mapa.objetos:
 		if not str(info["interacao"]).is_empty():
-			interativos.append({"nome": info["interacao"], "ponto": centro(info["celula"]), "dica": DICAS[info["interacao"]],
-				"missao": info.get("missao", "")})
+			interativos.append({"nome": info["interacao"], "ponto": centro(info["celula"]), "dica": DICAS[info["interacao"]]})
 	_criar_interface()
 	_criar_camada_terminal()
 	progresso = Progresso.carregar(arquivo_progresso)
-	if progresso.completa(GeradorMapa.MISSAO_DO_CRT):
-		_concluir(false)
+	if progresso.completa(Campanha.PORTA):
+		_abrir_porta(false)
 	roteador.mudou.connect(_ao_mudar_contexto)
 	get_viewport().size_changed.connect(_ao_redimensionar_tela)
 	_ao_redimensionar_tela()
@@ -255,14 +257,33 @@ func interagir() -> String:
 		return ""
 	var nome: String = alvo["nome"]
 	if nome == "crt":
-		abrir_terminal(str(alvo.get("missao", GeradorMapa.MISSAO_DO_CRT)))
+		abrir_terminal(missao_atual())
 	else:
 		if nome == "npc":
 			npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
-		_fala.text = (FALAS_CONCLUIDO if missao_completa else FALAS)[nome]
+			_fala.text = fala_do_npc()
+		else:
+			_fala.text = (FALAS_ABERTA if porta_aberta else FALAS)[nome]
 		_caixa.show()
 		roteador.ir(RoteadorEntrada.Contexto.DIALOGO)
 	return nome
+
+
+## A missão que o CRT abre agora: a primeira da campanha ainda não concluída.
+func missao_atual() -> String:
+	return Campanha.proxima(progresso)
+
+
+## O pinguim da estação: apresenta a missão; com o terminal dela aberto, dá a próxima dica.
+func fala_do_npc() -> String:
+	if Campanha.concluidas(progresso) == Campanha.MISSOES.size():
+		return FALA_FIM
+	var missao := missao_atual()
+	if terminal != null and terminal.missao == missao and not _dicas.is_empty():
+		var dica := "Dica %d de %d: %s" % [_proxima_dica + 1, _dicas.size(), _dicas[_proxima_dica]]
+		_proxima_dica = (_proxima_dica + 1) % _dicas.size()
+		return dica
+	return Campanha.APRESENTACAO[missao]
 
 
 func fechar_fala() -> void:
@@ -274,7 +295,13 @@ func fechar_fala() -> void:
 ## Abre (ou reabre) o terminal da missão, acoplado. A primeira vez cria o terminal e pede a sessão
 ## ao labd; depois só o mostra, com a sessão como estava.
 func abrir_terminal(missao: String) -> void:
+	if terminal != null and terminal.missao != missao:
+		# A missão anterior acabou: o terminal dela sai e o da nova missão abre no lugar.
+		terminal.queue_free()
+		terminal = null
 	if terminal == null:
+		_dicas = []
+		_proxima_dica = 0
 		terminal = TerminalVivo.new()
 		terminal.missao = missao
 		terminal.conectar_ao_abrir = conectar_terminal
@@ -304,6 +331,8 @@ func _ao_abrir_missao(contexto: Dictionary) -> void:
 	_titulo_objetivo.text = str(contexto.get("titulo", ""))
 	_objetivos = contexto.get("objetivos", [])
 	_cumpridos = []
+	_dicas = contexto.get("dicas", [])
+	_proxima_dica = 0
 	_desenhar_objetivos()
 	_ao_mudar_contexto(roteador.atual, roteador.atual)
 	if _reiniciar_ao_abrir:
@@ -325,30 +354,40 @@ func _desenhar_objetivos() -> void:
 func _ao_validar(estado: Dictionary) -> void:
 	_cumpridos = estado.get("objetivos", [])
 	_desenhar_objetivos()
-	if estado.get("completa", false) and not missao_completa:
-		_concluir(true)
+	var missao := terminal.missao if terminal != null else ""
+	if estado.get("completa", false) and missao in Campanha.MISSOES and not progresso.completa(missao):
+		concluir_missao(missao)
 
 
-## Missão cumprida: o portão abre, a luz fica verde, o pinguim da estação comemora, e fica salvo.
-func _concluir(animado: bool) -> void:
-	missao_completa = true
+## Missão cumprida: fica salva, o pinguim da estação comemora e o CRT passa a abrir a próxima.
+## A Permission Gate também abre o portão do servidor e deixa a luz do painel verde.
+func concluir_missao(missao: String) -> void:
+	progresso.marcar(missao, true)
+	npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
+	_comemorar.text = "Missão concluída: %s" % Campanha.TITULOS[missao]
+	if missao == Campanha.PORTA:
+		_abrir_porta(true)
+		_comemorar.text += "\nPorta aberta!"
+	_comemorar.show()
+	get_tree().create_timer(3.5).timeout.connect(_comemorar.hide)
+	_lista_objetivo.text += "\n\n" + Campanha.PARABENS[missao]
+
+
+func _abrir_porta(animado: bool) -> void:
+	porta_aberta = true
 	for o in _objetos_da_missao():
 		o.abrir(animado)
-	if animado:
-		npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
-		_comemorar.text = "Porta aberta!"
-		_comemorar.show()
-		get_tree().create_timer(3.0).timeout.connect(_comemorar.hide)
-	if progresso != null and not progresso.completa(GeradorMapa.MISSAO_DO_CRT):
-		progresso.marcar(GeradorMapa.MISSAO_DO_CRT, true)
 
 
-## Volta tudo ao início: laboratório (pelo labd), portão, luz e progresso.
+## Volta a missão do terminal (ou a atual) ao início: laboratório (pelo labd) e progresso; se for a
+## Permission Gate, o portão fecha e a luz volta ao vermelho.
 func reiniciar_missao() -> void:
-	missao_completa = false
-	for o in _objetos_da_missao():
-		o.fechar()
-	progresso.marcar(GeradorMapa.MISSAO_DO_CRT, false)
+	var missao := terminal.missao if terminal != null else missao_atual()
+	progresso.marcar(missao, false)
+	if missao == Campanha.PORTA:
+		porta_aberta = false
+		for o in _objetos_da_missao():
+			o.fechar()
 	_cumpridos = []
 	_desenhar_objetivos()
 	if terminal != null and terminal.sessao > 0:
@@ -357,7 +396,7 @@ func reiniciar_missao() -> void:
 		# Sem sessão aberta: abre o terminal escondido só para pedir o reinício ao labd.
 		_reiniciar_ao_abrir = true
 		if terminal == null:
-			abrir_terminal(GeradorMapa.MISSAO_DO_CRT)
+			abrir_terminal(missao)
 			sair_do_terminal()
 
 

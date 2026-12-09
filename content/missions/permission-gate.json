@@ -143,5 +143,11 @@
         }
       ]
     }
+  ],
+  "dicas": [
+    "Comece olhando: ls -l ~/oficina e cat ~/oficina/LEIA-ME.txt",
+    "id e groups mostram de quais grupos você é. O controlador da porta é do grupo oficina.",
+    "chgrp troca o grupo do arquivo; chmod troca quem pode ler e escrever. Abrir para todo mundo não vale.",
+    "Dono lê e escreve, grupo só lê, os outros nada: chgrp oficina ~/oficina/porta.conf e chmod 640 ~/oficina/porta.conf"
   ]
 }

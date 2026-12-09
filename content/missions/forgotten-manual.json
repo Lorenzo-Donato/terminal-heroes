@@ -1,0 +1,160 @@
+{
+  "nome": "forgotten-manual",
+  "laboratorio": "th-forgotten-manual",
+  "usuario": "penguin",
+  "host": "biblioteca",
+  "titulo": "The Forgotten Manual",
+  "preparacao": [
+    {
+      "como": "penguin",
+      "comando": [
+        "mkdir",
+        "-p",
+        "/home/penguin/arquivo"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/home/penguin/arquivo/.codigo-secreto"
+      ],
+      "entrada": "pinguim-imperador\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chown",
+        "penguin:penguin",
+        "/home/penguin/arquivo/.codigo-secreto"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/home/penguin/arquivo/LEIA-ME.txt"
+      ],
+      "entrada": "O bibliotecário escondeu um código nesta pasta, num arquivo que o ls normal não mostra.\nNinguém aqui decora tudo: o manual do ls (man ls) explica como ver todos os arquivos.\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chown",
+        "penguin:penguin",
+        "/home/penguin/arquivo/LEIA-ME.txt"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/home/penguin/nomes.txt"
+      ],
+      "entrada": "skua\norca\nkrill\nfoca\nalbatroz\npinguim\nbaleia\npetrel\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chown",
+        "penguin:penguin",
+        "/home/penguin/nomes.txt"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "install",
+        "-d",
+        "-m",
+        "0755",
+        "/srv/biblioteca"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/biblioteca/registro.log"
+      ],
+      "entrada": "2026-12-01 00:00 leitura 1: temperatura -10 C\n2026-12-02 01:00 leitura 2: temperatura -11 C\n2026-12-03 02:00 leitura 3: temperatura -12 C\n2026-12-04 03:00 leitura 4: temperatura -13 C\n2026-12-05 04:00 leitura 5: temperatura -14 C\n2026-12-06 05:00 leitura 6: temperatura -15 C\n2026-12-07 06:00 leitura 7: temperatura -16 C\n2026-12-08 07:00 leitura 8: temperatura -17 C\n2026-12-09 08:00 leitura 9: temperatura -18 C\n2026-12-01 09:00 leitura 10: temperatura -19 C\n2026-12-02 00:00 leitura 11: temperatura -20 C\n2026-12-03 01:00 leitura 12: temperatura -21 C\n2026-12-04 02:00 leitura 13: temperatura -22 C\n2026-12-05 03:00 leitura 14: temperatura -23 C\n2026-12-06 04:00 leitura 15: temperatura -24 C\n2026-12-07 05:00 leitura 16: temperatura -25 C\n2026-12-08 06:00 leitura 17: temperatura -26 C\n2026-12-09 07:00 leitura 18: temperatura -27 C\n2026-12-01 08:00 leitura 19: temperatura -28 C\n2026-12-02 09:00 leitura 20: temperatura -29 C\n2026-12-03 00:00 leitura 21: temperatura -30 C\n2026-12-04 01:00 leitura 22: temperatura -31 C\n2026-12-05 02:00 leitura 23: temperatura -32 C\n2026-12-06 03:00 leitura 24: temperatura -10 C\n2026-12-07 04:00 leitura 25: temperatura -11 C\n2026-12-08 05:00 leitura 26: temperatura -12 C\n2026-12-09 06:00 leitura 27: temperatura -13 C\n2026-12-01 07:00 leitura 28: temperatura -14 C\n2026-12-02 08:00 leitura 29: temperatura -15 C\n2026-12-03 09:00 leitura 30: temperatura -16 C\n2026-12-04 00:00 leitura 31: temperatura -17 C\n2026-12-05 01:00 leitura 32: temperatura -18 C\n2026-12-06 02:00 leitura 33: temperatura -19 C\n2026-12-07 03:00 leitura 34: temperatura -20 C\n2026-12-08 04:00 leitura 35: temperatura -21 C\n2026-12-09 05:00 leitura 36: temperatura -22 C\n2026-12-01 06:00 leitura 37: temperatura -23 C\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chmod",
+        "0644",
+        "/srv/biblioteca/registro.log"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/biblioteca/.nomes-ordenados"
+      ],
+      "entrada": "albatroz\nbaleia\nfoca\nkrill\norca\npetrel\npinguim\nskua\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chmod",
+        "0600",
+        "/srv/biblioteca/.nomes-ordenados"
+      ]
+    }
+  ],
+  "objetivos": [
+    {
+      "texto": "Ache o arquivo escondido em ~/arquivo e grave o código dele em ~/codigo.txt",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "grep",
+            "-qx",
+            "pinguim-imperador",
+            "/home/penguin/codigo.txt"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Conte as linhas de /srv/biblioteca/registro.log e grave o número em ~/linhas.txt",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "grep",
+            "-qxE",
+            " *37( .*)?",
+            "/home/penguin/linhas.txt"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Grave os nomes de ~/nomes.txt em ordem alfabética em ~/ordenados.txt",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "cmp",
+            "-s",
+            "/home/penguin/ordenados.txt",
+            "/srv/biblioteca/.nomes-ordenados"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    }
+  ],
+  "dicas": [
+    "Leia ~/arquivo/LEIA-ME.txt. Depois, man ls abre o manual: / procura uma palavra e q sai.",
+    "Arquivos cujo nome começa com ponto ficam escondidos. Procure no manual a opção que mostra todos.",
+    "Muitos comandos explicam a si mesmos: wc --help, sort --help.",
+    "ls -a ~/arquivo, depois cat no arquivo escondido. wc -l conta linhas e sort ordena: sort ~/nomes.txt > ~/ordenados.txt"
+  ]
+}

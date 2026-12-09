@@ -177,7 +177,7 @@ class AbridorFalso final : public th::protocolo::AbridorDeSessoes {
 public:
     explicit AbridorFalso(Mundo& m) : m_(m) {}
     std::unique_ptr<th::sessao::SessaoTerminal> abrir(const std::string& missao, th::nucleo::TamanhoTerminal t) override {
-        if (missao != "treino") {
+        if (missao != "treino" && missao != "porta") {
             throw std::invalid_argument("missão desconhecida");
         }
         return std::make_unique<th::sessao::SessaoTerminal>(std::make_unique<CanalFalso>(m_),
@@ -185,9 +185,9 @@ public:
     }
     th::protocolo::ContextoMissao contexto(const std::string& missao) override {
         if (missao == "porta") {
-            return {"oficina", "Porta", {"porta lê", "visitante não"}, true};
+            return {"oficina", "Porta", {"porta lê", "visitante não"}, true, {"olhe com ls -l"}};
         }
-        return {"antarctica", "Primeiro contato", {"whoami", "ls"}};
+        return {"antarctica", "Primeiro contato", {"whoami", "ls"}, false, {}};
     }
     th::protocolo::EstadoMissao validar(const std::string& missao) override {
         if (missao != "treino" && missao != "porta") {
@@ -270,7 +270,11 @@ void validarEReiniciar() {
     th::protocolo::Servidor s(abridor, "0.1.0");
     s.receber(R"({"tipo":"ola","versao":1})");
     const auto aberta = s.receber(R"({"tipo":"abrir_sessao","missao":"treino","colunas":20,"linhas":3})");
-    conferir(contem(aberta[0], R"("validavel":false)"), "treino não é validável");
+    conferir(contem(aberta[0], R"("validavel":false)") && contem(aberta[0], R"("dicas":[])"), "treino não é validável");
+    const auto porta = s.receber(R"({"tipo":"abrir_sessao","missao":"porta","colunas":20,"linhas":3})");
+    conferir(contem(porta[0], R"("dicas":["olhe com ls -l"])") && contem(porta[0], R"("validavel":true)"),
+             "sessao_aberta traz as dicas da missão");
+    s.receber(R"({"tipo":"fechar","sessao":2})");
     const auto validacao = uma(s.receber(R"({"tipo":"validar","missao":"treino"})"));
     conferir(contem(validacao, R"("tipo":"validacao")") && contem(validacao, R"("objetivos":[true,false])") &&
                  contem(validacao, R"("completa":false)") && contem(validacao, R"("missao":"treino")"),
