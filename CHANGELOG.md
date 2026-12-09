@@ -4,6 +4,11 @@
 
 - Licença MIT.
 
+### Terminal sem travar e objetivos ao lado
+
+- A validação dos objetivos roda em segundo plano no labd. Antes, cada Enter disparava vários `podman exec` na mesma thread do terminal, e ele congelava até todos terminarem (pior no WSL). Pedidos que chegam durante uma validação viram uma só conferência a mais, e reiniciar a missão descarta resultados antigos.
+- O painel de objetivos não cobre mais o terminal: acoplado ou em tela cheia, ele fica numa coluna à direita e o terminal encolhe para dar lugar. Em tela cheia ele agora aparece também.
+
 ### Terminal mais amigável
 
 - Ctrl+C copia quando há texto selecionado (sem seleção continua interrompendo o programa) e Ctrl+V cola, como no Windows Terminal; Ctrl+Shift+C e Ctrl+Shift+V seguem valendo. O botão direito copia a seleção ou, sem seleção, cola.

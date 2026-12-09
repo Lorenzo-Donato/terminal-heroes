@@ -6,6 +6,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <future>
 #include <map>
 #include <memory>
 #include <string>
@@ -30,7 +31,9 @@ public:
     // Host, título e objetivos da missão, para o jogo mostrar.
     [[nodiscard]] virtual ContextoMissao contexto(const std::string& missao) = 0;
 
-    // Confere os objetivos no laboratório da missão, de fora da sessão do jogador.
+    // Confere os objetivos no laboratório da missão, de fora da sessão do jogador. Roda numa
+    // thread à parte (o servidor não espera por ela), então não pode mexer em estado compartilhado
+    // sem proteção; abrir e reiniciar continuam na thread do servidor.
     [[nodiscard]] virtual EstadoMissao validar(const std::string& missao) = 0;
 
     // Volta o laboratório da missão ao estado inicial. Quem chama já fechou as sessões dela.
@@ -47,12 +50,21 @@ public:
     std::vector<std::string> receber(std::string_view linha);
 
     // Lê a saída das sessões (esperando até `espera` no total) e devolve grades das sessões visíveis
-    // que mudaram, e avisos de sessões que terminaram.
+    // que mudaram, avisos de sessões que terminaram e os resultados das validações que acabaram.
     std::vector<std::string> bombear(std::chrono::milliseconds espera);
 
     [[nodiscard]] std::size_t sessoes() const noexcept { return sessoes_.size(); }
+    [[nodiscard]] bool validando() const noexcept { return !validacoes_.empty(); }
 
 private:
+    // Uma validação em andamento. Cada uma pode levar vários `podman exec`: se rodasse na thread do
+    // servidor, o terminal congelaria a cada Enter. Um pedido que chega com outra em andamento só
+    // marca `repetir`, para conferir de novo o estado mais recente quando ela acabar.
+    struct Validacao {
+        std::future<EstadoMissao> resultado;
+        bool repetir = false;
+    };
+
     struct Estado {
         std::unique_ptr<sessao::SessaoTerminal> sessao;
         std::string missao;
@@ -64,6 +76,8 @@ private:
     std::vector<std::string> abrir(const std::string& missao, nucleo::TamanhoTerminal tamanho);
     std::vector<std::string> reiniciar(const std::string& missao);
     std::vector<std::string> tratarSessao(const Pedido& p);
+    void validar(const std::string& missao);
+    void colherValidacoes(std::vector<std::string>& saida);
     Estado& estado(std::uint32_t id);
 
     AbridorDeSessoes& abridor_;
@@ -71,6 +85,7 @@ private:
     bool cumprimentado_ = false;
     std::uint32_t proximoId_ = 1;
     std::map<std::uint32_t, Estado> sessoes_;
+    std::map<std::string, Validacao> validacoes_;
 };
 
 } // namespace th::protocolo

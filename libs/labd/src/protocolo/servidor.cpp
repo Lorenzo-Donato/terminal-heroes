@@ -3,6 +3,7 @@
 #include "protocolo/teclas.hpp"
 
 #include <stdexcept>
+#include <utility>
 
 namespace th::protocolo {
 namespace {
@@ -49,8 +50,44 @@ std::vector<std::string> Servidor::abrir(const std::string& missao, nucleo::Tama
     return {mensagemSessaoAberta(id, abridor_.contexto(missao), tamanho), gradeDe(id, *e.sessao)};
 }
 
-// Fecha as sessões da missão (avisando o jogo) e volta o laboratório ao estado inicial.
+void Servidor::validar(const std::string& missao) {
+    const auto it = validacoes_.find(missao);
+    if (it != validacoes_.end()) {
+        it->second.repetir = true;
+        return;
+    }
+    AbridorDeSessoes* abridor = &abridor_;
+    validacoes_[missao].resultado = std::async(std::launch::async, [abridor, missao] { return abridor->validar(missao); });
+}
+
+void Servidor::colherValidacoes(std::vector<std::string>& saida) {
+    using namespace std::chrono_literals;
+    for (auto it = validacoes_.begin(); it != validacoes_.end();) {
+        if (it->second.resultado.wait_for(0ms) != std::future_status::ready) {
+            ++it;
+            continue;
+        }
+        const std::string missao = it->first;
+        const bool repetir = it->second.repetir;
+        try {
+            saida.push_back(mensagemValidacao(missao, it->second.resultado.get()));
+        } catch (const std::exception& erro) {
+            saida.push_back(mensagemErro(erro.what()));
+        }
+        it = validacoes_.erase(it);
+        if (repetir) {
+            validar(missao);
+        }
+    }
+}
+
+// Fecha as sessões da missão (avisando o jogo) e volta o laboratório ao estado inicial. Uma
+// validação em andamento termina antes e é descartada: o resultado seria do estado antigo.
 std::vector<std::string> Servidor::reiniciar(const std::string& missao) {
+    if (const auto v = validacoes_.find(missao); v != validacoes_.end()) {
+        v->second.resultado.wait();
+        validacoes_.erase(v);
+    }
     std::vector<std::string> saida;
     for (auto it = sessoes_.begin(); it != sessoes_.end();) {
         if (it->second.missao == missao) {
@@ -81,7 +118,8 @@ std::vector<std::string> Servidor::tratar(std::string_view linha) {
     case TipoPedido::AbrirSessao:
         return abrir(p.missao, p.tamanho);
     case TipoPedido::Validar:
-        return {mensagemValidacao(p.missao, abridor_.validar(p.missao))};
+        validar(p.missao); // a resposta sai numa bombeada quando a validação acabar
+        return {};
     case TipoPedido::Reiniciar:
         return reiniciar(p.missao);
     default:
@@ -132,6 +170,7 @@ std::vector<std::string> Servidor::tratarSessao(const Pedido& p) {
 
 std::vector<std::string> Servidor::bombear(std::chrono::milliseconds espera) {
     std::vector<std::string> saida;
+    colherValidacoes(saida);
     for (auto it = sessoes_.begin(); it != sessoes_.end();) {
         Estado& e = it->second;
         // Só a primeira leitura espera; as seguintes drenam o que já chegou, com um teto para que um

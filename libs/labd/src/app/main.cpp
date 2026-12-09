@@ -73,7 +73,7 @@ int servir(Adaptadores& a) {
         }
     };
     for (;;) {
-        const auto linhas = entrada.ler(servidor.sessoes() > 0 ? 1ms : 100ms);
+        const auto linhas = entrada.ler(servidor.sessoes() > 0 || servidor.validando() ? 1ms : 100ms);
         if (!linhas) {
             return EXIT_SUCCESS;
         }
