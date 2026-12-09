@@ -22,30 +22,71 @@ jobs:
           ln -sf "$(python3 -c 'import ziglang, os; print(os.path.dirname(ziglang.__file__))')/zig" "$HOME/.local/bin/zig"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Cache do Zig (dependências da libghostty-vt)
+      # O zig build guarda os objetos da libghostty-vt no cache local; apontado para fora da pasta build,
+      # ele entra no cache do Actions e a recompilação (4 a 7 min) só acontece quando o commit fixado da
+      # Ghostty ou o Zig mudam. A CPU fica fixa em baseline (CMakeLists) para o cache valer em qualquer runner.
+      - name: Chave do cache do Zig
+        id: zig
+        run: echo "ghostty=$(sed -n 's/^set(TH_GHOSTTY_COMMIT \([0-9a-f]*\).*/\1/p' libs/labd/CMakeLists.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache do Zig (dependências e objetos da libghostty-vt)
         uses: actions/cache@v4
         with:
-          path: ~/.cache/zig
-          key: zig-0.17.1-${{ hashFiles('libs/labd/CMakeLists.txt') }}
+          path: |
+            ~/.cache/zig
+            ~/.cache/zig-local
+          key: zig-0.17.1-baseline-${{ steps.zig.outputs.ghostty }}
+          restore-keys: zig-0.17.1-
+
+      # Imagem do laboratório: reconstruída quando o Containerfile muda e uma vez por mês (pacotes do
+      # Debian em dia); nas outras vezes, carregada do cache em segundos.
+      - name: Chave do cache da imagem
+        id: imagem
+        run: echo "mes=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Restaura a imagem do laboratório
+        id: imagem-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/imagem-lab.tar
+          key: lab-debian-${{ hashFiles('environments/lab-debian/**') }}-${{ steps.imagem.outputs.mes }}
 
       - name: Confere o Podman
-        run: podman --version
+        run: |
+          podman --version
+          if [ -f ~/imagem-lab.tar ]; then podman load --quiet --input ~/imagem-lab.tar; fi
 
       - name: Compila
         shell: bash
         run: |
           zig version
+          export ZIG_LOCAL_CACHE_DIR="$HOME/.cache/zig-local"
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DTH_GHOSTTY=ON
           cmake --build build --parallel 2>&1 | tee build.log
           if grep -E "warning:" build.log | grep -q "libs/labd"; then echo "::error::A compilação gerou warnings."; exit 1; fi
 
+      # Em paralelo: a fixture imagem_lab prepara a imagem uma vez e as missões rodam cada uma no seu
+      # contêiner. Nenhum teste pode ser ignorado no CI.
       - name: Testa
         shell: bash
         env:
           TH_EXIGIR_ROOTLESS: "1"
         run: |
-          ctest --test-dir build --output-on-failure 2>&1 | tee ctest.log
+          ctest --test-dir build --output-on-failure --parallel 4 2>&1 | tee ctest.log
           if grep -q "Not Run\|Skipped" ctest.log; then echo "::error::Algum teste foi ignorado no CI."; exit 1; fi
+
+      - name: Exporta a imagem do laboratório para o cache
+        if: steps.imagem-cache.outputs.cache-hit != 'true'
+        run: |
+          tag=$(sed -n 's/.*imagemPadrao = "\(.*\)";/\1/p' libs/labd/src/laboratorio/laboratorio_podman.hpp)
+          podman save --quiet --output ~/imagem-lab.tar "$tag"
+
+      - name: Guarda a imagem do laboratório
+        if: steps.imagem-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/imagem-lab.tar
+          key: ${{ steps.imagem-cache.outputs.cache-primary-key }}
 
       - name: Baixa a Godot (ponta a ponta)
         env:

@@ -161,7 +161,8 @@ def acoplamento(modulos: dict[str, Modulo]) -> dict[str, tuple[int, int, float, 
 
 def inventario_testes() -> list[dict]:
     cmake = CMAKE_LABD.read_text(encoding="utf-8")
-    rotulos = dict(re.findall(r"set_tests_properties\((\w+) PROPERTIES[^)]*LABELS \"?([\w;]+)", cmake))
+    # O nome pode terminar numa variável (integracao_missao_${missao}): vale o prefixo literal.
+    rotulos = dict(re.findall(r"set_tests_properties\((\w+)\S* PROPERTIES[^)]*LABELS \"?([\w;]+)", cmake))
     testes = []
     for arquivo in fontes(TESTES, (".cpp",)):
         texto = arquivo.read_text(encoding="utf-8")
@@ -170,7 +171,8 @@ def inventario_testes() -> list[dict]:
             "nome": nome,
             "arquivo": rel(arquivo),
             "verificacoes": len(re.findall(r"\bconferir\(", texto)),
-            "rotulos": rotulos.get(nome, "unidade").replace(";", ", "),
+            "rotulos": rotulos.get(nome, next((r for t, r in rotulos.items() if t.startswith(nome + "_")), "unidade"))
+                       .replace(";", ", "),
             "modulos": sorted({i.split("/")[0] for i in INCLUDE_LOCAL.findall(texto) if (SRC / i).exists()}),
         })
     return testes
@@ -319,7 +321,7 @@ def tiles(itens: list[tuple[str, str]]) -> str:
 
 
 def svg_camadas(modulos: dict[str, Modulo]) -> str:
-    niveis = {"nucleo": 3, "processo": 2, "laboratorio": 2, "sessao": 2, "vt": 2, "protocolo": 1, "app": 0}
+    niveis = {"nucleo": 3, "processo": 2, "laboratorio": 2, "sessao": 2, "vt": 2, "protocolo": 1, "missao": 1, "app": 0}
     largura, altura, caixa_l, caixa_a = 900, 400, 180, 56
     posicoes, por_nivel = {}, defaultdict(list)
     for nome in ORDEM:
