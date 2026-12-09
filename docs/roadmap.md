@@ -26,7 +26,7 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 
 - [x] Laboratório em Debian 13 (trixie) com páginas de manual, htop e tree
 - [x] PTY via `podman exec -it` dentro do labd, sessão persistente e `labd lab sessao` ([ADR 0008](adr/0008-sessoes-por-pty-no-labd.md))
-- [ ] libghostty-vt por sessão
+- [x] libghostty-vt por sessão: grade de células, cores, UTF-8, caracteres largos, cursor e 10.000 linhas de histórico
 - [ ] Protocolo local frontend ↔ labd
 - [ ] Grade de células desenhada na Godot: cores, cursor, UTF-8, caracteres largos
 - [ ] Teclas especiais, Ctrl+C/D/Z, resize, scrollback de 10.000 linhas, copiar e colar

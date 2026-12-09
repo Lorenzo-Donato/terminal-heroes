@@ -5,6 +5,8 @@
 #include "vt/emulador_ghostty.hpp"
 
 #include <chrono>
+#include <iostream>
+#include <string>
 #include <memory>
 
 namespace {
@@ -35,9 +37,18 @@ int main() {
     conferir(esperarNaTela(s, "PERIGO 42"), "saída do shell aparece na grade");
     const auto g = s.grade();
     bool achouNegritoVermelho = false;
-    for (const auto& linha : g.linhas) {
-        if (!linha.empty() && linha.at(0).texto == "P" && (linha.at(0).estilo & th::nucleo::negrito) != 0) {
-            achouNegritoVermelho = !linha.at(0).frente.padrao && linha.at(0).frente.r > linha.at(0).frente.g;
+    for (std::size_t i = 0; i < g.linhas.size(); ++i) {
+        const std::string texto = g.textoDaLinha(i);
+        const auto coluna = texto.find("PERIGO 42"); // linha só com ASCII: byte = coluna
+        if (coluna == std::string::npos || texto.find("printf") != std::string::npos) {
+            continue;
+        }
+        const auto& c = g.linhas[i].at(coluna);
+        achouNegritoVermelho = (c.estilo & th::nucleo::negrito) != 0 && !c.frente.padrao && c.frente.r > c.frente.g;
+        if (!achouNegritoVermelho) {
+            std::cerr << "linha " << i << " [" << texto << "] coluna " << coluna << " texto=" << c.texto
+                      << " estilo=" << int(c.estilo) << " padrao=" << c.frente.padrao << " rgb=" << int(c.frente.r)
+                      << ',' << int(c.frente.g) << ',' << int(c.frente.b) << '\n';
         }
     }
     conferir(achouNegritoVermelho, "cor e negrito chegam à célula");
