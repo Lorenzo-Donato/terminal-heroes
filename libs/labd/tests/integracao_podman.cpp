@@ -160,6 +160,92 @@ void telaDoJogo(LaboratorioPodman& lab) {
     s.teclar("exit\n");
     s.encerrar();
 }
+
+// Sessão com tela para os testes de programas de tela cheia.
+class Tela {
+public:
+    explicit Tela(LaboratorioPodman& lab)
+        : s_(lab.abrirSessao("penguin", {80, 24}), std::make_unique<th::vt::EmuladorGhostty>(th::nucleo::TamanhoTerminal{80, 24}),
+             {80, 24}) {}
+    ~Tela() { s_.encerrar(); }
+    Tela(const Tela&) = delete;
+    Tela& operator=(const Tela&) = delete;
+
+    bool ver(const std::string& alvo) {
+        const auto limite = std::chrono::steady_clock::now() + 30s;
+        while (std::chrono::steady_clock::now() < limite) {
+            s_.bombear(50ms);
+            if (s_.grade().texto().find(alvo) != std::string::npos) {
+                return true;
+            }
+        }
+        std::cerr << "tela sem \"" << alvo << "\":\n" << s_.grade().texto();
+        return false;
+    }
+    void digitar(std::string_view bytes) { s_.teclar(bytes); }
+    // Volta ao shell: confere com uma conta que só o shell faz.
+    bool noShell(int marca) {
+        digitar("echo VOLTOU-$((" + std::to_string(marca) + "+0))\n");
+        return ver("VOLTOU-" + std::to_string(marca));
+    }
+
+private:
+    th::sessao::SessaoTerminal s_;
+};
+
+// Os programas do roadmap do M2 abrem, desenham e fecham pela grade: less, man, nano, vi, htop,
+// e o controle de tarefas (Ctrl+Z). Só na imagem oficial, que tem esses programas.
+void programasDeTelaCheia(LaboratorioPodman& lab) {
+    if (como(lab, "root", {"test", "-f", "/etc/terminal-heroes-lab"}).codigo != 0) {
+        std::cout << "aviso: imagem sem /etc/terminal-heroes-lab; programas de tela cheia não conferidos\n";
+        return;
+    }
+    Tela t(lab);
+    conferir(t.ver("penguin@antarctica:~$"), "prompt antes dos programas");
+
+    t.digitar("seq -f 'linha %g' 1 200 > muitas.txt; less muitas.txt\n");
+    conferir(t.ver("linha 1") && t.ver("muitas.txt"), "less mostra o começo do arquivo");
+    t.digitar("G");
+    conferir(t.ver("linha 200"), "less vai ao fim com G");
+    t.digitar("q");
+    conferir(t.noShell(1), "less fecha com q");
+
+    t.digitar("man ls\n");
+    conferir(t.ver("LS(1)"), "man ls abre a página");
+    t.digitar("q");
+    conferir(t.noShell(2), "man fecha com q");
+
+    t.digitar("nano nota.txt\n");
+    conferir(t.ver("GNU nano"), "nano abre");
+    t.digitar("pinguim");
+    t.digitar("\x0f"); // Ctrl+O: gravar
+    conferir(t.ver("File Name to Write") || t.ver("Nome do arquivo"), "nano pergunta o nome");
+    t.digitar("\r");
+    t.digitar("\x18"); // Ctrl+X: sair
+    conferir(t.noShell(3), "nano fecha com Ctrl+X");
+    t.digitar("cat nota.txt\n");
+    conferir(t.ver("pinguim"), "nano gravou o arquivo");
+
+    t.digitar("vi diario.txt\n");
+    conferir(t.ver("~"), "vi abre com as linhas vazias marcadas");
+    t.digitar("iolá, mundo\x1b:wq\r");
+    conferir(t.noShell(4), "vi grava e sai com :wq");
+    t.digitar("cat diario.txt\n");
+    conferir(t.ver("olá, mundo"), "vi gravou o arquivo com acento");
+
+    t.digitar("htop\n");
+    conferir(t.ver("Mem") || t.ver("Tasks"), "htop desenha os medidores");
+    t.digitar("q");
+    conferir(t.noShell(5), "htop fecha com q");
+
+    t.digitar("sleep 300\n");
+    std::this_thread::sleep_for(500ms);
+    t.digitar("\x1a"); // Ctrl+Z
+    conferir(t.ver("Stopped"), "Ctrl+Z suspende o processo");
+    t.digitar("kill %1\n");
+    conferir(t.noShell(6), "kill %1 e o shell segue");
+    t.digitar("exit\n");
+}
 #endif
 
 // Programas que o M2 precisa abrir (roadmap). Só na imagem oficial, que grava /etc/terminal-heroes-lab;
@@ -204,6 +290,7 @@ void cenario(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& te
         sessaoInterativa(lab);
 #ifdef TH_COM_GHOSTTY
         telaDoJogo(lab);
+        programasDeTelaCheia(lab);
 #endif
         prazoEReinicio(lab);
     } catch (...) {

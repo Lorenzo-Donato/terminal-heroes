@@ -31,7 +31,7 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 - [x] Grade de células desenhada na Godot: cores, cursor, UTF-8, caracteres largos
 - [ ] Teclas especiais, Ctrl+C/D/Z, resize e colar (feito); rolar o histórico e copiar com seleção (falta)
 - [ ] Esconder e reabrir sem perder a sessão (protocolo pronto; falta a interface na Godot, no M4)
-- [ ] Testar bash, less, man, nano, vim e htop
+- [x] Testar bash, less, man, nano, vim e htop
 
 ## M3 — The First Penguin (1–2 semanas)
 
