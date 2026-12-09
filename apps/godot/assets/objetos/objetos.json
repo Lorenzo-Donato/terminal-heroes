@@ -6,320 +6,320 @@
    "categoria": "alarme",
    "lugar": "parede",
    "arquivo": "alarme-00.png",
-   "quadro": 17,
-   "base": 16,
-   "largura": 11,
-   "altura": 15
+   "quadro": 24,
+   "base": 23,
+   "largura": 16,
+   "altura": 21
   },
   {
    "id": "alarme-01",
    "categoria": "alarme",
    "lugar": "parede",
    "arquivo": "alarme-01.png",
-   "quadro": 17,
-   "base": 15,
-   "largura": 13,
-   "altura": 13
+   "quadro": 24,
+   "base": 22,
+   "largura": 20,
+   "altura": 20
   },
   {
    "id": "alarme-02",
    "categoria": "alarme",
    "lugar": "parede",
    "arquivo": "alarme-02.png",
-   "quadro": 17,
-   "base": 16,
-   "largura": 13,
-   "altura": 16
+   "quadro": 24,
+   "base": 23,
+   "largura": 18,
+   "altura": 23
   },
   {
    "id": "alarme-03",
    "categoria": "alarme",
    "lugar": "parede",
    "arquivo": "alarme-03.png",
-   "quadro": 17,
-   "base": 16,
-   "largura": 11,
-   "altura": 15
+   "quadro": 24,
+   "base": 23,
+   "largura": 16,
+   "altura": 21
   },
   {
    "id": "alarme-04",
    "categoria": "alarme",
    "lugar": "parede",
    "arquivo": "alarme-04.png",
-   "quadro": 17,
-   "base": 16,
-   "largura": 11,
-   "altura": 14
+   "quadro": 24,
+   "base": 22,
+   "largura": 16,
+   "altura": 20
   },
   {
    "id": "alarme-05",
    "categoria": "alarme",
    "lugar": "parede",
    "arquivo": "alarme-05.png",
-   "quadro": 17,
-   "base": 16,
-   "largura": 12,
-   "altura": 15
+   "quadro": 24,
+   "base": 22,
+   "largura": 17,
+   "altura": 21
   },
   {
    "id": "alarme-06",
    "categoria": "alarme",
    "lugar": "parede",
    "arquivo": "alarme-06.png",
-   "quadro": 17,
-   "base": 16,
-   "largura": 15,
-   "altura": 15
+   "quadro": 24,
+   "base": 23,
+   "largura": 20,
+   "altura": 21
   },
   {
    "id": "alarme-07",
    "categoria": "alarme",
    "lugar": "parede",
    "arquivo": "alarme-07.png",
-   "quadro": 17,
-   "base": 16,
-   "largura": 13,
-   "altura": 15
+   "quadro": 24,
+   "base": 23,
+   "largura": 18,
+   "altura": 22
   },
   {
    "id": "alarme-08",
    "categoria": "alarme",
    "lugar": "parede",
    "arquivo": "alarme-08.png",
-   "quadro": 17,
-   "base": 16,
-   "largura": 10,
-   "altura": 15
+   "quadro": 24,
+   "base": 22,
+   "largura": 15,
+   "altura": 20
   },
   {
    "id": "alarme-09",
    "categoria": "alarme",
    "lugar": "parede",
    "arquivo": "alarme-09.png",
-   "quadro": 17,
-   "base": 17,
-   "largura": 11,
-   "altura": 16
+   "quadro": 24,
+   "base": 24,
+   "largura": 16,
+   "altura": 23
   },
   {
    "id": "alarme-10",
    "categoria": "alarme",
    "lugar": "parede",
    "arquivo": "alarme-10.png",
-   "quadro": 17,
-   "base": 16,
-   "largura": 15,
-   "altura": 15
+   "quadro": 24,
+   "base": 22,
+   "largura": 22,
+   "altura": 20
   },
   {
    "id": "alarme-11",
    "categoria": "alarme",
    "lugar": "parede",
    "arquivo": "alarme-11.png",
-   "quadro": 17,
-   "base": 16,
-   "largura": 15,
-   "altura": 15
+   "quadro": 24,
+   "base": 23,
+   "largura": 22,
+   "altura": 22
   },
   {
    "id": "alarme-12",
    "categoria": "alarme",
    "lugar": "parede",
    "arquivo": "alarme-12.png",
-   "quadro": 17,
-   "base": 15,
-   "largura": 13,
-   "altura": 14
+   "quadro": 24,
+   "base": 22,
+   "largura": 18,
+   "altura": 21
   },
   {
    "id": "alarme-13",
    "categoria": "alarme",
    "lugar": "parede",
    "arquivo": "alarme-13.png",
-   "quadro": 17,
-   "base": 16,
-   "largura": 11,
-   "altura": 15
+   "quadro": 24,
+   "base": 22,
+   "largura": 16,
+   "altura": 21
   },
   {
    "id": "alarme-14",
    "categoria": "alarme",
    "lugar": "parede",
    "arquivo": "alarme-14.png",
-   "quadro": 17,
-   "base": 16,
-   "largura": 15,
-   "altura": 15
+   "quadro": 24,
+   "base": 23,
+   "largura": 22,
+   "altura": 22
   },
   {
    "id": "alarme-15",
    "categoria": "alarme",
    "lugar": "parede",
    "arquivo": "alarme-15.png",
-   "quadro": 17,
-   "base": 16,
-   "largura": 10,
-   "altura": 15
+   "quadro": 24,
+   "base": 23,
+   "largura": 15,
+   "altura": 22
   },
   {
    "id": "camera-00",
    "categoria": "camera",
    "lugar": "parede",
    "arquivo": "camera-00.png",
-   "quadro": 20,
-   "base": 19,
-   "largura": 14,
-   "altura": 18
+   "quadro": 24,
+   "base": 22,
+   "largura": 18,
+   "altura": 21
   },
   {
    "id": "camera-01",
    "categoria": "camera",
    "lugar": "parede",
    "arquivo": "camera-01.png",
-   "quadro": 20,
-   "base": 19,
-   "largura": 18,
-   "altura": 18
+   "quadro": 24,
+   "base": 23,
+   "largura": 22,
+   "altura": 22
   },
   {
    "id": "camera-02",
    "categoria": "camera",
    "lugar": "parede",
    "arquivo": "camera-02.png",
-   "quadro": 20,
-   "base": 17,
-   "largura": 18,
-   "altura": 14
+   "quadro": 24,
+   "base": 21,
+   "largura": 22,
+   "altura": 18
   },
   {
    "id": "camera-03",
    "categoria": "camera",
    "lugar": "parede",
    "arquivo": "camera-03.png",
-   "quadro": 20,
-   "base": 18,
-   "largura": 18,
-   "altura": 16
+   "quadro": 24,
+   "base": 22,
+   "largura": 22,
+   "altura": 20
   },
   {
    "id": "camera-04",
    "categoria": "camera",
    "lugar": "parede",
    "arquivo": "camera-04.png",
-   "quadro": 20,
-   "base": 18,
-   "largura": 18,
-   "altura": 16
+   "quadro": 24,
+   "base": 22,
+   "largura": 22,
+   "altura": 20
   },
   {
    "id": "camera-05",
    "categoria": "camera",
    "lugar": "parede",
    "arquivo": "camera-05.png",
-   "quadro": 20,
-   "base": 18,
-   "largura": 18,
-   "altura": 16
+   "quadro": 24,
+   "base": 22,
+   "largura": 22,
+   "altura": 20
   },
   {
    "id": "camera-06",
    "categoria": "camera",
    "lugar": "parede",
    "arquivo": "camera-06.png",
-   "quadro": 20,
-   "base": 18,
-   "largura": 17,
-   "altura": 16
+   "quadro": 24,
+   "base": 21,
+   "largura": 21,
+   "altura": 19
   },
   {
    "id": "camera-07",
    "categoria": "camera",
    "lugar": "parede",
    "arquivo": "camera-07.png",
-   "quadro": 20,
-   "base": 18,
-   "largura": 16,
-   "altura": 16
+   "quadro": 24,
+   "base": 22,
+   "largura": 20,
+   "altura": 20
   },
   {
    "id": "camera-08",
    "categoria": "camera",
    "lugar": "parede",
    "arquivo": "camera-08.png",
-   "quadro": 20,
-   "base": 19,
-   "largura": 17,
-   "altura": 18
+   "quadro": 24,
+   "base": 23,
+   "largura": 21,
+   "altura": 22
   },
   {
    "id": "camera-09",
    "categoria": "camera",
    "lugar": "parede",
    "arquivo": "camera-09.png",
-   "quadro": 20,
-   "base": 18,
-   "largura": 18,
-   "altura": 16
+   "quadro": 24,
+   "base": 22,
+   "largura": 22,
+   "altura": 20
   },
   {
    "id": "camera-10",
    "categoria": "camera",
    "lugar": "parede",
    "arquivo": "camera-10.png",
-   "quadro": 20,
-   "base": 18,
-   "largura": 18,
-   "altura": 16
+   "quadro": 24,
+   "base": 22,
+   "largura": 22,
+   "altura": 19
   },
   {
    "id": "camera-11",
    "categoria": "camera",
    "lugar": "parede",
    "arquivo": "camera-11.png",
-   "quadro": 20,
-   "base": 18,
-   "largura": 17,
-   "altura": 16
+   "quadro": 24,
+   "base": 21,
+   "largura": 21,
+   "altura": 18
   },
   {
    "id": "camera-12",
    "categoria": "camera",
    "lugar": "parede",
    "arquivo": "camera-12.png",
-   "quadro": 20,
-   "base": 19,
-   "largura": 18,
-   "altura": 17
+   "quadro": 24,
+   "base": 23,
+   "largura": 22,
+   "altura": 21
   },
   {
    "id": "camera-13",
    "categoria": "camera",
    "lugar": "parede",
    "arquivo": "camera-13.png",
-   "quadro": 20,
-   "base": 18,
-   "largura": 18,
-   "altura": 16
+   "quadro": 24,
+   "base": 21,
+   "largura": 22,
+   "altura": 19
   },
   {
    "id": "camera-14",
    "categoria": "camera",
    "lugar": "parede",
    "arquivo": "camera-14.png",
-   "quadro": 20,
-   "base": 19,
-   "largura": 18,
-   "altura": 18
+   "quadro": 24,
+   "base": 23,
+   "largura": 22,
+   "altura": 22
   },
   {
    "id": "camera-15",
    "categoria": "camera",
    "lugar": "parede",
    "arquivo": "camera-15.png",
-   "quadro": 20,
-   "base": 19,
-   "largura": 18,
-   "altura": 18
+   "quadro": 24,
+   "base": 23,
+   "largura": 22,
+   "altura": 22
   },
   {
    "id": "cofre-00",
@@ -486,10 +486,10 @@
    "categoria": "crt",
    "lugar": "chao",
    "arquivo": "crt-00.png",
-   "quadro": 29,
-   "base": 27,
-   "largura": 20,
-   "altura": 24,
+   "quadro": 24,
+   "base": 23,
+   "largura": 16,
+   "altura": 20,
    "abrir": {
     "arquivo": "crt-00-abrir.png",
     "quadros": 9
@@ -500,10 +500,10 @@
    "categoria": "painel",
    "lugar": "parede",
    "arquivo": "painel-00.png",
-   "quadro": 19,
-   "base": 17,
-   "largura": 9,
-   "altura": 14
+   "quadro": 24,
+   "base": 22,
+   "largura": 11,
+   "altura": 19
   },
   {
    "id": "portao-00",
