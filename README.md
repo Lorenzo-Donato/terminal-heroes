@@ -1,5 +1,8 @@
 # Terminal Heroes
 
+[![testes](https://github.com/Lorenzo-Donato/terminal-heroes/actions/workflows/testes.yml/badge.svg)](https://github.com/Lorenzo-Donato/terminal-heroes/actions/workflows/testes.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 > *Every command is an adventure.*
 
 Um RPG educacional de exploração em que pequenos pinguins aprendem Linux, Bash e administração de sistemas usando um Linux de verdade. Uma porta abre porque as permissões certas foram aplicadas, não porque o jogador digitou o comando esperado.
@@ -50,3 +53,7 @@ Instale a [Godot 4.7](https://godotengine.org/download) e abra `apps/godot/proje
 - [Project Genesis](docs/design/project-genesis.md), o documento de visão original
 
 Terminal Heroes faz parte de uma franquia de jogos educacionais ao lado de [Ovelhas Elétricas Sonham com SQL?](https://github.com/Lorenzo-Donato/ovelhas-eletricas-sql).
+
+## Licença
+
+Código sob a [Licença MIT](LICENSE). Assets de terceiros mantêm suas próprias licenças, registradas em [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md).

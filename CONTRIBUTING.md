@@ -1,5 +1,7 @@
 # Contribuindo com Terminal Heroes
 
+O projeto é open source sob a [Licença MIT](LICENSE).
+
 Toda alteração entra por Pull Request a partir de uma branch descritiva (`feat/...`, `fix/...`, `docs/...`).
 
 1. Mantenha commits pequenos e coesos, em português ou inglês claros.
