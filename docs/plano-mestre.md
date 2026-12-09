@@ -1,0 +1,78 @@
+# Plano mestre — Operation: The Intelligent Penguin
+
+Direção definida pelo Lorenzo em 9/12/2026 para a evolução estrutural do Terminal Heroes: consolidar a Terminal Brain Engine com segurança, jogabilidade, pedagogia, manutenção, escalabilidade e distribuição. O roadmap formal continua em [roadmap.md](roadmap.md) e as ideias soltas em [backlog-gameplay.md](backlog-gameplay.md).
+
+> O jogador não simula utilizar Linux; ele utiliza Linux de verdade para interagir com um mundo fictício.
+>
+> O jogador pode quebrar o Linux fictício, mas nunca deve conseguir comprometer o computador real. E quebrar o Linux fictício pode, inclusive, tornar-se uma mecânica educacional.
+
+## Autoridade dos pinguins
+
+A segurança não vem de proibir comandos: uma lista negra de comandos Bash é uma fronteira inadequada, porque há inúmeros jeitos de chegar ao mesmo efeito. Ela vem das fronteiras de execução (contêiner rootless sem rede, raiz só leitura, limites de recursos, capacidades reduzidas, `no-new-privileges`) e de perfis de autoridade por laboratório e missão. Os níveis são narrativos e nunca dão privilégio sobre a máquina real.
+
+| Nível | Papel | O que o jogador pode |
+| --- | --- | --- |
+| 0 | Recruta | Usuário comum: arquivos próprios, comandos básicos, manuais, navegação. Sistema-base protegido. |
+| 1 | Técnico | Equipamentos, permissões, grupos, processos próprios, configurações específicas. |
+| 2 | Operador | Ações administrativas delimitadas, automação, serviços, manutenção. |
+| 3 | Administrador | Privilégios elevados em laboratórios apropriados e descartáveis. |
+| 4 | Engenheiro de sistemas | Kernel, virtualização, redes, recuperação e segurança, de preferência em máquinas virtuais isoladas. |
+
+O `no-new-privileges` impede a elevação por setuid que o `sudo` usa. Por isso não basta instalar o `sudo` na imagem atual: ele será ensinado em laboratórios feitos para isso, provavelmente com QEMU (M6).
+
+## Ciclos
+
+Cada ciclo termina numa versão jogável, com testes, documentação e o que ficou de fora registrado.
+
+### Ciclo A — Antarctic Shield (segurança crítica)
+
+- [ ] Auditoria do isolamento em execução: rootless, namespaces, capacidades, seccomp, `no-new-privileges`, nenhum acesso ao host
+- [ ] Limites reais de processos, threads, CPU, memória, swap, armazenamento, inodes e descritores, testados com cargas finitas
+- [ ] Limite agregado de laboratórios, sessões, buffers, históricos e filas
+- [ ] Filesystem base, ferramentas de validação, imagens e metadados protegidos
+- [ ] Injeção de argumentos, path traversal, links simbólicos, payloads malformados, sequências de escape
+- [ ] Supervisão e recuperação independentes do shell: encerrar, restaurar ou recriar um laboratório travado sem reiniciar o jogo
+- [ ] Limpeza de processos e laboratórios órfãos
+- [ ] Modelo de ameaças atualizado e testes de segurança
+
+### Ciclo B — The Penguin Brain (Terminal Brain Engine)
+
+- [ ] Identidade, contexto e estado por terminal; terminal físico, cérebro, sessão PTY, laboratório e missão separados
+- [ ] Eventos tipados e validados, máquinas de estado, regras evento → condição → ação
+- [ ] Catálogo de ações autorizadas sobre o mundo
+- [ ] Proteção contra eventos duplicados, atrasados, forjados e ciclos de regras
+- [ ] Manifestos versionados e validação
+- [ ] Testes determinísticos sem Podman para a lógica de jogo
+- Já existe: eventos declarados por missão (`EventosMissao`), validador assíncrono, feedback por objetivo.
+
+### Ciclo C — A Living Station
+
+- [ ] Who Am I? como experiência de referência na engine nova
+- [ ] Portas, máquinas, luzes, alarmes e equipamentos reutilizáveis, com estados operacional, degradado, indisponível e recuperável
+- [ ] Recuperação como mecânica: apagar uma configuração quebra o equipamento, e o jogador investiga e restaura
+- [ ] Rádio, diário, briefing e comunicação contextual sem idas e vindas
+- [ ] As seis missões numa narrativa contínua
+- [ ] Explicação depois de cada missão: o problema, a ferramenta e por que a solução funciona
+
+### Ciclo D — Smooth Penguin
+
+- [ ] Desempenho: latência de digitação, renderização, validação, comunicação e início dos laboratórios; verificações agrupadas; grade incremental
+- [ ] ABNT2, AltGr, acentos, teclas mortas e Unicode; atalhos sem conflito com programas interativos
+- [ ] Português e inglês
+- [x] Tela inicial, jogos salvos e configurações (0.2.0)
+- [ ] Instalador que se atualiza e executável do jogo; diagnóstico de primeira execução
+- [ ] CI/CD, dependências, análise de vulnerabilidades e releases
+
+### Ciclo E — Beyond the Terminal (preparar, não implementar tudo)
+
+Missões com vários terminais, scripts Bash que automatizam máquinas, estações de desenvolvimento, desafios procedurais, modo livre e conquistas, chefões técnicos, laboratórios QEMU com redes e vários nós. Currículo: shell, arquivos, permissões, processos, Bash, serviços, systemd, armazenamento, redes, SSH, servidores, segurança, backups, contêineres, virtualização e kernel.
+
+## Regras
+
+- Nunca rodar código do jogador no host; nunca rodar cargas destrutivas ilimitadas nos testes.
+- Não remover `no-new-privileges` para ter `sudo`.
+- Não transformar `estacao.gd` numa coleção de condições por missão; não criar um contêiner por cérebro.
+- Nenhuma dependência obrigatória de IA. Soluções simples, robustas e evolutivas.
+- Nunca declarar segurança absoluta.
+
+**Security by design. Gameplay first. Every command is an adventure.**

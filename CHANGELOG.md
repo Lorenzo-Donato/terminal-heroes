@@ -4,6 +4,14 @@
 
 - Licença MIT.
 
+### Tela inicial e jogos salvos (0.2.0)
+
+- Tela inicial com Continuar, Novo jogo, Carregar jogo, Configurações e Sair, pelo teclado ou pelo mouse.
+- Três espaços de jogo salvo em `user://saves`, com missões concluídas e a data; começar um jogo novo num espaço ocupado pede confirmação. O progresso antigo vira o espaço 1.
+- Configurações salvas: tela cheia, tamanho da letra do terminal e idioma (o inglês vem depois).
+- Na pausa, M volta ao menu principal.
+- Plano mestre "Operation: The Intelligent Penguin" em `docs/plano-mestre.md`.
+
 ### Eventos das missões e uma história contínua
 
 - Eventos declarados por missão (`EventosMissao`): ao cumprir um objetivo ou concluir a missão, o mundo reage. Ações de estado (`abrir`, `clima`) são refeitas ao carregar e ao reiniciar; ações de momento (`aviso`, `fala`) acontecem na hora. A Permission Gate deixou de ser um caso especial na estação.

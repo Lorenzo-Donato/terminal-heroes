@@ -27,7 +27,7 @@ const ACOPLADO := 0.58
 ## Largura do painel de objetivos; no terminal ele vira uma coluna à direita, fora do texto.
 const LARGURA_OBJETIVO := 190.0
 const DICA_TERMINAL := "F1: dica   F10: voltar à estação   F11: tela cheia   F12: pausa   Ctrl+C/V: copiar/colar   Ctrl+=/-: letra"
-const DICA_PAUSA := "PAUSA\n\nEsc ou F12 para voltar\nR para reiniciar a missão"
+const DICA_PAUSA := "PAUSA\n\nEsc ou F12 para voltar\nR para reiniciar a missão\nM para o menu principal (o progresso já está salvo)"
 ## Espera depois de um Enter antes de conferir os objetivos (o comando precisa terminar).
 const ESPERA_VALIDAR := 0.7
 
@@ -215,6 +215,8 @@ func _input(evento: InputEvent) -> void:
 			sair_do_terminal()
 		"dica":
 			mostrar_dica()
+		"menu":
+			voltar_ao_menu()
 
 
 func _ao_mudar_contexto(_anterior: RoteadorEntrada.Contexto, atual: RoteadorEntrada.Contexto) -> void:
@@ -627,3 +629,10 @@ func objetivo_livre_do_terminal() -> bool:
 		return true
 	var area_terminal := Rect2(_moldura.position + terminal.position, terminal.size)
 	return not area_terminal.intersects(Rect2(objetivo.position, objetivo.size))
+
+
+## Volta à tela inicial. O progresso é salvo a cada missão, então não há nada a perder; a sessão
+## do terminal fecha com a estação (o laboratório continua de onde parou na próxima vez).
+func voltar_ao_menu() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://cenas/principal.tscn")

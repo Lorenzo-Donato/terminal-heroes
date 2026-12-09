@@ -74,7 +74,7 @@ func nome() -> String:
 
 
 ## O que um evento significa no contexto atual: "interagir", "fechar", "pausar", "retomar",
-## "terminal_alternar", "terminal_sair", "dica" ou "" (o evento não é do jogo: segue para quem tem foco,
+## "terminal_alternar", "terminal_sair", "dica", "menu" ou "" (o evento não é do jogo: segue para quem tem foco,
 ## como o terminal).
 func acao(evento: InputEvent) -> String:
 	if not evento.is_pressed() or evento.is_echo():
@@ -105,4 +105,6 @@ func acao(evento: InputEvent) -> String:
 				return "retomar"
 			if evento.is_action("reiniciar_missao"):
 				return "reiniciar"
+			if evento.is_action("menu_principal"):
+				return "menu"
 	return ""
