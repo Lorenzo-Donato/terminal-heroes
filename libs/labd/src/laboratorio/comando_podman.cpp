@@ -2,6 +2,7 @@
 
 #include "nucleo/identificadores.hpp"
 
+#include <sstream>
 #include <stdexcept>
 #include <string_view>
 
@@ -17,13 +18,17 @@ void exigirNome(const std::string& nome) {
 void exigirLimites(const Limites& limites) {
     const bool validos = limites.memoriaMiB >= 32 && limites.memoriaMiB <= 4096 && limites.processos >= 16 &&
                          limites.processos <= 4096 && limites.milesimosDeCpu >= 100 &&
-                         limites.milesimosDeCpu <= 4000;
+                         limites.milesimosDeCpu <= 4000 && limites.discoMiB >= 16 && limites.discoMiB <= 2048;
     if (!validos) {
         throw std::invalid_argument("limites do laboratório fora do intervalo permitido");
     }
 }
 
-constexpr std::string_view rotulo = "terminal-heroes=laboratorio";
+const std::string rotulo = std::string(chaveRotulo) + "=" + std::string(valorRotulo);
+
+bool idValido(std::string_view id) {
+    return id.size() == 64 && id.find_first_not_of("0123456789abcdef") == std::string_view::npos;
+}
 
 void exigirImagem(const std::string& imagem) {
     if (!nucleo::imagemValida(imagem)) {
@@ -47,7 +52,7 @@ std::vector<std::string> argumentosCriar(const EspecificacaoLaboratorio& especif
         throw std::invalid_argument("nome de host inválido");
     }
     const Limites& limites = especificacao.limites;
-    return {
+    std::vector<std::string> argumentos{
         std::string(programaPodman),
         "run",
         "--detach",
@@ -62,11 +67,18 @@ std::vector<std::string> argumentosCriar(const EspecificacaoLaboratorio& especif
         "--security-opt=no-new-privileges",
         "--cap-drop=ALL",
         "--cap-add=CHOWN,DAC_OVERRIDE,FOWNER,SETUID,SETGID",
-        std::string("--label=") + std::string(rotulo),
-        especificacao.imagem,
-        "sleep",
-        "infinity",
+        "--label=" + rotulo,
+        "--read-only",
+        "--read-only-tmpfs=false",
+        "--tmpfs=/run:rw,nosuid,nodev,size=16m,mode=755",
     };
+    for (std::string_view area : areasGravaveis) {
+        const std::string modo = area.find("tmp") != std::string_view::npos ? "1777" : "755";
+        argumentos.push_back("--tmpfs=" + std::string(area) + ":rw,nosuid,nodev,size=" +
+                             std::to_string(limites.discoMiB) + "m,mode=" + modo);
+    }
+    argumentos.insert(argumentos.end(), {especificacao.imagem, "sleep", "infinity"});
+    return argumentos;
 }
 
 std::vector<std::string> argumentosExecutar(const std::string& nome, const std::string& usuario,
@@ -101,13 +113,64 @@ std::vector<std::string> argumentosRemover(const std::string& nome) {
     return {std::string(programaPodman), "rm", "--force", "--time=0", nome};
 }
 
+std::vector<std::string> argumentosRemoverPorId(const std::string& id) {
+    if (!idValido(id)) {
+        throw std::invalid_argument("ID de contêiner inválido");
+    }
+    return {std::string(programaPodman), "rm", "--force", "--time=0", id};
+}
+
+std::vector<std::string> argumentosInspecionar(const std::string& nome) {
+    exigirNome(nome);
+    return {std::string(programaPodman), "container", "inspect",
+            "--format={{.Id}} {{index .Config.Labels \"" + std::string(chaveRotulo) + "\"}}", nome};
+}
+
+Inspecao lerInspecao(std::string_view saida) {
+    std::istringstream entrada{std::string(saida)};
+    Inspecao inspecao;
+    std::string valor;
+    entrada >> inspecao.id >> valor;
+    if (!idValido(inspecao.id)) {
+        throw std::invalid_argument("saída do inspect sem ID válido");
+    }
+    std::string sobra;
+    inspecao.doJogo = valor == valorRotulo && !(entrada >> sobra);
+    return inspecao;
+}
+
+std::vector<std::string> argumentosAmbiente() {
+    return {std::string(programaPodman), "info",
+            "--format={{.Host.Security.Rootless}}{{range .Host.IDMappings.UIDMap}} {{.ContainerID}}:{{.HostID}}{{end}}"};
+}
+
+bool rootlessConfirmado(std::string_view saida) {
+    std::istringstream entrada{std::string(saida)};
+    std::string rootless;
+    entrada >> rootless;
+    bool rootDoContainerMapeado = false;
+    for (std::string par; entrada >> par;) {
+        const std::size_t doisPontos = par.find(':');
+        if (doisPontos == std::string::npos) {
+            return false;
+        }
+        const std::string container = par.substr(0, doisPontos);
+        const std::string host = par.substr(doisPontos + 1);
+        if (host.empty() || host.find_first_not_of("0123456789") != std::string::npos || host.front() == '0') {
+            return false; // algum UID do contêiner viraria o root do host (ou a saída é estranha)
+        }
+        rootDoContainerMapeado = rootDoContainerMapeado || container == "0";
+    }
+    return rootless == "true" && rootDoContainerMapeado;
+}
+
 std::vector<std::string> argumentosExiste(const std::string& nome) {
     exigirNome(nome);
     return {std::string(programaPodman), "container", "exists", nome};
 }
 
 std::vector<std::string> argumentosListar() {
-    return {std::string(programaPodman), "ps", "--all", "--filter=label=" + std::string(rotulo), "--format={{.Names}}"};
+    return {std::string(programaPodman), "ps", "--all", "--filter=label=" + rotulo, "--format={{.Names}}"};
 }
 
 std::vector<std::string> argumentosConstruirImagem(const std::string& tag, const std::string& contexto) {

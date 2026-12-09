@@ -4,12 +4,13 @@
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 
 namespace th::teste {
 
 inline int falhas = 0;
 
-inline void conferir(bool certo, const char* mensagem) {
+inline void conferir(bool certo, const std::string& mensagem) {
     if (!certo) {
         std::cerr << "FALHOU: " << mensagem << '\n';
         ++falhas;

@@ -74,6 +74,17 @@ void criar() {
              "nenhum volume do host");
     conferir(!algumComeca(argumentos, "--privileged") && !algumComeca(argumentos, "--network=host"),
              "nunca privilegiado nem rede do host");
+    conferir(contem(argumentos, "--read-only") && contem(argumentos, "--read-only-tmpfs=false"), "raiz só leitura");
+    conferir(contem(argumentos, "--tmpfs=/home:rw,nosuid,nodev,size=128m,mode=755") &&
+                 contem(argumentos, "--tmpfs=/srv:rw,nosuid,nodev,size=128m,mode=755") &&
+                 contem(argumentos, "--tmpfs=/tmp:rw,nosuid,nodev,size=128m,mode=1777") &&
+                 contem(argumentos, "--tmpfs=/var/tmp:rw,nosuid,nodev,size=128m,mode=1777") &&
+                 contem(argumentos, "--tmpfs=/run:rw,nosuid,nodev,size=16m,mode=755"),
+             "áreas graváveis com teto de disco");
+    const auto posImagem = std::find(argumentos.begin(), argumentos.end(), "localhost/th/lab:0.1");
+    conferir(posImagem != argumentos.end() && std::none_of(posImagem, argumentos.end(), [](const std::string& a) {
+                 return a.rfind("--", 0) == 0;
+             }), "nenhuma opção depois da imagem");
 
     Limites meia{128, 64, 500};
     conferir(contem(argumentosCriar({"th-x", "lab:1", meia}), "--cpus=0.500"), "meia CPU formatada");
@@ -82,6 +93,42 @@ void criar() {
     conferir(lanca([] { argumentosCriar({"th-x", "--privileged", {}}); }), "imagem inválida lança");
     conferir(lanca([] { argumentosCriar({"th-x", "lab:1", {0, 128, 1000}}); }), "memória zero lança");
     conferir(lanca([] { argumentosCriar({"th-x", "lab:1", {256, 100000, 1000}}); }), "processos demais lança");
+    conferir(lanca([] { argumentosCriar({"th-x", "lab:1", {256, 128, 1000, 4}}); }), "disco pequeno demais lança");
+    conferir(lanca([] { argumentosCriar({"th-x", "lab:1", {256, 128, 1000, 1 << 20}}); }), "disco grande demais lança");
+    conferir(contem(argumentosCriar({"th-x", "lab:1", {256, 128, 1000, 32}}), "--tmpfs=/tmp:rw,nosuid,nodev,size=32m,mode=1777"),
+             "teto de disco configurável");
+}
+
+void rootlessERotulo() {
+    using namespace th::laboratorio;
+    conferir(rootlessConfirmado("true 0:1000 1:100000\n"), "rootless com mapa de UIDs");
+    conferir(rootlessConfirmado("true 0:30033 1:100000"), "outro UID do host");
+    conferir(!rootlessConfirmado("false"), "rootful recusado");
+    conferir(!rootlessConfirmado("false 0:1000 1:100000"), "o Podman dizendo que não é rootless vale");
+    conferir(!rootlessConfirmado("true"), "sem mapa de UIDs recusado");
+    conferir(!rootlessConfirmado("true 0:0 1:100000"), "root do contêiner como root do host recusado");
+    conferir(!rootlessConfirmado("true 0:1000 1:0"), "algum UID virando root do host recusado");
+    conferir(!rootlessConfirmado("true 1:100000"), "root do contêiner sem mapa recusado");
+    conferir(!rootlessConfirmado("true 0:1000 x"), "saída estranha recusada");
+    conferir(!rootlessConfirmado("true 0:-1"), "UID negativo recusado");
+    conferir(!rootlessConfirmado(""), "saída vazia recusada");
+    const auto ambiente = argumentosAmbiente();
+    conferir(ambiente.at(1) == "info" && ambiente.back().find("Rootless") != std::string::npos, "info com Rootless e UIDMap");
+
+    const std::string id(64, 'f');
+    conferir(lerInspecao(id + " laboratorio\n").doJogo, "contêiner do jogo");
+    conferir(lerInspecao(id + " laboratorio\n").id == id, "ID lido");
+    conferir(!lerInspecao(id + " <no value>").doJogo, "sem rótulo não é do jogo");
+    conferir(!lerInspecao(id).doJogo, "rótulo vazio não é do jogo");
+    conferir(!lerInspecao(id + " laboratorio extra").doJogo, "rótulo com espaço não é do jogo");
+    conferir(lanca([] { (void)lerInspecao("th-gate laboratorio"); }), "inspect sem ID lança");
+    conferir(lanca([] { (void)lerInspecao(""); }), "inspect vazio lança");
+    const auto inspecionar = argumentosInspecionar("th-gate");
+    conferir(inspecionar.at(2) == "inspect" && inspecionar.back() == "th-gate", "inspect pelo nome");
+    conferir(lanca([] { (void)argumentosInspecionar("--all"); }), "inspect com nome inválido lança");
+    conferir(argumentosRemoverPorId(id).back() == id, "remove pelo ID");
+    conferir(lanca([] { (void)argumentosRemoverPorId("th-gate"); }), "remover por ID exige ID");
+    conferir(lanca([] { (void)argumentosRemoverPorId(std::string(64, 'G')); }), "ID só hexadecimal minúsculo");
 }
 
 void executar() {
@@ -139,6 +186,7 @@ void consultasEImagem() {
 int main() {
     identificadores();
     criar();
+    rootlessERotulo();
     executar();
     sessao();
     consultasEImagem();
