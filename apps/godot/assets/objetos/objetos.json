@@ -469,10 +469,10 @@
    "lugar": "parede",
    "arquivo": "camera-00.png",
    "quadro": 24,
-   "ajuste": "metade",
+   "ajuste": "original",
    "base": 22,
-   "largura": 18,
-   "altura": 21
+   "largura": 20,
+   "altura": 19
   },
   {
    "id": "camera-01",
@@ -480,10 +480,10 @@
    "lugar": "parede",
    "arquivo": "camera-01.png",
    "quadro": 24,
-   "ajuste": "metade",
-   "base": 23,
-   "largura": 22,
-   "altura": 22
+   "ajuste": "original",
+   "base": 22,
+   "largura": 20,
+   "altura": 19
   },
   {
    "id": "camera-02",
@@ -491,9 +491,9 @@
    "lugar": "parede",
    "arquivo": "camera-02.png",
    "quadro": 24,
-   "ajuste": "metade",
-   "base": 21,
-   "largura": 22,
+   "ajuste": "original",
+   "base": 22,
+   "largura": 20,
    "altura": 18
   },
   {
@@ -502,10 +502,10 @@
    "lugar": "parede",
    "arquivo": "camera-03.png",
    "quadro": 24,
-   "ajuste": "metade",
+   "ajuste": "original",
    "base": 22,
-   "largura": 22,
-   "altura": 20
+   "largura": 16,
+   "altura": 19
   },
   {
    "id": "camera-04",
@@ -513,10 +513,10 @@
    "lugar": "parede",
    "arquivo": "camera-04.png",
    "quadro": 24,
-   "ajuste": "metade",
+   "ajuste": "original",
    "base": 22,
-   "largura": 22,
-   "altura": 20
+   "largura": 20,
+   "altura": 18
   },
   {
    "id": "camera-05",
@@ -524,10 +524,10 @@
    "lugar": "parede",
    "arquivo": "camera-05.png",
    "quadro": 24,
-   "ajuste": "metade",
+   "ajuste": "original",
    "base": 22,
-   "largura": 22,
-   "altura": 20
+   "largura": 19,
+   "altura": 19
   },
   {
    "id": "camera-06",
@@ -535,9 +535,9 @@
    "lugar": "parede",
    "arquivo": "camera-06.png",
    "quadro": 24,
-   "ajuste": "metade",
-   "base": 21,
-   "largura": 21,
+   "ajuste": "original",
+   "base": 22,
+   "largura": 16,
    "altura": 19
   },
   {
@@ -546,10 +546,10 @@
    "lugar": "parede",
    "arquivo": "camera-07.png",
    "quadro": 24,
-   "ajuste": "metade",
+   "ajuste": "original",
    "base": 22,
    "largura": 20,
-   "altura": 20
+   "altura": 19
   },
   {
    "id": "camera-08",
@@ -557,10 +557,10 @@
    "lugar": "parede",
    "arquivo": "camera-08.png",
    "quadro": 24,
-   "ajuste": "metade",
-   "base": 23,
-   "largura": 21,
-   "altura": 22
+   "ajuste": "original",
+   "base": 22,
+   "largura": 20,
+   "altura": 19
   },
   {
    "id": "camera-09",
@@ -568,10 +568,10 @@
    "lugar": "parede",
    "arquivo": "camera-09.png",
    "quadro": 24,
-   "ajuste": "metade",
+   "ajuste": "original",
    "base": 22,
-   "largura": 22,
-   "altura": 20
+   "largura": 15,
+   "altura": 19
   },
   {
    "id": "camera-10",
@@ -579,10 +579,10 @@
    "lugar": "parede",
    "arquivo": "camera-10.png",
    "quadro": 24,
-   "ajuste": "metade",
-   "base": 22,
-   "largura": 22,
-   "altura": 19
+   "ajuste": "original",
+   "base": 21,
+   "largura": 20,
+   "altura": 17
   },
   {
    "id": "camera-11",
@@ -590,10 +590,10 @@
    "lugar": "parede",
    "arquivo": "camera-11.png",
    "quadro": 24,
-   "ajuste": "metade",
-   "base": 21,
-   "largura": 21,
-   "altura": 18
+   "ajuste": "original",
+   "base": 22,
+   "largura": 20,
+   "altura": 19
   },
   {
    "id": "camera-12",
@@ -601,10 +601,10 @@
    "lugar": "parede",
    "arquivo": "camera-12.png",
    "quadro": 24,
-   "ajuste": "metade",
-   "base": 23,
-   "largura": 22,
-   "altura": 21
+   "ajuste": "original",
+   "base": 21,
+   "largura": 19,
+   "altura": 17
   },
   {
    "id": "camera-13",
@@ -612,9 +612,9 @@
    "lugar": "parede",
    "arquivo": "camera-13.png",
    "quadro": 24,
-   "ajuste": "metade",
-   "base": 21,
-   "largura": 22,
+   "ajuste": "original",
+   "base": 22,
+   "largura": 20,
    "altura": 19
   },
   {
@@ -623,21 +623,10 @@
    "lugar": "parede",
    "arquivo": "camera-14.png",
    "quadro": 24,
-   "ajuste": "metade",
-   "base": 23,
-   "largura": 22,
-   "altura": 22
-  },
-  {
-   "id": "camera-15",
-   "categoria": "camera",
-   "lugar": "parede",
-   "arquivo": "camera-15.png",
-   "quadro": 24,
-   "ajuste": "metade",
-   "base": 23,
-   "largura": 22,
-   "altura": 22
+   "ajuste": "original",
+   "base": 22,
+   "largura": 20,
+   "altura": 20
   },
   {
    "id": "cofre-00",
@@ -939,6 +928,149 @@
    "base": 22,
    "largura": 11,
    "altura": 19
+  },
+  {
+   "id": "painel-01",
+   "categoria": "painel",
+   "lugar": "parede",
+   "arquivo": "painel-01.png",
+   "quadro": 24,
+   "ajuste": "original",
+   "base": 22,
+   "largura": 18,
+   "altura": 20
+  },
+  {
+   "id": "painel-02",
+   "categoria": "painel",
+   "lugar": "parede",
+   "arquivo": "painel-02.png",
+   "quadro": 24,
+   "ajuste": "original",
+   "base": 23,
+   "largura": 18,
+   "altura": 20
+  },
+  {
+   "id": "painel-03",
+   "categoria": "painel",
+   "lugar": "parede",
+   "arquivo": "painel-03.png",
+   "quadro": 24,
+   "ajuste": "original",
+   "base": 22,
+   "largura": 18,
+   "altura": 20
+  },
+  {
+   "id": "painel-04",
+   "categoria": "painel",
+   "lugar": "parede",
+   "arquivo": "painel-04.png",
+   "quadro": 24,
+   "ajuste": "original",
+   "base": 23,
+   "largura": 18,
+   "altura": 20
+  },
+  {
+   "id": "painel-05",
+   "categoria": "painel",
+   "lugar": "parede",
+   "arquivo": "painel-05.png",
+   "quadro": 24,
+   "ajuste": "original",
+   "base": 23,
+   "largura": 18,
+   "altura": 20
+  },
+  {
+   "id": "painel-06",
+   "categoria": "painel",
+   "lugar": "parede",
+   "arquivo": "painel-06.png",
+   "quadro": 24,
+   "ajuste": "original",
+   "base": 22,
+   "largura": 20,
+   "altura": 22
+  },
+  {
+   "id": "painel-07",
+   "categoria": "painel",
+   "lugar": "parede",
+   "arquivo": "painel-07.png",
+   "quadro": 24,
+   "ajuste": "original",
+   "base": 23,
+   "largura": 18,
+   "altura": 20
+  },
+  {
+   "id": "painel-08",
+   "categoria": "painel",
+   "lugar": "parede",
+   "arquivo": "painel-08.png",
+   "quadro": 24,
+   "ajuste": "original",
+   "base": 21,
+   "largura": 18,
+   "altura": 18
+  },
+  {
+   "id": "painel-09",
+   "categoria": "painel",
+   "lugar": "parede",
+   "arquivo": "painel-09.png",
+   "quadro": 24,
+   "ajuste": "original",
+   "base": 22,
+   "largura": 18,
+   "altura": 20
+  },
+  {
+   "id": "painel-10",
+   "categoria": "painel",
+   "lugar": "parede",
+   "arquivo": "painel-10.png",
+   "quadro": 24,
+   "ajuste": "original",
+   "base": 22,
+   "largura": 18,
+   "altura": 20
+  },
+  {
+   "id": "painel-11",
+   "categoria": "painel",
+   "lugar": "parede",
+   "arquivo": "painel-11.png",
+   "quadro": 24,
+   "ajuste": "original",
+   "base": 22,
+   "largura": 18,
+   "altura": 20
+  },
+  {
+   "id": "painel-12",
+   "categoria": "painel",
+   "lugar": "parede",
+   "arquivo": "painel-12.png",
+   "quadro": 24,
+   "ajuste": "original",
+   "base": 22,
+   "largura": 18,
+   "altura": 20
+  },
+  {
+   "id": "painel-13",
+   "categoria": "painel",
+   "lugar": "parede",
+   "arquivo": "painel-13.png",
+   "quadro": 24,
+   "ajuste": "original",
+   "base": 23,
+   "largura": 18,
+   "altura": 20
   },
   {
    "id": "portao-00",
