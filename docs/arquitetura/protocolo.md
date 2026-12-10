@@ -40,8 +40,8 @@ O frontend envia **intenções** com identificadores do conteúdo (`missao`). O 
 | labd → jogo | `trecho` | `sessao`, `de`, `linhas` (texto de cada linha, sem espaços à direita; até 20.000 linhas e 1 MiB) |
 | jogo → labd | `ocultar` / `mostrar` | `sessao`. Oculta, a sessão continua viva, mas não manda grade; `mostrar` manda a grade atual. |
 | jogo → labd | `fechar` | `sessao` |
-| jogo → labd | `validar` | `missao`. O labd confere os objetivos no laboratório, de fora da sessão do jogador ([ADR 0006](../adr/0006-validacao-por-estado-de-fora.md)). Roda em segundo plano: o terminal continua respondendo, a resposta chega quando acabar, e pedidos que chegam no meio viram uma só conferência a mais |
-| labd → jogo | `validacao` | `missao`, `objetivos` (um booleano por objetivo), `completa` |
+| jogo → labd | `validar` | `missao` e `sessao` opcional. O labd confere os objetivos no laboratório, de fora da sessão do jogador ([ADR 0006](../adr/0006-validacao-por-estado-de-fora.md)). Roda em segundo plano: o terminal continua respondendo, a resposta chega quando acabar, e pedidos que chegam no meio viram uma só conferência a mais |
+| labd → jogo | `validacao` | `missao`, `objetivos` (um booleano por objetivo), `completa`, `observados` (um booleano por objetivo quando disponível) e `sessao` se informada no pedido. O labd descarta a resposta se essa sessão tiver encerrado |
 | jogo → labd | `reiniciar` | `missao`. Fecha as sessões da missão (cada uma recebe `sessao_encerrada`) e volta o laboratório ao estado inicial do manifesto |
 | labd → jogo | `missao_reiniciada` | `missao` |
 | labd → jogo | `grade` | `sessao`, `revisao`, `colunas`, `linhas`, `cursor` (`coluna`, `linha`, `visivel`), `rolagem` (`total`, `deslocamento`, `visivel`), `conteudo` |

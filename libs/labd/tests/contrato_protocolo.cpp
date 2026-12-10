@@ -27,7 +27,8 @@ void conferirConexao(std::istream& entrada) {
     conferir(proximo(entrada, TipoPedido::Ola, "ola").versao == versaoProtocolo, "versão do protocolo");
     const auto abrir = proximo(entrada, TipoPedido::AbrirSessao, "abrir_sessao");
     conferir(abrir.missao == missao && abrir.tamanho == nucleo::TamanhoTerminal{80, 24}, "missão e tamanho da sessão");
-    conferir(proximo(entrada, TipoPedido::Validar, "validar").missao == missao, "missão a validar");
+    const auto validar = proximo(entrada, TipoPedido::Validar, "validar");
+    conferir(validar.missao == missao && validar.sessao == sessao, "missão e sessão a validar");
     conferir(proximo(entrada, TipoPedido::Reiniciar, "reiniciar").missao == missao, "missão a reiniciar");
 }
 
@@ -61,7 +62,7 @@ void escreverRespostas(std::ostream& saida) {
     saida << mensagemOla("contrato") << '\n'
           << mensagemSessaoAberta(sessao, {"radio", "O rádio", {"Conferir"}, true, {"Dica"}}, {80, 24}) << '\n'
           << mensagemGrade(sessao, 3, grade) << '\n'
-          << mensagemValidacao(missao, {{true, false}, false, {true, false}}) << '\n'
+          << mensagemValidacao(missao, {{true, false}, false, {true, false}}, sessao) << '\n'
           << mensagemBusca(sessao, "ação", {4, 2, 4, 1, 2}) << '\n'
           << mensagemTrecho(sessao, 4, {"ação", "sinal ativo"}) << '\n'
           << mensagemSessaoEncerrada(sessao, 3) << '\n'
