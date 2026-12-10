@@ -145,8 +145,33 @@ func mostrar_configuracoes() -> void:
 	_botao("Idioma: %s" % ("Português" if configuracoes.idioma == "pt" else "English (em breve)"), func() -> void:
 		configuracoes.idioma = "en" if configuracoes.idioma == "pt" else "pt"
 		_guardar_configuracoes(2))
+	_opcoes_do_terminal()
 	_botao("Voltar", mostrar_principal)
 	_focar()
+
+
+## Aparência e atalhos do terminal: cada botão alterna entre as opções (Enter ou clique).
+func _opcoes_do_terminal() -> void:
+	var c := configuracoes
+	var proximo := func(lista: Array, atual) -> Variant: return lista[(lista.find(atual) + 1) % lista.size()]
+	_botao("Cursor do terminal: %s" % c.estilo_cursor, func() -> void:
+		c.estilo_cursor = proximo.call(TerminalVivo.ESTILOS_CURSOR, c.estilo_cursor)
+		_guardar_configuracoes(3))
+	_botao("Cursor pisca: %s" % ("sim" if c.cursor_pisca else "não"), func() -> void:
+		c.cursor_pisca = not c.cursor_pisca
+		_guardar_configuracoes(4))
+	_botao("Contraste alto: %s" % ("sim" if c.alto_contraste else "não"), func() -> void:
+		c.alto_contraste = not c.alto_contraste
+		_guardar_configuracoes(5))
+	_botao("Modo purista (só o terminal, Ctrl+Shift+P): %s" % ("sim" if c.purista else "não"), func() -> void:
+		c.purista = not c.purista
+		_guardar_configuracoes(6))
+	_botao("Ctrl+C copia o texto selecionado: %s" % ("sim" if c.ctrl_c_copia else "não, sempre interrompe"), func() -> void:
+		c.ctrl_c_copia = not c.ctrl_c_copia
+		_guardar_configuracoes(7))
+	_botao("Histórico do terminal: %d linhas" % c.historico, func() -> void:
+		c.historico = proximo.call(Configuracoes.HISTORICOS, c.historico)
+		_guardar_configuracoes(8))
 
 
 ## Abre a estação com o progresso do espaço.
@@ -155,6 +180,7 @@ func jogar(espaco: int) -> void:
 	configuracoes.salvar()
 	var estacao: Estacao = load("res://cenas/estacao.tscn").instantiate()
 	estacao.arquivo_progresso = Saves.caminho(espaco, pasta_saves)
+	estacao.arquivo_configuracoes = arquivo_configuracoes
 	var arvore := get_tree()
 	arvore.root.add_child(estacao)
 	arvore.current_scene = estacao

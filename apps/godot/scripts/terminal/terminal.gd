@@ -2,9 +2,13 @@ class_name TerminalVivo
 extends Control
 ## Desenha a grade de células que o labd envia e manda o teclado de volta (M2).
 ## A grade chega pronta da libghostty-vt: aqui só há desenho e entrada, nenhuma interpretação de ANSI.
-## Roda do mouse e Shift+PageUp/PageDown/Home/End rolam o histórico; arrastar seleciona, clique
-## duplo seleciona a palavra, Ctrl+C copia a seleção e Ctrl+V cola (AtalhosTerminal). O botão
-## direito copia a seleção ou, sem seleção, cola. Ctrl+= e Ctrl+- mudam o tamanho da letra.
+## Teclado primeiro (ADR 0013): os atalhos do emulador ficam em AtalhosTerminal, separados dos do
+## shell. Shift+PgUp/PgDn/↑/↓/Home/End rolam o histórico; Ctrl+Shift+F procura (BuscaTerminal);
+## Ctrl+Shift+Espaço seleciona pelo teclado (ModoSelecao); Ctrl+Shift+C/V copiam e colam;
+## Ctrl+Shift+H mostra a referência. O mouse continua valendo: roda rola, arrastar seleciona,
+## clique duplo pega a palavra, botão direito copia ou cola. Copiar além da tela pede o texto ao
+## labd ("trecho"). A área de transferência só é lida ou escrita por um gesto do jogador: nada que
+## um programa do laboratório escreva chega a ela (OSC 52 é ignorado no labd).
 
 signal sessao_encerrada(codigo: int)
 signal falha(motivo: String)
@@ -14,12 +18,18 @@ signal missao_aberta(contexto: Dictionary)
 signal validacao(estado: Dictionary)
 ## O jogador mandou um comando (Enter): bom momento para conferir os objetivos.
 signal comando_enviado
+## Ctrl+Shift+P: o jogador quer só o terminal, sem painéis (quem decide o layout é a estação).
+signal pediu_purista
+## O jogador mudou o tamanho da letra pelo teclado (para guardar nas preferências).
+signal fonte_mudou(tamanho: int)
 
-const COR_FUNDO := Color("#0c1612")
-const COR_TEXTO := Color("#d5e9c2")
-const COR_CURSOR := Color("#85c78a")
-const COR_SELECAO := Color(0.52, 0.78, 0.54, 0.35)
-const COR_BARRA := Color(0.52, 0.78, 0.54, 0.5)
+const TEMAS := {
+	false: {"fundo": Color("#0c1612"), "texto": Color("#d5e9c2"), "cursor": Color("#85c78a"),
+		"selecao": Color(0.52, 0.78, 0.54, 0.35), "destaque": Color(0.95, 0.78, 0.3, 0.45)},
+	true: {"fundo": Color("#000000"), "texto": Color("#f4fff0"), "cursor": Color("#b8ffb0"),
+		"selecao": Color(0.6, 0.9, 1.0, 0.45), "destaque": Color(1.0, 0.85, 0.2, 0.6)},
+}
+const COR_AVISO := Color("#e07a6e")
 const LINHAS_POR_RODA := 3
 const NEGRITO := 1
 const SUBLINHADO := 8
@@ -27,9 +37,15 @@ const INVERSO := 16
 const PISCAR_SEGUNDOS := 0.5
 ## Respiro entre a borda e o texto.
 const MARGEM := 6.0
+const ESTILOS_CURSOR := ["bloco", "barra", "sublinhado"]
 
-## O tamanho de letra escolhido com Ctrl+= e Ctrl+- vale para todos os terminais da partida.
+## Preferências que valem para todos os terminais da partida (Configuracoes as aplica).
 static var fonte_escolhida := AtalhosTerminal.FONTE_PADRAO
+static var estilo_cursor := "bloco"
+static var cursor_pisca := true
+static var alto_contraste := false
+## Modo purista: a estação recolhe painéis e dicas e deixa só o terminal (Ctrl+Shift+P).
+static var purista := false
 
 @export var missao := "treino"
 @export var tamanho_fonte := 0  ## 0: o escolhido pelo jogador (fonte_escolhida)
@@ -39,10 +55,19 @@ static var fonte_escolhida := AtalhosTerminal.FONTE_PADRAO
 var cliente: ClienteLabd
 var sessao := 0
 var grade := {}
+var busca: BuscaTerminal
+var modo := ModoSelecao.new()
+## Última ocorrência que a busca selecionou: {"linha", "coluna", "comprimento"} ou {}.
+var achado := {}
+## Chegou saída enquanto o jogador lia o histórico (aviso "nova saída" até voltar ao fim).
+var nova_saida := false
+var referencia_visivel := false
 var _fonte: Font
 var _fonte_negrito: Font
 var _celula := Vector2(7, 14)
 var _ascendente := 11.0
+## A fonte avança exatamente uma célula por caractere ASCII: um trecho ASCII sai num draw_string só.
+var _avanco_exato := false
 var _tempo := 0.0
 var _cursor_aceso := true
 var _tamanho_enviado := Vector2i.ZERO
@@ -54,10 +79,21 @@ var _sel_inicio := Vector2i.ZERO
 var _sel_fim := Vector2i.ZERO
 var _tem_selecao := false
 var _arrastando := false
+## Seleção que espera o texto do labd para ir à área de transferência.
+var _copia_pendente: Array = []
+var _total_visto := 0
+
+
+func _init() -> void:
+	busca = BuscaTerminal.new()
+	busca.procurar.connect(procurar)
+	busca.fechada.connect(_ao_fechar_busca)
+	add_child(busca)
 
 
 func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
+	clip_contents = true
 	_fonte = _fonte_mono(400)
 	_fonte_negrito = _fonte_mono(700)
 	if tamanho_fonte <= 0:
@@ -97,8 +133,8 @@ func reiniciar_missao() -> void:
 		cliente.enviar(ProtocoloLabd.reiniciar(missao))
 
 
-## Esconde o terminal sem fechar a sessão: o shell continua vivo no laboratório e o labd para de
-## mandar a grade até `mostrar`.
+## Esconde o terminal sem fechar a sessão: o shell, o histórico e a posição da vista continuam
+## vivos no labd, que só para de mandar a grade até `mostrar`.
 func ocultar() -> void:
 	hide()
 	if sessao > 0:
@@ -107,7 +143,10 @@ func ocultar() -> void:
 
 func mostrar() -> void:
 	show()
-	grab_focus()
+	if busca.visible:
+		busca.campo.grab_focus()
+	else:
+		grab_focus()
 	if _falhou and conectar_ao_abrir:
 		conectar() # a última tentativa não abriu sessão: tenta de novo
 	elif sessao > 0:
@@ -127,25 +166,52 @@ func texto_visivel() -> String:
 	return "\n".join(linhas)
 
 
-## Texto selecionado (vazio sem seleção).
+## Texto selecionado, só das linhas na tela (vazio sem seleção).
 func texto_da_selecao() -> String:
 	return GradeTerminal.texto_selecionado(grade, _sel_inicio, _sel_fim) if _tem_selecao else ""
 
 
-## Copia a seleção para a área de transferência. Devolve false se não havia o que copiar.
+## Copia a seleção para a área de transferência. Se ela passa da tela, pede o texto ao labd e
+## copia quando ele chegar. Devolve false se não havia o que copiar.
 func copiar() -> bool:
-	var texto := texto_da_selecao()
-	if texto.is_empty():
+	if not _tem_selecao:
 		return false
-	DisplayServer.clipboard_set(texto)
+	copiar_intervalo(_sel_inicio, _sel_fim)
 	limpar_selecao()
 	return true
+
+
+func copiar_intervalo(a: Vector2i, b: Vector2i) -> void:
+	if GradeTerminal.selecao_visivel(grade, a, b):
+		_para_area_de_transferencia(GradeTerminal.texto_selecionado(grade, a, b))
+	elif sessao > 0:
+		_copia_pendente = [a, b]
+		cliente.enviar(ProtocoloLabd.trecho(sessao, mini(a.y, b.y), maxi(a.y, b.y)))
 
 
 func colar() -> void:
 	var texto := DisplayServer.clipboard_get()
 	if sessao > 0 and not texto.is_empty():
 		cliente.enviar(ProtocoloLabd.colar(sessao, texto))
+
+
+## Procura no histórico (a barra de busca chama). A resposta chega como "busca".
+func procurar(texto: String, para_cima := true) -> void:
+	if sessao == 0:
+		return
+	if texto.is_empty():
+		achado = {}
+		busca.mostrar_resultado({})
+		queue_redraw()
+	cliente.enviar(ProtocoloLabd.buscar(sessao, texto, para_cima))
+
+
+func abrir_busca() -> void:
+	modo.sair()
+	busca.abrir()
+	busca.reset_size()
+	busca.size.x = minf(size.x - 8.0, maxf(busca.get_combined_minimum_size().x, 300.0))
+	busca.position = Vector2(size.x - busca.size.x - 4.0, 4.0)
 
 
 ## Muda o tamanho da letra; a grade se refaz com o novo número de colunas e linhas.
@@ -158,6 +224,7 @@ func mudar_fonte(tamanho: int) -> void:
 	_medir_celula()
 	_ao_redimensionar()
 	queue_redraw()
+	fonte_mudou.emit(tamanho)
 
 
 func limpar_selecao() -> void:
@@ -166,11 +233,16 @@ func limpar_selecao() -> void:
 		queue_redraw()
 
 
+func tema() -> Dictionary:
+	return TEMAS[alto_contraste]
+
+
 func _fonte_mono(peso: int) -> SystemFont:
 	var fonte := SystemFont.new()
 	fonte.font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "Menlo", "Consolas", "monospace"])
 	fonte.font_weight = peso
-	fonte.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	fonte.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	fonte.hinting = TextServer.HINTING_LIGHT
 	return fonte
 
 
@@ -178,25 +250,59 @@ func _medir_celula() -> void:
 	var largura := _fonte.get_string_size("M", HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho_fonte).x
 	_celula = Vector2(ceilf(largura), ceilf(_fonte.get_height(tamanho_fonte)))
 	_ascendente = _fonte.get_ascent(tamanho_fonte)
+	var amostra := _fonte.get_string_size("Mi_W.@", HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho_fonte).x
+	_avanco_exato = is_equal_approx(amostra, _celula.x * 6.0)
 
 
 func _ao_receber(mensagem: Dictionary) -> void:
-	match mensagem.get("tipo", ""):
-		"sessao_aberta":
-			sessao = int(mensagem["sessao"])
-			missao_aberta.emit(mensagem)
+	var tipo := str(mensagem.get("tipo", ""))
+	if tipo == "sessao_aberta":
+		sessao = int(mensagem["sessao"])
+		missao_aberta.emit(mensagem)
+	elif tipo == "validacao":
+		if str(mensagem.get("missao", "")) == missao:
+			validacao.emit(mensagem)
+	elif tipo == "erro":
+		falha.emit(str(mensagem.get("motivo", "erro do labd")))
+	elif int(mensagem.get("sessao", sessao)) == sessao:
+		_mensagem_da_sessao(tipo, mensagem)
+
+
+func _mensagem_da_sessao(tipo: String, mensagem: Dictionary) -> void:
+	match tipo:
 		"grade":
-			if int(mensagem.get("sessao", 0)) == sessao:
-				grade = mensagem
-				queue_redraw()
+			_nova_grade(mensagem)
+		"busca":
+			achado = mensagem if int(mensagem.get("linha", -1)) >= 0 else {}
+			busca.mostrar_resultado(mensagem)
+			queue_redraw()
+		"trecho":
+			if _copia_pendente.size() == 2:
+				var texto := GradeTerminal.texto_do_trecho(mensagem.get("linhas", []), int(mensagem.get("de", 0)),
+					_copia_pendente[0], _copia_pendente[1])
+				_copia_pendente = []
+				_para_area_de_transferencia(texto)
 		"sessao_encerrada":
-			if int(mensagem.get("sessao", sessao)) == sessao:
-				sessao_encerrada.emit(int(mensagem.get("codigo", 0)))
-		"validacao":
-			if str(mensagem.get("missao", "")) == missao:
-				validacao.emit(mensagem)
-		"erro":
-			falha.emit(str(mensagem.get("motivo", "erro do labd")))
+			sessao_encerrada.emit(int(mensagem.get("codigo", 0)))
+
+
+func _nova_grade(mensagem: Dictionary) -> void:
+	grade = mensagem
+	var rolagem = grade.get("rolagem", {})
+	var total := int(rolagem.get("total", 0)) if rolagem is Dictionary else 0
+	if GradeTerminal.no_fim(grade):
+		nova_saida = false
+	elif total > _total_visto and _total_visto > 0:
+		nova_saida = true
+	_total_visto = total
+	if modo.ativo:
+		modo.atualizar(grade)
+	queue_redraw()
+
+
+func _para_area_de_transferencia(texto: String) -> void:
+	if not texto.is_empty():
+		DisplayServer.clipboard_set(texto)
 
 
 func _ao_falhar(motivo: String) -> void:
@@ -216,6 +322,15 @@ func _ao_redimensionar() -> void:
 	if sessao > 0 and t != _tamanho_enviado:
 		_tamanho_enviado = t
 		cliente.enviar(ProtocoloLabd.redimensionar(sessao, t.x, t.y))
+	if busca != null and busca.visible:
+		busca.position = Vector2(size.x - busca.size.x - 4.0, 4.0)
+
+
+func _ao_fechar_busca() -> void:
+	achado = {}
+	if is_inside_tree():
+		grab_focus()
+	queue_redraw()
 
 
 func _gui_input(evento: InputEvent) -> void:
@@ -233,12 +348,18 @@ func _gui_input(evento: InputEvent) -> void:
 
 
 func _ao_teclar(tecla: InputEventKey) -> void:
-	if _atalho(AtalhosTerminal.acao(tecla, _tem_selecao)):
+	if not tecla.pressed:
+		return
+	if referencia_visivel:
+		referencia_visivel = false # qualquer tecla fecha a referência e não vai ao programa
+		queue_redraw()
 		accept_event()
 		return
-	var rolagem := ProtocoloLabd.rolagem_do_atalho(sessao, tecla, int(grade.get("linhas", 24)))
-	if not rolagem.is_empty():
-		cliente.enviar(rolagem)
+	if modo.ativo:
+		_tecla_do_modo(tecla)
+		accept_event()
+		return
+	if _atalho(AtalhosTerminal.acao(tecla, _tem_selecao, _tem_historico())):
 		accept_event()
 		return
 	var pedido := ProtocoloLabd.teclar(sessao, tecla)
@@ -254,6 +375,13 @@ func _ao_teclar(tecla: InputEventKey) -> void:
 	_tempo = 0.0
 
 
+## Há linhas acima da tela? Na tela alternativa (Vim, Less) não há: as teclas de rolagem com
+## Shift vão ao programa.
+func _tem_historico() -> bool:
+	var rolagem = grade.get("rolagem", {})
+	return rolagem is Dictionary and not rolagem.is_empty() and int(rolagem["total"]) > int(rolagem["visivel"])
+
+
 ## Executa um atalho do terminal. Devolve false se não era atalho.
 func _atalho(acao: String) -> bool:
 	match acao:
@@ -263,9 +391,37 @@ func _atalho(acao: String) -> bool:
 			copiar()
 		AtalhosTerminal.COLAR:
 			colar()
-		_:
+		AtalhosTerminal.BUSCAR:
+			abrir_busca()
+		AtalhosTerminal.SELECIONAR:
+			_entrar_no_modo()
+		AtalhosTerminal.REFERENCIA:
+			referencia_visivel = true
+			queue_redraw()
+		AtalhosTerminal.PURISTA:
+			pediu_purista.emit()
+		AtalhosTerminal.FIM:
+			cliente.enviar(ProtocoloLabd.rolar_ao_fim(sessao))
+		AtalhosTerminal.AUMENTAR, AtalhosTerminal.DIMINUIR, AtalhosTerminal.LETRA_NORMAL:
 			mudar_fonte(AtalhosTerminal.tamanho_fonte(tamanho_fonte, acao))
+		_:
+			cliente.enviar(ProtocoloLabd.rolar(sessao, AtalhosTerminal.linhas_da_rolagem(acao, int(grade.get("linhas", 24)))))
 	return true
+
+
+func _entrar_no_modo() -> void:
+	limpar_selecao()
+	modo.entrar(grade)
+	queue_redraw()
+
+
+func _tecla_do_modo(tecla: InputEventKey) -> void:
+	var efeito := modo.tecla(tecla)
+	if efeito.has("rolar"):
+		cliente.enviar(ProtocoloLabd.rolar(sessao, int(efeito["rolar"])))
+	if efeito.has("copiar"):
+		copiar_intervalo(efeito["copiar"][0], efeito["copiar"][1])
+	queue_redraw()
 
 
 func _ao_clicar(botao: InputEventMouseButton) -> void:
@@ -318,7 +474,13 @@ func _posicao_na_grade(ponto: Vector2) -> Vector2i:
 	return Vector2i(coluna, GradeTerminal.deslocamento(grade) + linha)
 
 
+## O cursor só pisca (e só pede redesenho) com foco e se o jogador quiser.
 func _process(delta: float) -> void:
+	if not cursor_pisca or not has_focus():
+		if not _cursor_aceso:
+			_cursor_aceso = true
+			queue_redraw()
+		return
 	_tempo += delta
 	if _tempo >= PISCAR_SEGUNDOS:
 		_tempo = 0.0
@@ -327,28 +489,31 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), COR_FUNDO)
+	var cores := tema()
+	draw_rect(Rect2(Vector2.ZERO, size), cores["fundo"])
 	draw_set_transform(Vector2.ONE * MARGEM)
 	var linha := 0
 	for trechos in grade.get("conteudo", []):
 		for trecho in trechos:
-			_desenhar_trecho(trecho, linha)
+			_desenhar_trecho(trecho, linha, cores)
 		linha += 1
-	_desenhar_selecao()
-	_desenhar_cursor()
+	_desenhar_achado(cores)
+	_desenhar_selecao(cores)
+	if modo.ativo:
+		_desenhar_modo(cores)
+	else:
+		_desenhar_cursor(cores)
 	draw_set_transform(Vector2.ZERO)
-	_desenhar_barra()
-	if not _aviso.is_empty():
-		var texto := "labd: " + _aviso
-		var altura := _fonte.get_multiline_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, size.x, tamanho_fonte).y
-		var topo := maxf(0.0, size.y - altura)
-		draw_multiline_string(_fonte, Vector2(0, topo + _ascendente), texto, HORIZONTAL_ALIGNMENT_LEFT, size.x, tamanho_fonte, -1, Color("#e07a6e"))
+	_desenhar_barra(cores)
+	_desenhar_avisos(cores)
+	if referencia_visivel:
+		_desenhar_referencia(cores)
 
 
-func _desenhar_trecho(trecho: Dictionary, linha: int) -> void:
+func _desenhar_trecho(trecho: Dictionary, linha: int, cores: Dictionary) -> void:
 	var estilo := int(trecho.get("e", 0))
-	var frente := ProtocoloLabd.cor(trecho.get("f"), COR_TEXTO)
-	var fundo := ProtocoloLabd.cor(trecho.get("b"), COR_FUNDO)
+	var frente := ProtocoloLabd.cor(trecho.get("f"), cores["texto"])
+	var fundo := ProtocoloLabd.cor(trecho.get("b"), cores["fundo"])
 	if estilo & INVERSO:
 		var troca := frente
 		frente = fundo
@@ -357,29 +522,75 @@ func _desenhar_trecho(trecho: Dictionary, linha: int) -> void:
 	var texto := str(trecho.get("t", ""))
 	var origem := Vector2(int(trecho.get("c", 0)) * _celula.x, linha * _celula.y)
 	var extensao := Vector2(texto.length() * largura * _celula.x, _celula.y)
-	if fundo != COR_FUNDO:
+	if fundo != cores["fundo"]:
 		draw_rect(Rect2(origem, extensao), fundo)
 	var fonte := _fonte_negrito if estilo & NEGRITO else _fonte
-	for i in texto.length():
-		var posicao := origem + Vector2(i * largura * _celula.x, _ascendente)
-		draw_string(fonte, posicao, texto[i], HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho_fonte, frente)
+	if largura == 1 and _avanco_exato and _so_ascii(texto):
+		draw_string(fonte, origem + Vector2(0, _ascendente), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho_fonte, frente)
+	else:
+		for i in texto.length():
+			var posicao := origem + Vector2(i * largura * _celula.x, _ascendente)
+			draw_string(fonte, posicao, texto[i], HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho_fonte, frente)
 	if estilo & SUBLINHADO:
 		var y := origem.y + _celula.y - 1
 		draw_line(Vector2(origem.x, y), Vector2(origem.x + extensao.x, y), frente)
 
 
-func _desenhar_cursor() -> void:
+static func _so_ascii(texto: String) -> bool:
+	for i in texto.length():
+		if texto.unicode_at(i) > 126:
+			return false
+	return true
+
+
+func _desenhar_cursor(cores: Dictionary) -> void:
 	var cursor: Dictionary = grade.get("cursor", {})
-	if cursor.is_empty() or not cursor.get("visivel", false) or not (_cursor_aceso and has_focus()):
+	if cursor.is_empty() or not cursor.get("visivel", false):
 		return
 	var origem := Vector2(int(cursor["coluna"]) * _celula.x, int(cursor["linha"]) * _celula.y)
-	draw_rect(Rect2(origem, _celula), Color(COR_CURSOR, 0.7))
-
-
-func _desenhar_selecao() -> void:
-	if not _tem_selecao:
+	var cor: Color = cores["cursor"]
+	if not has_focus():
+		draw_rect(Rect2(origem, _celula), Color(cor, 0.6), false, 1.0) # sem foco: só o contorno
 		return
-	var pontas := GradeTerminal.ordenar(_sel_inicio, _sel_fim)
+	if not _cursor_aceso:
+		return
+	match estilo_cursor:
+		"barra":
+			draw_rect(Rect2(origem, Vector2(2, _celula.y)), cor)
+		"sublinhado":
+			draw_rect(Rect2(origem + Vector2(0, _celula.y - 2), Vector2(_celula.x, 2)), cor)
+		_:
+			draw_rect(Rect2(origem, _celula), Color(cor, 0.7))
+
+
+func _desenhar_modo(cores: Dictionary) -> void:
+	var topo := GradeTerminal.deslocamento(grade)
+	if modo.marcando:
+		var pontas := modo.pontas()
+		_desenhar_intervalo(pontas[0], pontas[1], cores["selecao"])
+	var origem := Vector2(modo.cursor.x * _celula.x, (modo.cursor.y - topo) * _celula.y)
+	draw_rect(Rect2(origem, _celula), cores["destaque"])
+	draw_rect(Rect2(origem, _celula), cores["cursor"], false, 1.0)
+
+
+func _desenhar_achado(cores: Dictionary) -> void:
+	if achado.is_empty():
+		return
+	var linha := int(achado["linha"]) - GradeTerminal.deslocamento(grade)
+	if linha < 0 or linha >= grade.get("conteudo", []).size():
+		return
+	var origem := Vector2(int(achado["coluna"]) * _celula.x, linha * _celula.y)
+	draw_rect(Rect2(origem, Vector2(int(achado["comprimento"]) * _celula.x, _celula.y)), cores["destaque"])
+
+
+func _desenhar_selecao(cores: Dictionary) -> void:
+	if _tem_selecao:
+		_desenhar_intervalo(_sel_inicio, _sel_fim, cores["selecao"])
+
+
+## Pinta as células entre duas posições (coluna, linha no histórico) que estão na tela.
+func _desenhar_intervalo(a: Vector2i, b: Vector2i, cor: Color) -> void:
+	var pontas := GradeTerminal.ordenar(a, b)
 	var colunas := int(grade.get("colunas", 0))
 	var topo := GradeTerminal.deslocamento(grade)
 	var visiveis: int = grade.get("conteudo", []).size()
@@ -387,16 +598,60 @@ func _desenhar_selecao() -> void:
 		var de := pontas[0].x if absoluta == pontas[0].y else 0
 		var ate := pontas[1].x if absoluta == pontas[1].y else colunas - 1
 		var origem := Vector2(de * _celula.x, (absoluta - topo) * _celula.y)
-		draw_rect(Rect2(origem, Vector2((ate - de + 1) * _celula.x, _celula.y)), COR_SELECAO)
+		draw_rect(Rect2(origem, Vector2((ate - de + 1) * _celula.x, _celula.y)), cor)
 
 
-## Barra fina à direita enquanto a vista está no histórico: mostra onde se está e lembra que
-## digitar (ou Shift+End) volta ao fim.
-func _desenhar_barra() -> void:
+## Barra fina à direita enquanto a vista está no histórico: mostra onde se está.
+func _desenhar_barra(cores: Dictionary) -> void:
 	if GradeTerminal.no_fim(grade):
 		return
 	var rolagem: Dictionary = grade["rolagem"]
 	var total := maxf(1.0, float(rolagem["total"]))
 	var altura := maxf(_celula.y, size.y * float(rolagem["visivel"]) / total)
 	var y := (size.y - altura) * float(rolagem["deslocamento"]) / maxf(1.0, total - float(rolagem["visivel"]))
-	draw_rect(Rect2(size.x - 4, y, 3, altura), COR_BARRA)
+	draw_rect(Rect2(size.x - 4, y, 3, altura), Color(cores["cursor"], 0.5))
+
+
+## Avisos do emulador, sempre fora da saída do shell: uma faixa embaixo, com fundo próprio.
+func _desenhar_avisos(cores: Dictionary) -> void:
+	var etiqueta := ""
+	if modo.ativo:
+		etiqueta = "SELEÇÃO  setas/hjkl movem · v marca · y copia · Esc sai"
+	elif nova_saida:
+		etiqueta = "↓ nova saída abaixo · Shift+End volta ao fim"
+	elif not GradeTerminal.no_fim(grade):
+		etiqueta = "histórico · Shift+End volta ao fim"
+	if not etiqueta.is_empty():
+		_etiqueta(etiqueta, cores)
+	if not _aviso.is_empty():
+		var texto := "labd: " + _aviso
+		var altura := _fonte.get_multiline_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, size.x, tamanho_fonte).y
+		var topo := maxf(0.0, size.y - altura)
+		draw_rect(Rect2(0, topo, size.x, altura), Color(cores["fundo"], 0.9))
+		draw_multiline_string(_fonte, Vector2(0, topo + _ascendente), texto, HORIZONTAL_ALIGNMENT_LEFT, size.x, tamanho_fonte, -1, COR_AVISO)
+
+
+func _etiqueta(texto: String, cores: Dictionary) -> void:
+	var tamanho := maxi(8, tamanho_fonte - 2)
+	var largura := _fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho).x + 8.0
+	var caixa := Rect2(size.x - largura - 6.0, size.y - tamanho - 8.0, largura, tamanho + 6.0)
+	draw_rect(caixa, Color(cores["cursor"], 0.9))
+	draw_string(_fonte, caixa.position + Vector2(4, _fonte.get_ascent(tamanho) + 3), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, cores["fundo"])
+
+
+func _desenhar_referencia(cores: Dictionary) -> void:
+	var itens: Array = AtalhosTerminal.REFERENCIA_TEXTO
+	# Cabe na altura do terminal acoplado: a letra encolhe antes de a lista sair da caixa.
+	var tamanho := clampi(int((size.y - 16.0) / (itens.size() + 1) / 1.3), 7, maxi(7, tamanho_fonte - 1))
+	var altura_linha := _fonte.get_height(tamanho) + 1.0
+	var caixa := Rect2(Vector2(4, 4), Vector2(size.x - 8.0, minf(size.y - 8.0, (itens.size() + 1) * altura_linha + 10.0)))
+	draw_rect(caixa, cores["fundo"])
+	draw_rect(caixa, cores["cursor"], false, 1.0)
+	var y := caixa.position.y + 4.0 + _fonte.get_ascent(tamanho)
+	draw_string(_fonte_negrito, Vector2(caixa.position.x + 8, y), "Atalhos do terminal (qualquer tecla fecha)",
+		HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, cores["cursor"])
+	var coluna := caixa.position.x + minf(caixa.size.x * 0.42, 230.0)
+	for item in itens:
+		y += altura_linha
+		draw_string(_fonte_negrito, Vector2(caixa.position.x + 8, y), item[0], HORIZONTAL_ALIGNMENT_LEFT, coluna - caixa.position.x - 12, tamanho, cores["texto"])
+		draw_string(_fonte, Vector2(coluna, y), item[1], HORIZONTAL_ALIGNMENT_LEFT, caixa.end.x - coluna - 8, tamanho, cores["texto"])

@@ -78,6 +78,30 @@ static func texto_selecionado(grade: Dictionary, a: Vector2i, b: Vector2i) -> St
 	return "\n".join(linhas)
 
 
+## true quando a tela selecionada inteira está na grade (dá para copiar sem pedir ao labd).
+static func selecao_visivel(grade: Dictionary, a: Vector2i, b: Vector2i) -> bool:
+	var topo := deslocamento(grade)
+	var visiveis: int = grade.get("conteudo", []).size()
+	return mini(a.y, b.y) >= topo and maxi(a.y, b.y) < topo + visiveis
+
+
+## Texto entre duas posições a partir das linhas que o labd mandou num "trecho" (a primeira é a
+## linha `de` do histórico). As pontas são cortadas por caractere: exato no ASCII, aproximado
+## numa linha com caracteres largos antes do corte.
+static func texto_do_trecho(linhas: Array, de: int, a: Vector2i, b: Vector2i) -> String:
+	var pontas := ordenar(a, b)
+	var saida := PackedStringArray()
+	for i in linhas.size():
+		var absoluta := de + i
+		if absoluta < pontas[0].y or absoluta > pontas[1].y:
+			continue
+		var texto := str(linhas[i])
+		var inicio := pontas[0].x if absoluta == pontas[0].y else 0
+		var fim := pontas[1].x + 1 if absoluta == pontas[1].y else texto.length()
+		saida.append(texto.substr(inicio, maxi(0, fim - inicio)).strip_edges(false, true))
+	return "\n".join(saida)
+
+
 ## Colunas da palavra (sem espaços) sob a coluna dada, para o clique duplo. Vector2i(de, ate);
 ## numa célula em branco devolve só ela.
 static func palavra(trechos: Array, colunas: int, coluna: int) -> Vector2i:

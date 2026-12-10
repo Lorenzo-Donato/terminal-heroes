@@ -110,8 +110,10 @@ struct EmuladorGhostty::Estado {
     GhosttyRenderState tela = nullptr;
     GhosttyRenderStateRowIterator linhas = nullptr;
     GhosttyRenderStateRowCells celulas = nullptr;
+    GhosttySearch busca = nullptr; // criada na primeira busca
 
     ~Estado() {
+        ghostty_search_free(busca);
         ghostty_render_state_row_cells_free(celulas);
         ghostty_render_state_row_iterator_free(linhas);
         ghostty_render_state_free(tela);
@@ -119,7 +121,7 @@ struct EmuladorGhostty::Estado {
     }
 };
 
-EmuladorGhostty::EmuladorGhostty(nucleo::TamanhoTerminal tamanho) : estado_(std::make_unique<Estado>()), tamanho_(tamanho) {
+EmuladorGhostty::EmuladorGhostty(nucleo::TamanhoTerminal tamanho, std::size_t historico) : estado_(std::make_unique<Estado>()), tamanho_(tamanho) {
     if (!nucleo::tamanhoValido(tamanho)) {
         throw std::invalid_argument("tamanho de terminal inválido");
     }
@@ -127,7 +129,6 @@ EmuladorGhostty::EmuladorGhostty(nucleo::TamanhoTerminal tamanho) : estado_(std:
     exigir(ghostty_render_state_new(nullptr, &estado_->tela), "criar estado de tela");
     exigir(ghostty_render_state_row_iterator_new(nullptr, &estado_->linhas), "criar iterador de linhas");
     exigir(ghostty_render_state_row_cells_new(nullptr, &estado_->celulas), "criar iterador de células");
-    const std::size_t historico = linhasDeHistorico;
     exigir(ghostty_terminal_set(estado_->terminal, GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_LINES, &historico),
            "limitar histórico");
     // Respostas a consultas (posição do cursor, atributos do dispositivo) voltam ao PTY.
@@ -177,6 +178,10 @@ nucleo::Grade EmuladorGhostty::grade() {
     return grade;
 }
 
+nucleo::Rolagem EmuladorGhostty::rolagem() {
+    return rolagemDe(estado_->terminal);
+}
+
 bool EmuladorGhostty::rolar(std::int32_t linhas) {
     if (linhas == 0) {
         return false;
@@ -199,6 +204,65 @@ std::string EmuladorGhostty::respostas() {
 
 void EmuladorGhostty::anotarResposta(const std::uint8_t* dados, std::size_t tamanho) {
     respostas_.append(reinterpret_cast<const char*>(dados), tamanho);
+}
+
+} // namespace th::vt
+
+namespace th::vt {
+namespace {
+
+// Linha (no histórico inteiro) e coluna de uma célula da biblioteca.
+bool pontoNaTela(GhosttyTerminal terminal, const GhosttyGridRef& ref, GhosttyPointCoordinate& ponto) {
+    return ghostty_terminal_point_from_grid_ref(terminal, &ref, GHOSTTY_POINT_TAG_SCREEN, &ponto) == GHOSTTY_SUCCESS;
+}
+
+} // namespace
+
+nucleo::ResultadoBusca EmuladorGhostty::buscar(std::string_view termo, bool paraCima) {
+    if (estado_->busca == nullptr) {
+        exigir(ghostty_search_new(nullptr, &estado_->busca, estado_->terminal), "criar busca");
+    }
+    GhosttySearch busca = estado_->busca;
+    // Mesmo termo de antes: a biblioteca mantém os resultados e só confere o que mudou.
+    const GhosttyString agulha{reinterpret_cast<const std::uint8_t*>(termo.data()), termo.size()};
+    exigir(ghostty_search_set(busca, GHOSTTY_SEARCH_OPT_NEEDLE, termo.empty() ? nullptr : &agulha), "definir termo");
+    if (termo.empty()) {
+        return {};
+    }
+    exigir(ghostty_search_run(busca), "buscar");
+    const GhosttyResult selecao = paraCima ? ghostty_search_select_next(busca) : ghostty_search_select_prev(busca);
+    std::size_t total = 0;
+    std::size_t indice = 0;
+    GhosttySelection achada{};
+    if (selecao != GHOSTTY_SUCCESS || ghostty_search_get(busca, GHOSTTY_SEARCH_DATA_TOTAL_MATCHES, &total) != GHOSTTY_SUCCESS ||
+        ghostty_search_get(busca, GHOSTTY_SEARCH_DATA_SELECTED_INDEX, &indice) != GHOSTTY_SUCCESS ||
+        ghostty_search_get(busca, GHOSTTY_SEARCH_DATA_SELECTED_MATCH, &achada) != GHOSTTY_SUCCESS) {
+        return {};
+    }
+    GhosttyPointCoordinate inicio{};
+    GhosttyPointCoordinate fim{};
+    if (!pontoNaTela(estado_->terminal, achada.start, inicio) || !pontoNaTela(estado_->terminal, achada.end, fim)) {
+        return {};
+    }
+    const auto ultimaColuna = fim.y == inicio.y ? fim.x : static_cast<std::uint16_t>(tamanho_.colunas - 1);
+    // A biblioteca conta da mais nova (0) para a mais antiga; o protocolo, em ordem de leitura.
+    return {static_cast<std::int64_t>(inicio.y), inicio.x, static_cast<std::uint16_t>(ultimaColuna - inicio.x + 1),
+            total - indice, total};
+}
+
+std::string EmuladorGhostty::codificarColagem(std::string texto) {
+    GhosttyTerminalModeConfig modo{};
+    modo.mode = GHOSTTY_MODE_BRACKETED_PASTE;
+    const bool entreColchetes =
+        ghostty_terminal_get(estado_->terminal, GHOSTTY_TERMINAL_DATA_MODE, &modo) == GHOSTTY_SUCCESS && modo.value;
+    std::size_t tamanho = 0;
+    (void)ghostty_paste_encode(texto.data(), texto.size(), entreColchetes, nullptr, 0, &tamanho);
+    std::string saida(tamanho, '\0');
+    exigir(ghostty_paste_encode(texto.data(), texto.size(), entreColchetes, reinterpret_cast<std::uint8_t*>(saida.data()),
+                                saida.size(), &tamanho),
+           "codificar colagem");
+    saida.resize(tamanho);
+    return saida;
 }
 
 } // namespace th::vt

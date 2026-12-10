@@ -43,11 +43,34 @@ std::optional<std::string> letra(char c, Modificadores m) {
     return m.alt ? "\x1b" + bytes : bytes;
 }
 
+// Ctrl com símbolo, como no xterm: Ctrl+Espaço e Ctrl+@ (NUL, marca do Readline), Ctrl+[ (ESC),
+// Ctrl+\\ (SIGQUIT), Ctrl+] (telnet), Ctrl+^ e Ctrl+_ ou Ctrl+/ (desfazer do Readline).
+std::optional<std::string> simboloComCtrl(std::string_view nome, Modificadores m) {
+    if (!m.ctrl) {
+        return std::nullopt;
+    }
+    char byte = 0;
+    if (nome == "Space") {
+        byte = 0;
+    } else if (nome == "/") {
+        byte = 0x1f;
+    } else if (nome.size() == 1 && std::string_view("@[\\]^_").find(nome[0]) != std::string_view::npos) {
+        byte = static_cast<char>(nome[0] & 0x1f);
+    } else {
+        return std::nullopt;
+    }
+    const std::string bytes(1, byte);
+    return m.alt ? "\x1b" + bytes : bytes;
+}
+
 } // namespace
 
 std::optional<std::string> bytesDaTecla(std::string_view nome, Modificadores m) {
     if (nome.size() == 1 && nome[0] >= 'a' && nome[0] <= 'z') {
         return letra(nome[0], m);
+    }
+    if (auto simbolo = simboloComCtrl(nome, m)) {
+        return simbolo;
     }
     for (const Tecla& t : teclas) {
         if (t.nome != nome) {

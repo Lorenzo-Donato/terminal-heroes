@@ -5,6 +5,13 @@ extends RefCounted
 
 const VERSAO := 1
 const MAXIMO_ROLAGEM := 10000
+const MAXIMO_BUSCA := 256
+
+## Ctrl com símbolo: o nome que o labd traduz como o xterm (Ctrl+_ desfaz no Readline, Ctrl+Espaço
+## marca, Ctrl+\\ é o SIGQUIT, Ctrl+] o escape do telnet).
+const SIMBOLOS_COM_CTRL := {
+	KEY_SPACE: "Space", KEY_BRACKETLEFT: "[", KEY_BACKSLASH: "\\", KEY_BRACKETRIGHT: "]", KEY_SLASH: "/",
+}
 
 ## Teclas especiais pelo nome que o labd entende; o labd decide os bytes (ADR 0003).
 const TECLAS := {
@@ -52,22 +59,15 @@ static func rolar_ao_fim(sessao: int) -> Dictionary:
 	return {"tipo": "rolar", "sessao": sessao, "fim": true}
 
 
-## Atalhos do próprio terminal, que não vão ao programa: Shift+PageUp/PageDown rolam uma tela
-## do histórico, Shift+Home vai ao topo e Shift+End volta ao fim. Devolve {} para as outras teclas.
-static func rolagem_do_atalho(sessao: int, evento: InputEventKey, linhas_tela: int) -> Dictionary:
-	if not evento.pressed or not evento.shift_pressed or evento.ctrl_pressed or evento.alt_pressed:
-		return {}
-	var pagina := maxi(1, linhas_tela - 1)
-	match evento.keycode:
-		KEY_PAGEUP:
-			return rolar(sessao, -pagina)
-		KEY_PAGEDOWN:
-			return rolar(sessao, pagina)
-		KEY_HOME:
-			return rolar(sessao, -MAXIMO_ROLAGEM)
-		KEY_END:
-			return rolar_ao_fim(sessao)
-	return {}
+## Procura no histórico; a resposta "busca" traz a ocorrência selecionada. para_cima: para o
+## conteúdo mais antigo (Enter na barra de busca).
+static func buscar(sessao: int, texto: String, para_cima := true) -> Dictionary:
+	return {"tipo": "buscar", "sessao": sessao, "texto": texto.left(MAXIMO_BUSCA), "para_cima": para_cima}
+
+
+## Pede o texto das linhas [de, ate] do histórico (para copiar além da tela).
+static func trecho(sessao: int, de: int, ate: int) -> Dictionary:
+	return {"tipo": "trecho", "sessao": sessao, "de": maxi(0, de), "ate": maxi(0, ate)}
 
 
 static func simples(tipo: String, sessao: int) -> Dictionary:
@@ -96,12 +96,27 @@ static func teclar(sessao: int, evento: InputEventKey) -> Dictionary:
 	# para imprimir, vale o caractere, não o atalho.
 	if evento.ctrl_pressed and evento.alt_pressed and evento.unicode >= 32:
 		return {"tipo": "teclar", "sessao": sessao, "texto": String.chr(evento.unicode)}
+	var simbolo := _simbolo_com_ctrl(evento)
+	if not simbolo.is_empty():
+		return {"tipo": "teclar", "sessao": sessao, "tecla": simbolo, "modificadores": mods}
 	if (evento.ctrl_pressed or evento.alt_pressed) and evento.keycode >= KEY_A and evento.keycode <= KEY_Z:
 		var letra := String.chr(evento.keycode).to_lower()
 		return {"tipo": "teclar", "sessao": sessao, "tecla": letra, "modificadores": mods}
 	if evento.unicode >= 32:
 		return {"tipo": "teclar", "sessao": sessao, "texto": String.chr(evento.unicode)}
 	return {}
+
+
+static func _simbolo_com_ctrl(evento: InputEventKey) -> String:
+	if not evento.ctrl_pressed or evento.alt_pressed:
+		return ""
+	if evento.shift_pressed and evento.keycode == KEY_MINUS:
+		return "_"
+	if evento.shift_pressed and evento.keycode == KEY_6:
+		return "^"
+	if evento.shift_pressed and evento.keycode == KEY_2:
+		return "@"
+	return SIMBOLOS_COM_CTRL.get(evento.keycode, "")
 
 
 static func codificar(mensagem: Dictionary) -> String:

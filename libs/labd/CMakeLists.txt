@@ -19,7 +19,7 @@ target_link_libraries(nucleo PUBLIC labd_cpp)
 add_library(laboratorio STATIC src/laboratorio/comando_podman.cpp src/laboratorio/laboratorio_podman.cpp)
 target_link_libraries(laboratorio PUBLIC nucleo)
 
-add_library(sessao STATIC src/sessao/sessao_terminal.cpp)
+add_library(sessao STATIC src/sessao/sessao_terminal.cpp src/sessao/historico.cpp)
 target_link_libraries(sessao PUBLIC nucleo)
 
 # Emulador de terminal (ADR 0003). A libghostty-vt é compilada pelo Zig 0.17, então fica atrás

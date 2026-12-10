@@ -13,6 +13,9 @@ func _initialize() -> void:
 	_testar_grade()
 	_testar_rolagem()
 	_testar_selecao()
+	_testar_modo_selecao()
+	_testar_busca()
+	_testar_terminal_vivo()
 	_testar_pinguins()
 	_testar_tiles()
 	_testar_gerador()
@@ -134,22 +137,29 @@ func _testar_rolagem() -> void:
 	conferir(sobe == {"tipo": "rolar", "sessao": 1, "linhas": -3}, "rolar para cima")
 	conferir(ProtocoloLabd.rolar(1, -99999)["linhas"] == -10000, "rolar limitado a 10.000 linhas")
 	conferir(ProtocoloLabd.rolar_ao_fim(2) == {"tipo": "rolar", "sessao": 2, "fim": true}, "rolar ao fim")
-	var pagina := ProtocoloLabd.rolagem_do_atalho(1, _tecla(KEY_PAGEUP, 0, false, true), 24)
-	conferir(pagina.get("linhas") == -23, "Shift+PageUp sobe uma tela menos uma linha")
-	conferir(ProtocoloLabd.rolagem_do_atalho(1, _tecla(KEY_PAGEDOWN, 0, false, true), 24).get("linhas") == 23,
-		"Shift+PageDown desce")
-	conferir(ProtocoloLabd.rolagem_do_atalho(1, _tecla(KEY_HOME, 0, false, true), 24).get("linhas") == -10000,
-		"Shift+Home vai ao topo")
-	conferir(ProtocoloLabd.rolagem_do_atalho(1, _tecla(KEY_END, 0, false, true), 24).get("fim") == true,
-		"Shift+End volta ao fim")
-	conferir(ProtocoloLabd.rolagem_do_atalho(1, _tecla(KEY_PAGEUP), 24).is_empty(), "PageUp sem Shift vai ao programa")
 	var A := AtalhosTerminal
+	conferir(A.acao(_tecla(KEY_PAGEUP, 0, false, true), false) == A.PAGINA_ACIMA, "Shift+PageUp rola uma tela")
+	conferir(A.linhas_da_rolagem(A.PAGINA_ACIMA, 24) == -23 and A.linhas_da_rolagem(A.PAGINA_ABAIXO, 24) == 23,
+		"uma tela menos uma linha")
+	conferir(A.acao(_tecla(KEY_UP, 0, false, true), false) == A.LINHA_ACIMA and A.linhas_da_rolagem(A.LINHA_ABAIXO, 24) == 1,
+		"Shift+↑/↓ rolam uma linha")
+	conferir(A.linhas_da_rolagem(A.acao(_tecla(KEY_HOME, 0, false, true), false), 24) == -10000, "Shift+Home vai ao topo")
+	conferir(A.acao(_tecla(KEY_END, 0, false, true), false) == A.FIM, "Shift+End volta ao fim")
+	conferir(A.acao(_tecla(KEY_PAGEUP, 0, false, true), false, false) == "",
+		"sem histórico (tela alternativa do Vim e do Less), Shift+PageUp vai ao programa")
+	conferir(A.acao(_tecla(KEY_PAGEUP), false) == "", "PageUp sem Shift vai ao programa")
 	conferir(A.acao(_tecla(KEY_C, 0, true, true), false) == A.COPIAR, "Ctrl+Shift+C copia")
 	conferir(A.acao(_tecla(KEY_C, 0, true), true) == A.COPIAR, "Ctrl+C com seleção copia")
+	A.ctrl_c_copia = false
+	conferir(A.acao(_tecla(KEY_C, 0, true), true) == "", "Ctrl+C sempre do programa quando o jogador desliga a cópia")
+	A.ctrl_c_copia = true
 	conferir(A.acao(_tecla(KEY_C, 0, true), false) == "", "Ctrl+C sem seleção continua indo ao programa")
-	conferir(A.acao(_tecla(KEY_V, 0, true), false) == A.COLAR and A.acao(_tecla(KEY_V, 0, true, true), false) == A.COLAR,
-		"Ctrl+V e Ctrl+Shift+V colam")
-	conferir(A.acao(_tecla(KEY_D, 0, true), true) == "", "Ctrl+D vai ao programa")
+	conferir(A.acao(_tecla(KEY_V, 0, true, true), false) == A.COLAR, "Ctrl+Shift+V cola")
+	conferir(A.acao(_tecla(KEY_V, 0, true), false) == "", "Ctrl+V vai ao programa (inserção literal, bloco visual do Vim)")
+	conferir(A.acao(_tecla(KEY_F, 0, true, true), false) == A.BUSCAR, "Ctrl+Shift+F procura")
+	conferir(A.acao(_tecla(KEY_SPACE, 0, true, true), false) == A.SELECIONAR, "Ctrl+Shift+Espaço seleciona pelo teclado")
+	conferir(A.acao(_tecla(KEY_H, 0, true, true), false) == A.REFERENCIA, "Ctrl+Shift+H mostra os atalhos")
+	conferir(A.acao(_tecla(KEY_P, 0, true, true), false) == A.PURISTA, "Ctrl+Shift+P alterna o modo purista")
 	var altgr := _tecla(KEY_Q, "/".unicode_at(0), true)
 	altgr.alt_pressed = true
 	conferir(A.acao(altgr, false) == "", "AltGr não é atalho do terminal")
@@ -158,13 +168,85 @@ func _testar_rolagem() -> void:
 	altgr_c.alt_pressed = true
 	conferir(ProtocoloLabd.teclar(1, altgr_c).get("tecla") == "c", "Ctrl+Alt+C sem caractere continua atalho do programa")
 	conferir(A.tamanho_fonte(12, A.acao(_tecla(KEY_EQUAL, 0, true), false)) == 14, "Ctrl+= aumenta a letra")
+	conferir(A.tamanho_fonte(12, A.acao(_tecla(KEY_EQUAL, 0, true, true), false)) == 14, "Ctrl++ (com Shift) também")
 	conferir(A.tamanho_fonte(A.FONTE_MINIMA, A.acao(_tecla(KEY_MINUS, 0, true), false)) == A.FONTE_MINIMA, "Ctrl+- para no mínimo")
 	conferir(A.tamanho_fonte(20, A.acao(_tecla(KEY_0, 0, true), false)) == A.FONTE_PADRAO, "Ctrl+0 volta ao normal")
 	conferir(A.tamanho_fonte(A.FONTE_MAXIMA, A.AUMENTAR) == A.FONTE_MAXIMA, "a letra tem tamanho máximo")
+	_testar_teclas_do_shell()
 	conferir(GradeTerminal.no_fim({}), "sem rolagem, no fim")
 	conferir(GradeTerminal.no_fim({"rolagem": {"total": 50, "deslocamento": 26, "visivel": 24}}), "no fim do histórico")
 	var rolada := {"rolagem": {"total": 50, "deslocamento": 10, "visivel": 24}}
 	conferir(not GradeTerminal.no_fim(rolada) and GradeTerminal.deslocamento(rolada) == 10, "vista no histórico")
+
+
+## As teclas que Bash, Readline, Vim, Nano, Less e Tmux usam nunca são atalho do emulador.
+func _testar_teclas_do_shell() -> void:
+	var A := AtalhosTerminal
+	var do_shell := {
+		"Ctrl+C": _tecla(KEY_C, 0, true), "Ctrl+D": _tecla(KEY_D, 0, true), "Ctrl+Z": _tecla(KEY_Z, 0, true),
+		"Ctrl+R": _tecla(KEY_R, 0, true), "Ctrl+V": _tecla(KEY_V, 0, true), "Ctrl+B (tmux)": _tecla(KEY_B, 0, true),
+		"Ctrl+W": _tecla(KEY_W, 0, true), "Ctrl+O (nano)": _tecla(KEY_O, 0, true), "Ctrl+X": _tecla(KEY_X, 0, true),
+		"Ctrl+_": _tecla(KEY_MINUS, 0, true, true), "Tab": _tecla(KEY_TAB), "Shift+Tab": _tecla(KEY_TAB, 0, false, true),
+		"Esc": _tecla(KEY_ESCAPE), "↑": _tecla(KEY_UP), "Home": _tecla(KEY_HOME), "End": _tecla(KEY_END),
+		"Ctrl+←": _tecla(KEY_LEFT, 0, true), "Ctrl+Espaço": _tecla(KEY_SPACE, 0, true), "PageDown": _tecla(KEY_PAGEDOWN),
+	}
+	for nome in do_shell:
+		conferir(A.acao(do_shell[nome], false) == "", nome + " vai ao programa")
+		conferir(not ProtocoloLabd.teclar(1, do_shell[nome]).is_empty(), nome + " vira um pedido teclar")
+	conferir(A.acao(_tecla(KEY_UP, 0, false, true), false, false) == "", "Shift+↑ na tela alternativa vai ao programa")
+	var mods := func(e: InputEventKey) -> Dictionary: return ProtocoloLabd.teclar(1, e)
+	conferir(mods.call(_tecla(KEY_MINUS, 0, true, true)).get("tecla") == "_", "Ctrl+_ chega como Ctrl+_ (desfazer)")
+	conferir(mods.call(_tecla(KEY_SPACE, 0, true)).get("tecla") == "Space", "Ctrl+Espaço chega como NUL (marca)")
+	conferir(mods.call(_tecla(KEY_BACKSLASH, 0, true)).get("tecla") == "\\", "Ctrl+\\ chega (SIGQUIT)")
+	conferir(mods.call(_tecla(KEY_SPACE, " ".unicode_at(0))).get("texto") == " ", "Espaço sem Ctrl é texto")
+	var cedilha := _tecla(KEY_SEMICOLON, "ç".unicode_at(0))
+	conferir(mods.call(cedilha).get("texto") == "ç", "ç do ABNT2 vai como texto")
+	var til := _tecla(KEY_A, "ã".unicode_at(0))
+	conferir(mods.call(til).get("texto") == "ã", "tecla morta já composta (~ + a) vai como texto")
+
+
+func _testar_modo_selecao() -> void:
+	var m := ModoSelecao.new()
+	var grade := {"colunas": 20, "linhas": 4, "rolagem": {"total": 40, "deslocamento": 36, "visivel": 4},
+		"cursor": {"linha": 3, "coluna": 2, "visivel": true}, "conteudo": [[], [], [], []]}
+	m.entrar(grade)
+	conferir(m.ativo and m.cursor == Vector2i(2, 39), "seleção começa no cursor do shell")
+	conferir(m.tecla(_tecla(KEY_K)).is_empty() and m.cursor.y == 38, "k sobe sem rolar enquanto visível")
+	conferir(m.tecla(_tecla(KEY_V)).is_empty() and m.marcando, "v começa a marcar")
+	m.tecla(_tecla(KEY_K))
+	m.tecla(_tecla(KEY_K))
+	var efeito := m.tecla(_tecla(KEY_K))
+	conferir(efeito.get("rolar") == -1 and m.cursor.y == 35, "passar do topo da vista rola o histórico")
+	m.tecla(_tecla(KEY_4, "$".unicode_at(0), false, true))
+	conferir(m.cursor.x == 19, "$ vai ao fim da linha")
+	m.tecla(_tecla(KEY_0, "0".unicode_at(0)))
+	conferir(m.cursor.x == 0, "0 vai ao começo da linha")
+	efeito = m.tecla(_tecla(KEY_Y))
+	conferir(efeito.get("copiar") == [Vector2i(0, 35), Vector2i(2, 38)] and not m.ativo, "y copia a marca e sai")
+	m.entrar(grade)
+	efeito = m.tecla(_tecla(KEY_G))
+	conferir(m.cursor == Vector2i(0, 0) and efeito.get("rolar") == -36, "g vai ao topo do histórico")
+	efeito = m.tecla(_tecla(KEY_G, 0, false, true))
+	conferir(m.cursor.y == 39 and efeito.get("rolar") == 36, "G volta ao fim")
+	m.tecla(_tecla(KEY_SPACE))
+	conferir(m.tecla(_tecla(KEY_ESCAPE)).is_empty() and m.ativo and not m.marcando, "Esc com marca só desfaz a marca")
+	conferir(m.tecla(_tecla(KEY_ESCAPE)).get("sair") == true and not m.ativo, "Esc sem marca sai")
+	m.entrar(grade)
+	conferir(m.tecla(_tecla(KEY_ENTER)).get("copiar") == [Vector2i(0, 39), Vector2i(19, 39)], "Enter sem marca copia a linha")
+	var linhas := ["linha 10 abc", "linha 11", "linha 12 fim"]
+	conferir(GradeTerminal.texto_do_trecho(linhas, 10, Vector2i(6, 10), Vector2i(7, 12)) == "10 abc\nlinha 11\nlinha 12",
+		"texto além da tela vem do trecho do labd")
+	conferir(GradeTerminal.selecao_visivel(grade, Vector2i(0, 37), Vector2i(3, 39)), "seleção na tela")
+	conferir(not GradeTerminal.selecao_visivel(grade, Vector2i(0, 30), Vector2i(3, 39)), "seleção que passa da tela")
+
+
+func _testar_busca() -> void:
+	conferir(ProtocoloLabd.buscar(1, "erro") == {"tipo": "buscar", "sessao": 1, "texto": "erro", "para_cima": true}, "pedido buscar")
+	conferir(ProtocoloLabd.buscar(1, "a".repeat(300))["texto"].length() == 256, "termo limitado a 256")
+	conferir(ProtocoloLabd.trecho(1, -3, 5) == {"tipo": "trecho", "sessao": 1, "de": 0, "ate": 5}, "pedido trecho")
+	conferir(BuscaTerminal.texto_do_contador({"texto": "x", "linha": 4, "indice": 3, "total": 12}) == "3 de 12", "contador")
+	conferir(BuscaTerminal.texto_do_contador({"texto": "x", "linha": -1}) == "nada", "sem ocorrência")
+	conferir(BuscaTerminal.texto_do_contador({}) == "", "sem termo, sem contador")
 
 
 func _testar_selecao() -> void:
@@ -393,7 +475,102 @@ func _testar_saves() -> void:
 	lida.aplicar()
 	conferir(TerminalVivo.fonte_escolhida == AtalhosTerminal.FONTE_MAXIMA, "configurações: a letra vale para os terminais")
 	TerminalVivo.fonte_escolhida = AtalhosTerminal.FONTE_PADRAO
+	conferir(lida.estilo_cursor == "bloco" and lida.cursor_pisca and not lida.purista and lida.ctrl_c_copia
+		and lida.historico == 10000, "configurações do terminal: padrão")
+	lida.estilo_cursor = "barra"
+	lida.alto_contraste = true
+	lida.ctrl_c_copia = false
+	lida.historico = 50000
+	lida.salvar()
+	Configuracoes.guardar_purista(true, arquivo)
+	var terminal_lido := Configuracoes.carregar(arquivo)
+	conferir(terminal_lido.estilo_cursor == "barra" and terminal_lido.alto_contraste and terminal_lido.purista
+		and not terminal_lido.ctrl_c_copia and terminal_lido.historico == 50000, "configurações do terminal: salvas e lidas")
+	terminal_lido.aplicar()
+	conferir(TerminalVivo.estilo_cursor == "barra" and TerminalVivo.purista and not AtalhosTerminal.ctrl_c_copia
+		and ClienteLabd.historico == 50000, "configurações do terminal: aplicadas")
+	conferir(ClienteLabd.comando("Linux", "/x/labd", "", 50000) == PackedStringArray(["/x/labd", "servir", "--historico", "50000"]),
+		"histórico fora do padrão vai ao labd")
+	Configuracoes.carregar("user://nao-existe.cfg").aplicar() # volta tudo ao padrão para os outros testes
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
 	var r2 := RoteadorEntrada.new()
 	r2.ir(RoteadorEntrada.Contexto.PAUSA)
 	conferir(r2.acao(_tecla(KEY_M)) == "menu", "na pausa, M volta ao menu principal")
+
+
+## Cliente que guarda o que o terminal mandaria ao labd.
+class ClienteFalso extends ClienteLabd:
+	var enviados: Array = []
+
+	func enviar(mensagem: Dictionary) -> void:
+		enviados.append(mensagem)
+
+	func conectado() -> bool:
+		return true
+
+
+func _grade_falsa(total: int, deslocamento: int) -> Dictionary:
+	return {"tipo": "grade", "sessao": 1, "colunas": 20, "linhas": 4,
+		"rolagem": {"total": total, "deslocamento": deslocamento, "visivel": 4},
+		"cursor": {"linha": 3, "coluna": 2, "visivel": true},
+		"conteudo": [[{"c": 0, "t": "a"}], [{"c": 0, "t": "b"}], [{"c": 0, "t": "c"}], [{"c": 0, "t": "$"}]]}
+
+
+## O terminal de verdade, sem labd: o que cada tecla vira no protocolo.
+func _testar_terminal_vivo() -> void:
+	var t := TerminalVivo.new()
+	var falso := ClienteFalso.new()
+	t.cliente = falso
+	t.conectar_ao_abrir = false
+	t.size = Vector2(300, 120)
+	root.add_child(t)
+	t._ao_receber({"tipo": "sessao_aberta", "sessao": 1})
+	t._ao_receber(_grade_falsa(40, 36))
+	var ultimo := func() -> Dictionary: return falso.enviados.back() if not falso.enviados.is_empty() else {}
+	t._gui_input(_tecla(KEY_C, 0, true))
+	conferir(ultimo.call() == {"tipo": "teclar", "sessao": 1, "tecla": "c", "modificadores": ["ctrl"]}, "Ctrl+C chega ao shell")
+	t._gui_input(_tecla(KEY_PAGEUP, 0, false, true))
+	conferir(ultimo.call() == {"tipo": "rolar", "sessao": 1, "linhas": -3}, "Shift+PageUp rola o histórico")
+	t._gui_input(_tecla(KEY_UP, 0, false, true))
+	conferir(ultimo.call().get("linhas") == -1, "Shift+↑ rola uma linha")
+	t._ao_receber(_grade_falsa(4, 0)) # tela alternativa: nada acima
+	t._gui_input(_tecla(KEY_PAGEUP, 0, false, true))
+	conferir(ultimo.call().get("tecla") == "PageUp" and ultimo.call().get("modificadores") == ["shift"],
+		"na tela alternativa, Shift+PageUp vai ao programa")
+	t._ao_receber(_grade_falsa(40, 30))
+	t._ao_receber(_grade_falsa(41, 30))
+	conferir(t.nova_saida, "saída nova com a vista no histórico acende o aviso")
+	t._ao_receber(_grade_falsa(41, 37))
+	conferir(not t.nova_saida, "de volta ao fim, o aviso apaga")
+	var antes: int = falso.enviados.size()
+	t._gui_input(_tecla(KEY_F, 0, true, true))
+	conferir(t.busca.visible and falso.enviados.size() == antes, "Ctrl+Shift+F abre a busca sem mandar nada ao shell")
+	t.busca.campo.text = "erro"
+	t.busca.campo.text_changed.emit("erro")
+	conferir(ultimo.call() == {"tipo": "buscar", "sessao": 1, "texto": "erro", "para_cima": true}, "digitar na busca procura")
+	t._ao_receber({"tipo": "busca", "sessao": 1, "texto": "erro", "linha": 38, "coluna": 0, "comprimento": 4, "indice": 2, "total": 5})
+	conferir(t.busca.contador.text == "2 de 5" and int(t.achado.get("linha", -1)) == 38, "resultado da busca no contador")
+	t.busca.fechar()
+	conferir(not t.busca.visible and t.achado.is_empty(), "Esc fecha a busca e apaga o destaque")
+	t._gui_input(_tecla(KEY_SPACE, 0, true, true))
+	conferir(t.modo.ativo, "Ctrl+Shift+Espaço entra na seleção pelo teclado")
+	antes = falso.enviados.size()
+	t._gui_input(_tecla(KEY_J))
+	conferir(falso.enviados.size() == antes, "no modo de seleção, j não vai ao shell")
+	t._gui_input(_tecla(KEY_V))
+	t._gui_input(_tecla(KEY_G))
+	t._gui_input(_tecla(KEY_Y))
+	conferir(ultimo.call() == {"tipo": "trecho", "sessao": 1, "de": 0, "ate": 40}, "copiar além da tela pede o trecho ao labd")
+	t._ao_receber({"tipo": "trecho", "sessao": 1, "de": 0, "linhas": ["x"]})
+	conferir(t._copia_pendente.is_empty() and not t.modo.ativo, "o trecho chegou e foi copiado")
+	t._gui_input(_tecla(KEY_H, 0, true, true))
+	conferir(t.referencia_visivel, "Ctrl+Shift+H mostra a referência de atalhos")
+	antes = falso.enviados.size()
+	t._gui_input(_tecla(KEY_ESCAPE))
+	conferir(not t.referencia_visivel and falso.enviados.size() == antes, "Esc fecha a referência sem ir ao shell")
+	var pediu := [false]
+	t.pediu_purista.connect(func() -> void: pediu[0] = true)
+	t._gui_input(_tecla(KEY_P, 0, true, true))
+	conferir(pediu[0], "Ctrl+Shift+P pede o modo purista")
+	t.free()
+	falso.free() # sem _ready (fora da árvore), o cliente não virou filho do terminal

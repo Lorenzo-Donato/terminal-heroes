@@ -30,6 +30,7 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 - [x] Protocolo local frontend ↔ labd, por stdio ([ADR 0009](adr/0009-protocolo-por-stdio.md))
 - [x] Grade de células desenhada na Godot: cores, cursor, UTF-8, caracteres largos
 - [x] Teclas especiais, Ctrl+C/D/Z, resize, colar, rolar o histórico (roda e Shift+PageUp) e copiar com seleção (Ctrl+Shift+C)
+- [x] Terminal pelo teclado ([ADR 0013](adr/0013-terminal-pelo-teclado.md)): busca (Ctrl+Shift+F), seleção pelo teclado (Ctrl+Shift+Espaço), cópia além da tela, referência de atalhos, modo purista e preferências salvas
 - [x] Esconder e reabrir sem perder a sessão (interface na Godot feita no M4)
 - [x] Testar bash, less, man, nano, vim e htop
 

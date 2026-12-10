@@ -68,7 +68,10 @@ public:
     }
     bool rolarParaFim() override { return std::exchange(r_.vista, 0) != 0; }
     th::nucleo::Grade grade() override { return {}; }
+    th::nucleo::Rolagem rolagem() override { return {80, static_cast<std::uint64_t>(50 - r_.vista), 30}; }
     std::string respostas() override { return std::exchange(pendente_, {}); }
+    th::nucleo::ResultadoBusca buscar(std::string_view, bool) override { return {}; }
+    std::string codificarColagem(std::string texto) override { return "\x1b[200~" + texto + "\x1b[201~"; }
 
 private:
     Registro& r_;
@@ -136,6 +139,131 @@ void rolar() {
     conferir(!s.rolarParaFim(), "já no fim");
 }
 
+// Emulador com histórico de verdade: linhas de texto, vista de `visivel` linhas e a opção de pular
+// para o fim a cada saída (como um terminal que não segura a vista).
+class EmuladorDeLinhas final : public th::nucleo::EmuladorTerminal {
+public:
+    EmuladorDeLinhas(std::vector<std::string> linhas, bool pulaParaOFim) : linhas_(std::move(linhas)), pula_(pulaParaOFim) {
+        deslocamento_ = maximo();
+    }
+    void alimentar(std::string_view bytes) override {
+        std::string atual;
+        for (const char c : bytes) {
+            if (c == '\n') {
+                linhas_.push_back(std::exchange(atual, {}));
+            } else {
+                atual += c;
+            }
+        }
+        if (pula_) {
+            deslocamento_ = maximo();
+        }
+    }
+    void redimensionar(TamanhoTerminal) override {}
+    bool rolar(std::int32_t linhas) override {
+        const auto novo = static_cast<std::uint64_t>(std::clamp<std::int64_t>(static_cast<std::int64_t>(deslocamento_) + linhas, 0,
+                                                                               static_cast<std::int64_t>(maximo())));
+        ++rolagens;
+        return std::exchange(deslocamento_, novo) != novo;
+    }
+    bool rolarParaFim() override { return std::exchange(deslocamento_, maximo()) != maximo(); }
+    th::nucleo::Grade grade() override {
+        ++grades;
+        th::nucleo::Grade g;
+        g.tamanho = {20, static_cast<std::uint16_t>(visivel)};
+        g.rolagem = rolagem();
+        for (std::uint64_t i = deslocamento_; i < deslocamento_ + visivel && i < linhas_.size(); ++i) {
+            auto& linha = g.linhas.emplace_back(20);
+            for (std::size_t c = 0; c < linhas_[i].size() && c < 20; ++c) {
+                linha[c].texto = std::string(1, linhas_[i][c]);
+            }
+        }
+        return g;
+    }
+    th::nucleo::Rolagem rolagem() override { return {linhas_.size(), deslocamento_, visivel}; }
+    std::string respostas() override { return {}; }
+    // Busca de mentira: a última linha com o termo, e a vista vai até ela (como a biblioteca faz).
+    th::nucleo::ResultadoBusca buscar(std::string_view termo, bool) override {
+        for (std::size_t i = linhas_.size(); i-- > 0;) {
+            if (!termo.empty() && linhas_[i].find(termo) != std::string::npos) {
+                if (i < deslocamento_ || i >= deslocamento_ + visivel) {
+                    deslocamento_ = std::min<std::uint64_t>(i, maximo());
+                }
+                return {static_cast<std::int64_t>(i), 0, static_cast<std::uint16_t>(termo.size()), 1, 1};
+            }
+        }
+        return {};
+    }
+    std::string codificarColagem(std::string texto) override { return texto; }
+
+    static constexpr std::uint64_t visivel = 4;
+    int grades = 0;
+    int rolagens = 0;
+
+private:
+    std::uint64_t maximo() const { return linhas_.size() > visivel ? linhas_.size() - visivel : 0; }
+    std::vector<std::string> linhas_;
+    bool pula_;
+    std::uint64_t deslocamento_ = 0;
+};
+
+std::vector<std::string> numeradas(int quantas) {
+    std::vector<std::string> linhas;
+    for (int i = 0; i < quantas; ++i) {
+        linhas.push_back("linha " + std::to_string(i) + (i % 7 == 3 ? " ERRO disco" : ""));
+    }
+    return linhas;
+}
+
+// Saída nova não arrasta para o fim quem está lendo o histórico.
+void vistaSeguraComSaidaNova() {
+    Registro r;
+    auto emulador = std::make_unique<EmuladorDeLinhas>(numeradas(30), true);
+    auto* e = emulador.get();
+    th::sessao::SessaoTerminal s(std::make_unique<CanalFalso>(r), std::move(emulador), {20, 4});
+    conferir(s.rolar(-10), "sobe no histórico");
+    const auto lendo = e->rolagem().deslocamento;
+    r.saidas.push_back("nova 1\nnova 2\n");
+    conferir(s.bombear(0ms), "saída nova chega");
+    conferir(e->rolagem().deslocamento == lendo && !e->rolagem().noFim(), "a vista fica onde o jogador lia");
+    s.rolarParaFim();
+    r.saidas.push_back("nova 3\n");
+    s.bombear(0ms);
+    conferir(e->rolagem().noFim(), "no fim, a vista acompanha a saída");
+}
+
+void buscaNoHistorico() {
+    Registro r;
+    auto emulador = std::make_unique<EmuladorDeLinhas>(numeradas(40), false);
+    auto* e = emulador.get();
+    th::sessao::SessaoTerminal s(std::make_unique<CanalFalso>(r), std::move(emulador), {20, 4});
+    auto revisao = s.revisao();
+    conferir(s.buscar("linha 38", true).linha == 38 && s.revisao() == revisao, "ocorrência visível: a tela não muda");
+    const auto achada = s.buscar("linha 3 ", true);
+    conferir(achada.linha == 3 && e->rolagem().deslocamento == 3, "a vista vai até a ocorrência");
+    conferir(s.revisao() == revisao + 1, "a vista mudou: revisão nova, para a grade sair");
+    revisao = s.revisao();
+    conferir(s.buscar("pinguim", true).linha == -1 && s.revisao() == revisao, "sem ocorrência, nada muda");
+}
+
+void colar() {
+    Registro r;
+    auto s = criar(r);
+    (void)s.rolar(-10);
+    s.colar("echo oi");
+    conferir(r.escrito == "\x1b[200~echo oi\x1b[201~", "colar usa a codificação do emulador (bracketed paste)");
+    conferir(r.vista == 0, "colar, como digitar, volta ao fim");
+}
+
+void trechoDoHistorico() {
+    Registro r;
+    th::sessao::SessaoTerminal s(std::make_unique<CanalFalso>(r), std::make_unique<EmuladorDeLinhas>(numeradas(40), false), {20, 4});
+    const auto linhas = s.trecho(2, 4);
+    conferir(linhas == std::vector<std::string>{"linha 2", "linha 3 ERRO disco", "linha 4"}, "texto das linhas pedidas, além da tela");
+    conferir(s.trecho(38, 1000).size() == 2, "para no fim do histórico");
+    conferir(s.trecho(5, 2).empty(), "intervalo invertido: nada");
+}
+
 } // namespace
 
 int main() {
@@ -143,5 +271,9 @@ int main() {
     bombear();
     teclarERedimensionar();
     rolar();
+    vistaSeguraComSaidaNova();
+    buscaNoHistorico();
+    colar();
+    trechoDoHistorico();
     return th::teste::encerrar("sessao_terminal");
 }

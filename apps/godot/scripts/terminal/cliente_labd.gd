@@ -10,6 +10,10 @@ const LABD_NO_WSL := ".local/share/terminal-heroes/labd"
 const PREPARAR_WSL := "o terminal ainda não foi preparado neste Windows. Rode \"Atualizar Terminal Heroes\" (o instalador) e tente de novo."
 const INSTALAR := "o labd não está instalado. Rode o instalador do Terminal Heroes (instalar.sh) e tente de novo."
 
+## Linhas de histórico por terminal (labd servir --historico). Configuracoes aplica.
+const HISTORICO_PADRAO := 10000
+static var historico := HISTORICO_PADRAO
+
 var _canal: FileAccess
 var _erros: FileAccess
 var _pid := -1
@@ -45,13 +49,18 @@ static func pelo_wsl(sistema: String, caminho: String) -> bool:
 
 
 ## Programa e argumentos que iniciam o labd, sempre como vetor, sem shell no meio.
-static func comando(sistema: String, caminho: String, distro := "") -> PackedStringArray:
+static func comando(sistema: String, caminho: String, distro := "", linhas := HISTORICO_PADRAO) -> PackedStringArray:
+	# Só manda --historico fora do padrão: um labd antigo, que não conhece a opção, continua abrindo.
+	var servir := PackedStringArray(["servir"])
+	if linhas != HISTORICO_PADRAO:
+		servir.append_array(["--historico", str(linhas)])
 	if not pelo_wsl(sistema, caminho):
-		return PackedStringArray([caminho, "servir"])
+		return PackedStringArray([caminho]) + servir
 	var partes := PackedStringArray(["wsl.exe"])
 	if not distro.is_empty():
 		partes.append_array(["--distribution", distro])
-	partes.append_array(["--cd", "~", "--exec", caminho, "servir"])
+	partes.append_array(["--cd", "~", "--exec", caminho])
+	partes.append_array(servir)
 	return partes
 
 
@@ -64,7 +73,7 @@ func iniciar(caminho: String = caminho_padrao()) -> bool:
 		return false
 	if _no_wsl:
 		OS.set_environment("WSL_UTF8", "1") # os erros do wsl.exe vêm em UTF-16 sem isto
-	var partes := comando(OS.get_name(), caminho, OS.get_environment("TH_WSL_DISTRO"))
+	var partes := comando(OS.get_name(), caminho, OS.get_environment("TH_WSL_DISTRO"), historico)
 	var processo := OS.execute_with_pipe(partes[0], partes.slice(1), false)
 	if processo.is_empty():
 		desconectado.emit(PREPARAR_WSL if _no_wsl else "não foi possível iniciar o labd")
@@ -107,12 +116,15 @@ func _ler_disponivel() -> void:
 	if bloco.is_empty():
 		return
 	_pendente.append_array(bloco)
+	# find() percorre os bytes em C++: uma grade de 100 KB não vira 100 mil iterações de GDScript.
 	var inicio := 0
-	for i in _pendente.size():
-		if _pendente[i] == 10:
-			_entregar(_pendente.slice(inicio, i).get_string_from_utf8())
-			inicio = i + 1
-	_pendente = _pendente.slice(inicio)
+	var fim := _pendente.find(10, inicio)
+	while fim >= 0:
+		_entregar(_pendente.slice(inicio, fim).get_string_from_utf8())
+		inicio = fim + 1
+		fim = _pendente.find(10, inicio)
+	if inicio > 0:
+		_pendente = _pendente.slice(inicio)
 
 
 func _entregar(linha: String) -> void:

@@ -78,11 +78,11 @@ void limparLaboratoriosSemMissao(nucleo::ExecutorDeProcessos& executor) {
 
 // Protocolo local por stdin/stdout (a Godot inicia o labd como filho). stdout é só do protocolo;
 // diagnósticos vão para stderr. Termina quando o stdin fecha.
-int servir(Adaptadores& a) {
+int servir(Adaptadores& a, std::size_t historico) {
 #ifdef TH_COM_GHOSTTY
     using namespace std::chrono_literals;
-    app::SessoesDeMissao missoes(a.executor, a.terminais, [](nucleo::TamanhoTerminal t) {
-        return std::make_unique<vt::EmuladorGhostty>(t);
+    app::SessoesDeMissao missoes(a.executor, a.terminais, [historico](nucleo::TamanhoTerminal t) {
+        return std::make_unique<vt::EmuladorGhostty>(t, historico);
     });
     limparLaboratoriosSemMissao(a.executor);
     protocolo::Servidor servidor(missoes, TH_VERSAO);
@@ -104,6 +104,7 @@ int servir(Adaptadores& a) {
     }
 #else
     (void)a;
+    (void)historico;
     std::cerr << "labd: compilado sem o emulador de terminal (TH_GHOSTTY=OFF); servir indisponível\n";
     return EXIT_FAILURE;
 #endif
@@ -133,7 +134,7 @@ int executarLab(Adaptadores& a, const app::Comando& comando) {
     case Acao::LabSessao:
         return sessao(a, comando);
     case Acao::Servir:
-        return servir(a);
+        return servir(a, comando.historico);
     case Acao::LabLimpar:
         return limpar(a.executor);
     case Acao::LabCriar:

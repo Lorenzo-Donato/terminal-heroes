@@ -24,7 +24,7 @@ public:
     using std::invalid_argument::invalid_argument;
 };
 
-enum class TipoPedido { Ola, AbrirSessao, Teclar, Colar, Redimensionar, Rolar, Ocultar, Mostrar, Fechar, Validar, Reiniciar };
+enum class TipoPedido { Ola, AbrirSessao, Teclar, Colar, Redimensionar, Rolar, Ocultar, Mostrar, Fechar, Validar, Reiniciar, Buscar, Trecho };
 
 // O que o jogo mostra sobre a missão. Vem do labd, nunca do frontend: o jogo só manda o nome.
 struct ContextoMissao {
@@ -52,7 +52,12 @@ struct Pedido {
     nucleo::TamanhoTerminal tamanho; // abrir_sessao e redimensionar
     std::int32_t linhas = 0;      // rolar: < 0 sobe no histórico, > 0 desce
     bool fim = false;             // rolar: volta ao fim do histórico
+    bool paraCima = true;         // buscar: direção
+    std::uint32_t de = 0;         // trecho: primeira linha do histórico
+    std::uint32_t ate = 0;        // trecho: última linha (inclusive)
 };
+
+inline constexpr std::size_t maximoBusca = 256; // bytes do termo de busca
 
 // Lança ErroProtocolo com uma mensagem curta se a linha não for um pedido válido.
 [[nodiscard]] Pedido interpretarPedido(std::string_view linha);
@@ -63,6 +68,11 @@ struct Pedido {
 [[nodiscard]] std::string mensagemErro(std::string_view motivo);
 [[nodiscard]] std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estado);
 [[nodiscard]] std::string mensagemMissaoReiniciada(std::string_view missao);
+
+// Resultado de uma busca no histórico: linha (-1 = nada), coluna, comprimento, índice e total.
+[[nodiscard]] std::string mensagemBusca(std::uint32_t sessao, std::string_view termo, const nucleo::ResultadoBusca& o);
+// Texto de linhas do histórico, a partir da linha `de` (para copiar além da tela).
+[[nodiscard]] std::string mensagemTrecho(std::uint32_t sessao, std::uint64_t de, const std::vector<std::string>& linhas);
 
 // Grade em trechos: cada linha é uma lista de trechos com o mesmo estilo, cada um com a coluna
 // inicial ("c"), o texto ("t"), as cores ("f" e "b", "#rrggbb", ausentes = padrão do tema), os

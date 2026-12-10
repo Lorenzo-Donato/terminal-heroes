@@ -70,6 +70,35 @@ void segurancaOsc() {
     e.alimentar("\x1b]52;c;cGVuZ3Vpbg==\x07\x1b]0;titulo\x07ok");
     conferir(e.grade().textoDaLinha(0) == "ok", "OSC de clipboard e título não aparecem na tela");
     conferir(e.respostas().empty(), "OSC 52 não gera resposta");
+    e.alimentar("\x1b]52;c;?\x07");
+    conferir(e.respostas().empty(), "consulta OSC 52 não lê a área de transferência do jogador");
+}
+
+// A busca é da libghostty-vt: o adaptador só traduz a ocorrência selecionada para linha e coluna.
+void busca() {
+    EmuladorGhostty e({20, 4});
+    for (int i = 0; i < 30; ++i) {
+        e.alimentar("linha " + std::to_string(i) + (i % 7 == 3 ? " ERRO ok" : "") + "\r\n");
+    }
+    auto achada = e.buscar("erro", true);
+    conferir(achada.linha == 24 && achada.coluna == 9 && achada.comprimento == 4, "a mais nova, sem diferenciar maiúsculas");
+    conferir(achada.total == 4 && achada.indice == 4, "índice em ordem de leitura: " + std::to_string(achada.indice));
+    achada = e.buscar("erro", true);
+    conferir(achada.linha == 17 && achada.indice == 3, "para cima, a anterior");
+    const auto r = e.rolagem();
+    conferir(r.deslocamento <= 17 && 17 < r.deslocamento + r.visivel, "a vista vai até a ocorrência");
+    conferir(e.buscar("erro", false).linha == 24, "para baixo, de volta à mais nova");
+    conferir(e.buscar("pinguim", true).linha == -1 && e.buscar("", true).linha == -1, "sem ocorrência ou sem termo");
+}
+
+void colagem() {
+    EmuladorGhostty e({20, 4});
+    conferir(e.codificarColagem("ls\n") == "ls\r", "sem bracketed paste, nova linha vira Enter");
+    conferir(e.codificarColagem("a\x1b[201~b").find('\x1b') == std::string::npos, "ESC some da colagem");
+    e.alimentar("\x1b[?2004h");
+    const std::string entre = e.codificarColagem("echo oi\n");
+    conferir(entre.rfind("\x1b[200~", 0) == 0 && entre.find("\x1b[201~") == entre.size() - 6,
+             "com o modo 2004 ligado, a colagem vai entre os marcadores");
 }
 
 } // namespace
@@ -107,5 +136,7 @@ int main() {
     limparERedimensionar();
     respostas();
     segurancaOsc();
+    busca();
+    colagem();
     return th::teste::encerrar("emulador_ghostty");
 }

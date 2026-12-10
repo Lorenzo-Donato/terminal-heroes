@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -26,7 +27,12 @@ struct Comando {
     std::string usuario;              // lab executar, lab sessao
     std::vector<std::string> comando; // lab executar, depois de "--"
     std::string contexto;             // imagem construir
+    std::size_t historico = 10000;    // servir: linhas de scrollback por terminal
 };
+
+// Limites de --historico: o bastante para ler uma sessão longa, pouco o bastante para a memória.
+inline constexpr std::size_t historicoMinimo = 1000;
+inline constexpr std::size_t historicoMaximo = 100000;
 
 // Lança std::invalid_argument com uma mensagem para o usuário se a linha não fizer sentido.
 Comando interpretar(const std::vector<std::string>& argumentos);
