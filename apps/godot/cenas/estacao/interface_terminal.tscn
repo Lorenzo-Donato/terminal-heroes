@@ -1,0 +1,88 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_moldura"]
+bg_color = Color(0.04705882, 0.08627451, 0.07058824, 1)
+border_width_top = 1
+border_color = Color(0.52156863, 0.78039216, 0.54117647, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_objetivos"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.04705882, 0.08627451, 0.07058824, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.52156863, 0.78039216, 0.54117647, 1)
+
+[node name="InterfaceTerminal" type="Node"]
+
+[node name="Terminal" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Moldura" type="Panel" parent="Terminal"]
+visible = false
+theme_override_styles/panel = SubResource("StyleBoxFlat_moldura")
+
+[node name="Atalhos" type="Label" parent="Terminal/Moldura"]
+theme_override_colors/font_color = Color(0.52156863, 0.78039216, 0.54117647, 0.8)
+theme_override_font_sizes/font_size = 8
+text = "F1: dica   F10: estação   F11: tela cheia   F12: pausa   Ctrl+Shift+H: atalhos   Ctrl+Shift+F: procurar   Ctrl+Shift+P: só o terminal"
+horizontal_alignment = 2
+
+[node name="Objetivos" type="CanvasLayer" parent="."]
+layer = 11
+
+[node name="Painel" type="PanelContainer" parent="Objetivos"]
+visible = false
+custom_minimum_size = Vector2(190, 0)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_objetivos")
+
+[node name="Coluna" type="VBoxContainer" parent="Objetivos/Painel"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Titulo" type="Label" parent="Objetivos/Painel/Coluna"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.52156863, 0.78039216, 0.54117647, 1)
+theme_override_font_sizes/font_size = 10
+
+[node name="Lista" type="Label" parent="Objetivos/Painel/Coluna"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83529412, 0.91372549, 0.76078431, 1)
+theme_override_font_sizes/font_size = 8
+autowrap_mode = 3
+
+[node name="Dica" type="Label" parent="Objetivos/Painel/Coluna"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94901961, 0.81960784, 0.41960784, 1)
+theme_override_font_sizes/font_size = 8
+autowrap_mode = 3
+
+[node name="Pausa" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="Fundo" type="ColorRect" parent="Pausa"]
+visible = false
+color = Color(0, 0, 0, 0.6)
+
+[node name="Aviso" type="Label" parent="Pausa/Fundo"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.52156863, 0.78039216, 0.54117647, 1)
+theme_override_font_sizes/font_size = 14
+text = "PAUSA\n\nEsc ou F12 para voltar\nR para reiniciar a missão\nM para o menu principal (o progresso já está salvo)"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TempoDica" type="Timer" parent="."]
+process_mode = 1
+one_shot = true

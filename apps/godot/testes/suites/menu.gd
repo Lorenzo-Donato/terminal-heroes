@@ -1,0 +1,76 @@
+extends "res://testes/suites/base.gd"
+
+
+func executar(_raiz: Window) -> int:
+	_testar_atualizacao()
+	_testar_saves()
+	return falhas
+
+
+func _testar_atualizacao() -> void:
+	conferir(Atualizacao.mais_nova("v0.3.0", "v0.2.0"), "0.3.0 é mais nova que 0.2.0")
+	conferir(Atualizacao.mais_nova("v0.10.0", "0.9.9"), "compara número a número, não texto")
+	conferir(Atualizacao.mais_nova("v1.0", "v0.9.9"), "partes faltando contam como zero")
+	conferir(not Atualizacao.mais_nova("v0.2.0", "v0.2.0"), "a mesma versão não é nova")
+	conferir(not Atualizacao.mais_nova("v0.1.9", "v0.2.0"), "uma versão velha não é nova")
+	conferir(not Atualizacao.mais_nova("nightly", "v0.2.0"), "tag que não é versão nunca é nova")
+	conferir(Atualizacao.mais_nova("v0.3.0-beta", "v0.2.0"), "sufixo depois do hífen é ignorado")
+	conferir(Atualizacao.tag_da_resposta('{"tag_name": "v0.3.0", "name": "x"}') == "v0.3.0", "lê a tag do release")
+	conferir(Atualizacao.tag_da_resposta("<html>") == "", "resposta estranha não vira tag")
+
+
+func _testar_saves() -> void:
+	var pasta := "user://teste-saves"
+	for espaco in range(1, Saves.QUANTOS + 1):
+		Saves.apagar(espaco, pasta)
+	conferir(not Saves.algum(pasta) and Saves.texto(2, pasta) == "Espaço 2 — vazio", "saves: começa sem jogos")
+	var antigo := "user://teste-saves-antigo.json"
+	var velho := Progresso.carregar(antigo)
+	velho.marcar("who-am-i", true)
+	conferir(Saves.migrar(antigo, pasta) and Saves.resumo(1, pasta)["concluidas"] == 1, "saves: o progresso antigo vira o espaço 1")
+	conferir(not Saves.migrar(antigo, pasta), "saves: migrar de novo não apaga o espaço 1")
+	var caminho := Saves.novo(1, pasta)
+	conferir(Saves.resumo(1, pasta)["concluidas"] == 0 and caminho == Saves.caminho(1, pasta), "saves: jogo novo zera o espaço")
+	var p := Progresso.carregar(caminho)
+	p.marcar("who-am-i", true)
+	p.marcar("forgotten-manual", true)
+	var r := Saves.resumo(1, pasta)
+	conferir(r["concluidas"] == 2 and not str(r["atualizado"]).is_empty(), "saves: o resumo traz missões e quando salvou")
+	conferir(Saves.texto(1, pasta).begins_with("Espaço 1 — 2 de %d missões" % Campanha.MISSOES.size()), "saves: texto do espaço")
+	Saves.apagar(1, pasta)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(antigo))
+	var arquivo := "user://teste-configuracoes.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
+	var c := Configuracoes.carregar(arquivo)
+	conferir(not c.tela_cheia and c.tamanho_fonte == AtalhosTerminal.FONTE_PADRAO and c.idioma == "pt", "configurações: padrão")
+	c.tela_cheia = true
+	c.tamanho_fonte = 99
+	c.ultimo_espaco = 2
+	c.salvar()
+	var lida := Configuracoes.carregar(arquivo)
+	conferir(lida.tela_cheia and lida.ultimo_espaco == 2, "configurações: salvas e lidas")
+	conferir(lida.tamanho_fonte == AtalhosTerminal.FONTE_MAXIMA, "configurações: letra limitada ao máximo")
+	lida.aplicar()
+	conferir(TerminalVivo.fonte_escolhida == AtalhosTerminal.FONTE_MAXIMA, "configurações: a letra vale para os terminais")
+	TerminalVivo.fonte_escolhida = AtalhosTerminal.FONTE_PADRAO
+	conferir(lida.estilo_cursor == "bloco" and lida.cursor_pisca and not lida.purista and lida.ctrl_c_copia
+		and lida.historico == 10000, "configurações do terminal: padrão")
+	lida.estilo_cursor = "barra"
+	lida.alto_contraste = true
+	lida.ctrl_c_copia = false
+	lida.historico = 50000
+	lida.salvar()
+	Configuracoes.guardar_purista(true, arquivo)
+	var terminal_lido := Configuracoes.carregar(arquivo)
+	conferir(terminal_lido.estilo_cursor == "barra" and terminal_lido.alto_contraste and terminal_lido.purista
+		and not terminal_lido.ctrl_c_copia and terminal_lido.historico == 50000, "configurações do terminal: salvas e lidas")
+	terminal_lido.aplicar()
+	conferir(TerminalVivo.estilo_cursor == "barra" and TerminalVivo.purista and not AtalhosTerminal.ctrl_c_copia
+		and ClienteLabd.historico == 50000, "configurações do terminal: aplicadas")
+	conferir(ClienteLabd.comando("Linux", "/x/labd", "", 50000) == PackedStringArray(["/x/labd", "servir", "--historico", "50000"]),
+		"histórico fora do padrão vai ao labd")
+	Configuracoes.carregar("user://nao-existe.cfg").aplicar() # volta tudo ao padrão para os outros testes
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
+	var r2 := RoteadorEntrada.new()
+	r2.ir(RoteadorEntrada.Contexto.PAUSA)
+	conferir(r2.acao(_tecla(KEY_M)) == "menu", "na pausa, M volta ao menu principal")

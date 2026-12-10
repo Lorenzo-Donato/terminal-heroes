@@ -10,54 +10,39 @@ extends PanelContainer
 signal procurar(texto: String, para_cima: bool)
 signal fechada
 
-const COR_FUNDO := Color("#16261e")
-const COR_BORDA := Color("#85c78a")
 const COR_TEXTO := Color("#e6f4d8")
 const COR_SEM_RESULTADO := Color("#f0a090")
 
-var campo: LineEdit
-var contador: Label
+@export var campo: LineEdit
+@export var contador: Label
 
 
-func _init() -> void:
-	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = COR_FUNDO
-	estilo.border_color = COR_BORDA
-	estilo.set_border_width_all(1)
-	estilo.set_content_margin_all(3)
-	add_theme_stylebox_override("panel", estilo)
-	var linha := HBoxContainer.new()
-	add_child(linha)
-	var rotulo := Label.new()
-	rotulo.text = "Procurar:"
-	linha.add_child(rotulo)
-	campo = LineEdit.new()
-	campo.custom_minimum_size = Vector2(130, 0)
+func _ready() -> void:
 	campo.max_length = ProtocoloLabd.MAXIMO_BUSCA
-	campo.placeholder_text = "Enter ↑  Shift+Enter ↓  Esc"
-	campo.context_menu_enabled = false
-	campo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	campo.text_changed.connect(func(texto: String) -> void: procurar.emit(texto, true))
-	campo.gui_input.connect(_ao_teclar)
-	linha.add_child(campo)
-	contador = Label.new()
-	contador.custom_minimum_size = Vector2(52, 0)
-	contador.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	linha.add_child(contador)
-	for rotulado in [rotulo, contador]:
-		rotulado.add_theme_color_override("font_color", COR_TEXTO)
-		rotulado.add_theme_font_size_override("font_size", 10)
-	campo.add_theme_font_size_override("font_size", 10)
-	hide()
 
 
-func abrir() -> void:
+func abrir(largura_terminal: float) -> void:
 	show()
-	if campo.is_inside_tree():
-		campo.grab_focus()
+	focar()
 	campo.select_all()
 	if not campo.text.is_empty():
 		procurar.emit(campo.text, true)
+	reset_size()
+	size.x = minf(largura_terminal - 8.0, maxf(get_combined_minimum_size().x, 300.0))
+	alinhar(largura_terminal)
+
+
+func focar() -> void:
+	if campo.is_inside_tree():
+		campo.grab_focus()
+
+
+func alinhar(largura_terminal: float) -> void:
+	position = Vector2(largura_terminal - size.x - 4.0, 4.0)
+
+
+func _ao_mudar_texto(texto: String) -> void:
+	procurar.emit(texto, true)
 
 
 func fechar() -> void:

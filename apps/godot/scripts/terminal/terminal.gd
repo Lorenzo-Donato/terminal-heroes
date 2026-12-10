@@ -55,6 +55,8 @@ static var purista := false
 var cliente: ClienteLabd
 var sessao := 0
 var grade := {}
+const CENA_BUSCA := preload("res://cenas/terminal/busca.tscn")
+
 var busca: BuscaTerminal
 var modo := ModoSelecao.new()
 ## Última ocorrência que a busca selecionou: {"linha", "coluna", "comprimento"} ou {}.
@@ -85,7 +87,7 @@ var _total_visto := 0
 
 
 func _init() -> void:
-	busca = BuscaTerminal.new()
+	busca = CENA_BUSCA.instantiate()
 	busca.procurar.connect(procurar)
 	busca.fechada.connect(_ao_fechar_busca)
 	add_child(busca)
@@ -144,7 +146,7 @@ func ocultar() -> void:
 func mostrar() -> void:
 	show()
 	if busca.visible:
-		busca.campo.grab_focus()
+		busca.focar()
 	else:
 		grab_focus()
 	if _falhou and conectar_ao_abrir:
@@ -208,10 +210,7 @@ func procurar(texto: String, para_cima := true) -> void:
 
 func abrir_busca() -> void:
 	modo.sair()
-	busca.abrir()
-	busca.reset_size()
-	busca.size.x = minf(size.x - 8.0, maxf(busca.get_combined_minimum_size().x, 300.0))
-	busca.position = Vector2(size.x - busca.size.x - 4.0, 4.0)
+	busca.abrir(size.x)
 
 
 ## Muda o tamanho da letra; a grade se refaz com o novo número de colunas e linhas.
@@ -323,7 +322,7 @@ func _ao_redimensionar() -> void:
 		_tamanho_enviado = t
 		cliente.enviar(ProtocoloLabd.redimensionar(sessao, t.x, t.y))
 	if busca != null and busca.visible:
-		busca.position = Vector2(size.x - busca.size.x - 4.0, 4.0)
+		busca.alinhar(size.x)
 
 
 func _ao_fechar_busca() -> void:

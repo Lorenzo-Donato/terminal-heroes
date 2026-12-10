@@ -1,0 +1,210 @@
+extends "res://testes/suites/base.gd"
+
+
+func executar(raiz: Window) -> int:
+	_testar_pinguins()
+	_testar_tiles()
+	_testar_gerador()
+	_testar_roteador()
+	_testar_aviso(raiz)
+	_testar_progresso()
+	_testar_eventos()
+	return falhas
+
+
+func _testar_pinguins() -> void:
+	var casos := {
+		Vector2(0, 1): "sul", Vector2(1, 1): "sudeste", Vector2(1, 0): "leste", Vector2(1, -1): "nordeste",
+		Vector2(0, -1): "norte", Vector2(-1, -1): "noroeste", Vector2(-1, 0): "oeste", Vector2(-1, 1): "sudoeste",
+		Vector2(1, 0.2): "leste",
+	}
+	for vetor in casos:
+		var achou: String = Pinguins.DIRECOES[Pinguins.direcao_de(vetor)]
+		conferir(achou == casos[vetor], "direção de %s: %s, esperava %s" % [vetor, achou, casos[vetor]])
+	for personagem in Pinguins.PERSONAGENS:
+		var frames := Pinguins.quadros(personagem)
+		conferir(frames.get_animation_names().size() == 16, "%s: 16 animações" % personagem)
+		conferir(frames.get_frame_count("parado_sul") == 1 and frames.get_frame_count("andar_oeste") == 8,
+			"%s: 1 quadro parado e 8 andando" % personagem)
+		var quadro: AtlasTexture = frames.get_frame_texture("andar_norte", 7)
+		conferir(quadro.region == Rect2(8 * 64, 4 * 64, 64, 64), "%s: recorte da folha" % personagem)
+	conferir(Pinguins.quadros("peng-000") == Pinguins.quadros("peng-000"), "SpriteFrames em cache")
+	var reto := Pinguim.velocidade_para(Vector2(1, 0), 80.0)
+	var diagonal := Pinguim.velocidade_para(Vector2(1, 1), 80.0)
+	conferir(is_equal_approx(reto.length(), 80.0) and is_equal_approx(diagonal.length(), 80.0), "diagonal normalizada")
+	conferir(Pinguim.velocidade_para(Vector2(0.5, 0), 80.0) == Vector2(40, 0), "analógico pela metade anda devagar")
+	var pontos := [Vector2(0, 0), Vector2(20, 0), Vector2(100, 0)]
+	conferir(Estacao.mais_proximo(Vector2(15, 0), pontos, 30.0) == 1, "interativo mais próximo")
+	conferir(Estacao.mais_proximo(Vector2(60, 0), pontos, 30.0) == -1, "nada ao alcance")
+	Controles.registrar()
+	Controles.registrar() # duas vezes não duplica
+	conferir(InputMap.action_get_events("interagir").size() == 2, "interagir com E e espaço")
+	var corrida: InputEventKey = InputMap.action_get_events("correr")[0]
+	conferir(corrida.physical_keycode == KEY_SHIFT, "correr com Shift")
+	var p := Pinguim.new()
+	conferir(p.velocidade_correndo > p.velocidade * 1.5, "correndo é bem mais rápido que andando")
+	p.free()
+
+
+func _testar_tiles() -> void:
+	var tudo := GerenciadorTiles.mascara(func(_dx: int, _dy: int) -> bool: return true)
+	conferir(tudo == 255, "todos os vizinhos ligados: 255")
+	var so_cantos := GerenciadorTiles.mascara(func(dx: int, dy: int) -> bool: return dx != 0 and dy != 0)
+	conferir(so_cantos == 0, "canto sem as duas arestas não conta")
+	var norte_leste := GerenciadorTiles.mascara(func(dx: int, dy: int) -> bool: return Vector2i(dx, dy) in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(1, -1)])
+	conferir(norte_leste == GerenciadorTiles.N | GerenciadorTiles.L | GerenciadorTiles.NE, "N + L + NE")
+	var solta := GerenciadorTiles.poligono(0)
+	conferir(solta[0] == Vector2(-12, -12) and solta[2] == Vector2(12, 12), "peça solta encolhe 4 px de cada lado")
+	var corredor := GerenciadorTiles.poligono(GerenciadorTiles.O | GerenciadorTiles.L)
+	conferir(corredor[0] == Vector2(-16, -12) and corredor[2] == Vector2(16, 12), "ligada dos lados encosta nos vizinhos")
+	var t := GerenciadorTiles.carregar()
+	conferir(t == GerenciadorTiles.carregar(), "gerenciador em cache")
+	conferir(t.nomes.size() == 8, "8 tilesets")
+	for nome in t.nomes:
+		var dados: Dictionary = t.dados["tilesets"][nome]
+		conferir(dados["blob"].size() == 47, "%s: as 47 máscaras do blob" % nome)
+		conferir(dados["cheio"].size() > 1 and dados["vazio"].size() > 1, "%s: variações giradas do cheio e do vazio" % nome)
+		conferir(not t.solido(nome, false), "%s: terreno baixo é chão" % nome)
+	conferir(t.tipo("deep-dark-blue", true) == "agua" and t.solido("deep-dark-blue", true), "mar é água e colide")
+	conferir(t.tipo("cold-blue-grey", true) == "parede", "bloco de aço é parede")
+	var c := Vector2i(5, 9)
+	conferir(t.peca("antartic-field", false, 0, c) == t.peca("antartic-field", false, 0, c), "a mesma célula, a mesma variação")
+	var variadas := {}
+	for x in 40:
+		variadas[t.peca("antartic-field", false, 0, Vector2i(x, 3))] = true
+	conferir(variadas.size() > 2, "o chão usa várias variações (%d)" % variadas.size())
+	var fonte := t.tileset.get_source(t.fonte("deep-dark-blue")) as TileSetAtlasSource
+	var cheio := t.peca("deep-dark-blue", true, 255, c)
+	conferir(fonte.get_tile_data(cheio, 0).get_collision_polygons_count(0) == 1, "água cheia tem colisão")
+	var vazio := t.peca("deep-dark-blue", false, 0, c)
+	conferir(fonte.get_tile_data(vazio, 0).get_collision_polygons_count(0) == 0, "gelo da beira não colide")
+	conferir(fonte.get_tile_data(vazio, 0).get_custom_data("tipo") == "chao", "tipo guardado na peça")
+
+
+func _testar_gerador() -> void:
+	var a := GeradorMapa.gerar(7)
+	var b := GeradorMapa.gerar(7)
+	conferir(a.alto == b.alto and a.biomas == b.biomas and a.objetos.size() == b.objetos.size(), "a mesma semente gera o mesmo mapa")
+	conferir(GeradorMapa.gerar(8).alto != a.alto, "outra semente, outro mapa")
+	for semente in [1, 2, 3, 7, 42, 1234]:
+		var m := GeradorMapa.gerar(semente)
+		conferir(GeradorMapa.salas_inalcancaveis(m).is_empty(), "semente %d: toda sala aberta é alcançável" % semente)
+		conferir(m.andavel(m.inicio), "semente %d: o início é chão" % semente)
+		conferir(m.objetos_da("crt").size() == 1, "semente %d: um CRT" % semente)
+		var alcance := m.alcancaveis(m.inicio)
+		var crt: Vector2i = m.objetos_da("crt")[0]["celula"]
+		conferir(alcance.has(crt + Vector2i.DOWN), "semente %d: dá para chegar na frente do CRT" % semente)
+		conferir(alcance.has(m.npc), "semente %d: dá para chegar no NPC" % semente)
+		conferir(not m.sala("servidor").is_empty() and not m.objetos_da("portao").is_empty(), "semente %d: servidor trancado" % semente)
+		for portao in m.objetos_da("portao"):
+			var c: Vector2i = portao["celula"]
+			var de_lado := m.e_alto(c + Vector2i.UP) and m.e_alto(c + Vector2i.DOWN)
+			conferir(portao["vertical"] == de_lado, "semente %d: portão de lado só em parede vertical" % semente)
+		for borda in [Vector2i(0, 0), Vector2i(m.largura - 1, m.altura - 1)]:
+			conferir(m.e_alto(borda) and m.bioma(borda) == GeradorMapa.MAR, "semente %d: mar na borda" % semente)
+		for o in m.objetos:
+			var cel: Vector2i = o["celula"]
+			if o["lugar"] == "parede":
+				conferir(m.e_alto(cel), "semente %d: %s na parede" % [semente, o["id"]])
+			else:
+				conferir(not m.e_alto(cel), "semente %d: %s no chão" % [semente, o["id"]])
+
+
+func _testar_roteador() -> void:
+	Controles.registrar()
+	var C := RoteadorEntrada.Contexto
+	var r := RoteadorEntrada.new()
+	var mudancas: Array = []
+	r.mudou.connect(func(a: int, b: int) -> void: mudancas.append([a, b]))
+	conferir(r.atual == C.EXPLORACAO and r.movimento_livre() and r.nome() == "Exploration", "começa explorando")
+	conferir(r.acao(_tecla(KEY_E)) == "interagir" and r.acao(_tecla(KEY_ESCAPE)) == "pausar", "E interage, Esc pausa")
+	conferir(r.acao(_tecla(KEY_F10)) == "" and r.acao(_tecla(KEY_W)) == "", "F10 e andar não são ações do roteador na exploração")
+	conferir(r.ir(C.DIALOGO) and not r.movimento_livre(), "diálogo segura o pinguim")
+	conferir(r.acao(_tecla(KEY_E)) == "fechar" and r.acao(_tecla(KEY_ESCAPE)) == "fechar", "E ou Esc fecham a fala")
+	conferir(r.acao(_tecla(KEY_F12)) == "pausar", "F12 pausa no diálogo")
+	conferir(not r.ir(C.TERMINAL_ACOPLADO), "do diálogo não se vai direto ao terminal")
+	conferir(r.ir(C.EXPLORACAO) and r.ir(C.TERMINAL_ACOPLADO) and r.no_terminal(), "exploração abre o terminal")
+	for tecla in [KEY_E, KEY_ESCAPE, KEY_SPACE, KEY_W, KEY_C]:
+		conferir(r.acao(_tecla(tecla)) == "", "no terminal, a tecla %s vai para o shell" % OS.get_keycode_string(tecla))
+	conferir(r.acao(_tecla(KEY_F11)) == "terminal_alternar" and r.acao(_tecla(KEY_F10)) == "terminal_sair", "F11 e F10 no terminal")
+	conferir(r.acao(_tecla(KEY_F12)) == "pausar", "F12 pausa no terminal")
+	conferir(r.acao(_tecla(KEY_F1)) == "dica", "F1 pede uma dica no terminal")
+	conferir(r.ir(C.TERMINAL_TELA_CHEIA) and r.nome() == "TerminalFullscreen", "acoplado vai para tela cheia")
+	conferir(r.pausar() and r.atual == C.PAUSA and not r.movimento_livre(), "pausa")
+	conferir(not r.ir(C.EXPLORACAO), "da pausa só se sai retomando")
+	conferir(r.acao(_tecla(KEY_ESCAPE)) == "retomar" and r.acao(_tecla(KEY_F12)) == "retomar", "Esc ou F12 retomam")
+	conferir(r.acao(_tecla(KEY_R)) == "reiniciar", "R na pausa reinicia a missão")
+	conferir(r.retomar() and r.atual == C.TERMINAL_TELA_CHEIA, "retomar volta ao contexto de antes")
+	conferir(not r.retomar(), "retomar sem pausa não faz nada")
+	conferir(not r.ir(C.TERMINAL_TELA_CHEIA), "ir para o mesmo contexto não muda")
+	var solta := _tecla(KEY_E)
+	solta.pressed = false
+	conferir(r.acao(solta) == "", "soltar tecla não é ação")
+	conferir(mudancas.size() == 6 and mudancas[0] == [C.EXPLORACAO, C.DIALOGO], "sinal a cada mudança (%d)" % mudancas.size())
+
+
+func _testar_aviso(raiz: Window) -> void:
+	conferir(Aviso.novos_cumpridos([], [true, false, true]) == [0, 2], "aviso: tudo que já vem cumprido é novo contra o vazio")
+	conferir(Aviso.novos_cumpridos([true, false, true], [true, true, true]) == [1], "aviso: só o que acabou de ser cumprido")
+	conferir(Aviso.novos_cumpridos([true, true], [false, true]).is_empty(), "aviso: desfazer um objetivo não avisa")
+	var aviso := Aviso.new()
+	raiz.add_child(aviso)
+	aviso.avisar("✓ um")
+	aviso.avisar("✓ dois")
+	conferir(aviso.visible and aviso.text == "✓ um" and aviso.ocupado(), "aviso: mostra o primeiro e guarda o segundo")
+	aviso._process(Aviso.DURACAO + 0.01)
+	conferir(aviso.text == "✓ dois", "aviso: depois do tempo, o próximo da fila")
+	aviso._process(Aviso.DURACAO + 0.01)
+	conferir(not aviso.visible and not aviso.ocupado(), "aviso: fila vazia, some")
+	aviso.free()
+
+
+func _testar_progresso() -> void:
+	var arquivo := "user://teste-rodar-progresso.json"
+	var campanha := Progresso.carregar(arquivo)
+	conferir(Campanha.proxima(campanha) == "who-am-i", "a campanha começa por Who Am I?")
+	campanha.marcar("who-am-i", true)
+	campanha.marcar("home-for-everything", true)
+	conferir(Campanha.proxima(campanha) == "forgotten-manual" and Campanha.concluidas(campanha) == 2, "a próxima é a primeira não concluída")
+	for missao in Campanha.MISSOES:
+		campanha.marcar(missao, true)
+	conferir(Campanha.proxima(campanha) == Campanha.PORTA, "com tudo concluído, o CRT abre a Permission Gate de novo")
+	conferir(Campanha.MISSOES.back() == Campanha.PORTA, "a porta é a última missão")
+	for missao in Campanha.MISSOES:
+		conferir(Campanha.TITULOS.has(missao) and Campanha.APRESENTACAO.has(missao) and Campanha.PARABENS.has(missao), "%s tem título e falas" % missao)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
+	var p := Progresso.carregar(arquivo)
+	conferir(not p.completa("permission-gate"), "progresso começa vazio")
+	p.marcar("permission-gate", true)
+	p.marcar("permission-gate", true)
+	var lido := Progresso.carregar(arquivo)
+	conferir(lido.completa("permission-gate") and lido.completas.size() == 1, "progresso salvo e lido de volta, sem repetir")
+	lido.marcar("permission-gate", false)
+	conferir(not Progresso.carregar(arquivo).completa("permission-gate"), "desmarcar também salva")
+	var corrompido := FileAccess.open(arquivo, FileAccess.WRITE)
+	corrompido.store_string("{nada")
+	corrompido.close()
+	conferir(Progresso.carregar(arquivo).completas.is_empty(), "arquivo corrompido vira progresso vazio")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
+
+
+func _testar_eventos() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://teste-rodar-eventos.json"))
+	var p := Progresso.carregar("user://teste-rodar-eventos.json")
+	conferir(EventosMissao.estado(p) == EventosMissao.ESTADO_INICIAL, "eventos: sem progresso, o mundo começa trancado e limpo")
+	p.marcar("before-the-storm", true)
+	conferir(EventosMissao.estado(p)["clima"] == "tempestade", "eventos: depois do backup, tempestade")
+	p.marcar("silent-radio", true)
+	conferir(EventosMissao.estado(p)["clima"] == "limpo", "eventos: com o rádio de volta, a tempestade passa")
+	conferir(not EventosMissao.estado(p)["servidor_aberto"], "eventos: o servidor só abre com a Permission Gate")
+	p.marcar(Campanha.PORTA, true)
+	conferir(EventosMissao.estado(p)["servidor_aberto"], "eventos: Permission Gate abre o servidor")
+	p.marcar("silent-radio", false)
+	conferir(EventosMissao.estado(p)["clima"] == "tempestade", "eventos: reiniciar o rádio traz a tempestade de volta")
+	var momento := EventosMissao.de_momento(EventosMissao.acoes("before-the-storm", "missao_concluida"))
+	conferir(momento.size() == 2 and momento.all(func(a: Dictionary) -> bool: return a["tipo"] in ["aviso", "fala"]),
+		"eventos: só avisos e falas acontecem na hora; o clima é estado")
+	conferir(EventosMissao.acoes("silent-radio", "objetivo_concluido", 0).size() == 1, "eventos: objetivo cumprido tem reação própria")
+	conferir(EventosMissao.acoes("silent-radio", "objetivo_concluido", 2).is_empty(), "eventos: só o objetivo declarado reage")
+	for missao in EventosMissao.EVENTOS:
+		conferir(missao in Campanha.MISSOES, "eventos: %s é uma missão da campanha" % missao)
