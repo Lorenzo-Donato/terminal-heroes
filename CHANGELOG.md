@@ -4,6 +4,12 @@
 
 - Licença MIT.
 
+### Instaladores
+
+- O repositório ficou público: os instaladores e o aviso de versão nova baixam do GitHub sem login. Com o repositório privado, todo download dava 404 e nada chegava ao Windows.
+- Windows: o instalador escolhe uma distribuição do WSL que sirva (a padrão, ou a primeira que não seja do Docker Desktop, Rancher ou Podman Desktop) e grava o nome para o jogo usar a mesma. Antes, com o Docker Desktop como padrão, o instalador parava dizendo que o usuário era root e o jogo procurava o labd no lugar errado.
+- `integracao_seguranca` mostra o estado do contêiner (parado, OOM, código de saída) quando o laboratório não volta depois de uma carga, para achar a causa da falha que aparece às vezes no CI depois do teste de memória.
+
 ### Operation: Keyboard First (terminal pelo teclado)
 
 - Atalhos do terminal separados dos do shell ([ADR 0013](docs/adr/0013-terminal-pelo-teclado.md)): o emulador só fica com Ctrl+Shift, Shift com as teclas de rolagem e Ctrl+=/-/0. **Ctrl+V não cola mais** (vai ao programa, como em qualquer terminal); cole com Ctrl+Shift+V ou com o botão direito. Ctrl+C com seleção continua copiando, e dá para desligar em Configurações.

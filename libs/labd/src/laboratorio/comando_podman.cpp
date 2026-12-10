@@ -134,7 +134,9 @@ std::vector<std::string> argumentosInspecionar(const std::string& nome) {
 
 std::vector<std::string> argumentosRodando(const std::string& nome) {
     exigirNome(nome);
-    return {std::string(programaPodman), "container", "inspect", "--format={{.State.Running}}", nome};
+    // Depois de "true"/"false", o estado legível: diz por que um laboratório parou (OOM, código de saída).
+    return {std::string(programaPodman), "container", "inspect",
+            "--format={{.State.Running}} {{.State.Status}} oom={{.State.OOMKilled}} saida={{.State.ExitCode}}", nome};
 }
 
 Inspecao lerInspecao(std::string_view saida) {

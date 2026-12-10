@@ -28,6 +28,8 @@ public:
     [[nodiscard]] bool existe() override;
     // Um laboratório parado perdeu as áreas graváveis, que ficam em memória (ADR 0010).
     [[nodiscard]] bool rodando();
+    // Estado do contêiner em texto ("false exited oom=true saida=137"), para diagnóstico.
+    [[nodiscard]] std::string estado();
     void criar() override;
     nucleo::ResultadoProcesso executar(const Execucao& execucao) override;
     std::unique_ptr<nucleo::CanalTerminal> abrirSessao(const std::string& usuario,

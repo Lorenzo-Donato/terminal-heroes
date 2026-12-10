@@ -43,6 +43,21 @@ static func caminho_linux(casa: String, exportado: bool) -> String:
 	return casa.path_join(LABD_NO_WSL)
 
 
+## A distribuição do WSL onde o labd mora: TH_WSL_DISTRO ou a que o instalador escolheu e gravou ao
+## lado da pasta do jogo (%LOCALAPPDATA%\TerminalHeroes\wsl-distro). Vazio: a padrão do WSL, que
+## pode ser a do Docker Desktop e não ter o labd.
+static func distro_do_wsl(pasta_do_jogo := OS.get_executable_path().get_base_dir()) -> String:
+	var definida := OS.get_environment("TH_WSL_DISTRO")
+	if not definida.is_empty():
+		return definida
+	var arquivo := pasta_do_jogo.path_join("../wsl-distro").simplify_path()
+	if not FileAccess.file_exists(arquivo):
+		return ""
+	var nome := FileAccess.get_file_as_string(arquivo).strip_edges()
+	# Só o nome de uma distribuição: nada que vire outro argumento do wsl.exe.
+	return nome if nome.is_valid_filename() and not nome.begins_with("-") and nome.length() <= 64 else ""
+
+
 ## O labd deste caminho roda dentro do WSL?
 static func pelo_wsl(sistema: String, caminho: String) -> bool:
 	return sistema == "Windows" and caminho.get_extension().to_lower() != "exe"
@@ -73,7 +88,7 @@ func iniciar(caminho: String = caminho_padrao()) -> bool:
 		return false
 	if _no_wsl:
 		OS.set_environment("WSL_UTF8", "1") # os erros do wsl.exe vêm em UTF-16 sem isto
-	var partes := comando(OS.get_name(), caminho, OS.get_environment("TH_WSL_DISTRO"), historico)
+	var partes := comando(OS.get_name(), caminho, distro_do_wsl(), historico)
 	var processo := OS.execute_with_pipe(partes[0], partes.slice(1), false)
 	if processo.is_empty():
 		desconectado.emit(PREPARAR_WSL if _no_wsl else "não foi possível iniciar o labd")

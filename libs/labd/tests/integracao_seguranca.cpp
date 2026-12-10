@@ -55,6 +55,10 @@ void continuaVivo(LaboratorioPodman& lab, const std::string& depois) {
             std::this_thread::sleep_for(2s);
         }
     }
+    if (!vivo) {
+        // Para achar a causa quando falhar no CI: o contêiner parou? Foi o OOM?
+        std::cout << "estado do laboratório depois de " << depois << ": " << lab.estado() << '\n';
+    }
     conferir(vivo, "o laboratório responde depois de " + depois);
 }
 
