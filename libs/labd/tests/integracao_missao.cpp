@@ -232,6 +232,53 @@ std::vector<Caso> casosDaCampanha() {
     return casos;
 }
 
+void revisaoEmDupla(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
+    const auto m = manifesto("two-penguin-review");
+    LaboratorioPodman lab(executor, terminais, {m.laboratorio, imagem, {}, m.host});
+    lab.remover();
+    lab.criar();
+    const auto comando = [&lab](const std::string& conta, const std::string& linha) {
+        return lab.executar({conta, {"sh", "-c", linha}, {}, 30s}).codigo;
+    };
+    try {
+        th::missao::preparar(lab, m);
+        conferir(m.terminais.size() == 2, "duas identidades de terminal");
+        conferir(comando("penguin", "test \"$(id -un)\" = penguin") == 0, "conta de edição");
+        conferir(comando("visitante", "test \"$(id -un)\" = visitante") == 0, "conta de revisão");
+        conferir(comando("visitante", "touch /srv/antenas/entrega/tentativa") != 0, "visitante não escreve na entrega");
+        conferir(comando("penguin", "touch /srv/antenas/revisao/tentativa") != 0, "penguin não escreve na revisão");
+        conferir(!completa(lab, m), "dupla: começa sem entrega");
+        conferir(comando("penguin", "cp /srv/antenas/listar.sh /srv/antenas/entrega/") == 0, "cópia do script");
+        conferir(!completa(lab, m), "dupla: script original não passa");
+        conferir(comando("penguin", "printf '#!/bin/sh\\nprintf \"norte\\\\nleste\\\\n\"\\n' > /srv/antenas/entrega/listar.sh") == 0,
+                 "grava uma saída fixa");
+        conferir(!th::missao::validar(lab, m).objetivos.at(0), "dupla: saída fixa não corresponde à amostra");
+        conferir(comando("penguin", "sed 's/pendente/ativa/' /srv/antenas/listar.sh > /srv/antenas/entrega/listar.sh") == 0,
+                 "corrige o filtro de antenas");
+        const auto parcial = th::missao::validar(lab, m);
+        conferir(parcial.objetivos == std::vector<bool>{true, false} && !parcial.completa, "dupla: falta a revisão");
+        conferir(comando("visitante", "echo sul > /srv/antenas/revisao/relatorio.txt") == 0, "grava relatório incorreto");
+        conferir(!completa(lab, m), "dupla: relatório incorreto não passa");
+        conferir(comando("visitante", "sh /srv/antenas/entrega/listar.sh > /srv/antenas/revisao/relatorio.txt") == 0,
+                 "visitante executa a entrega e grava a saída");
+        conferir(completa(lab, m), "dupla: revisão concluída");
+        conferir(comando("root", "chown visitante /srv/antenas/entrega/listar.sh") == 0,
+                 "altera a autoria do script para a conta errada");
+        conferir(!completa(lab, m), "dupla: script de outra conta não passa");
+        conferir(comando("root", "chown penguin /srv/antenas/entrega/listar.sh") == 0 && completa(lab, m),
+                 "restaurar a autoria do script recupera a validação");
+        conferir(comando("root", "chown penguin /srv/antenas/revisao/relatorio.txt") == 0,
+                 "altera a autoria do relatório para a conta errada");
+        conferir(!completa(lab, m), "dupla: autoria errada não passa");
+        recomecar(lab, m);
+        conferir(!completa(lab, m), "dupla: reinício descarta os arquivos");
+    } catch (...) {
+        lab.remover();
+        throw;
+    }
+    lab.remover();
+}
+
 void cenario(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
     const th::missao::Manifesto m = manifesto();
     LaboratorioPodman lab(executor, terminais, {m.laboratorio, imagem, {}, m.host});
@@ -268,6 +315,10 @@ int main(int argc, char** argv) {
         th::teste::garantirImagem(executor);
         if (achou) {
             cenario(executor, terminais);
+        }
+        if (so.empty() || so == "two-penguin-review") {
+            revisaoEmDupla(executor, terminais);
+            achou = true;
         }
         for (const Caso& caso : casosDaCampanha()) {
             if (so.empty() || so == caso.nome) {

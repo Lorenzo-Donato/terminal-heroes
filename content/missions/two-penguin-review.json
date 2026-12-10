@@ -1,0 +1,197 @@
+{
+  "nome": "two-penguin-review",
+  "laboratorio": "th-two-penguin-review",
+  "usuario": "penguin",
+  "host": "bancada",
+  "titulo": "Revisão em Dupla",
+  "terminais": [
+    {
+      "id": "pc-edicao",
+      "usuario": "penguin",
+      "papel": "Edição"
+    },
+    {
+      "id": "pc-revisao",
+      "usuario": "visitante",
+      "papel": "Revisão"
+    }
+  ],
+  "preparacao": [
+    {
+      "como": "root",
+      "comando": [
+        "install",
+        "-d",
+        "-m",
+        "0755",
+        "/srv/antenas"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "install",
+        "-d",
+        "-m",
+        "0755",
+        "-o",
+        "penguin",
+        "/srv/antenas/entrega"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "install",
+        "-d",
+        "-m",
+        "0755",
+        "-o",
+        "visitante",
+        "/srv/antenas/revisao"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/antenas/antenas.txt"
+      ],
+      "entrada": "norte ativa\nsul pendente\nleste ativa\noeste pendente\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/antenas/amostra.txt"
+      ],
+      "entrada": "planalto pendente\ncosta ativa\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/antenas/listar.sh"
+      ],
+      "entrada": "#!/bin/sh\n# O argumento permite testar a lista com outro inventário.\nsed -n 's/^\\([^ ]*\\) pendente$/\\1/p' \"${1:-/srv/antenas/antenas.txt}\"\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/antenas/LEIA-ME.txt"
+      ],
+      "entrada": "Aurora — engenharia de operações\n\nNo PC de Edição, copie /srv/antenas/listar.sh\npara /srv/antenas/entrega/listar.sh e corrija o filtro para listar\nsó o nome das antenas ativas, na ordem do inventário.\nNo PC de Revisão, rode a entrega com sh e grave sua saída em\n/srv/antenas/revisao/relatorio.txt.\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chmod",
+        "0644",
+        "/srv/antenas/antenas.txt",
+        "/srv/antenas/amostra.txt",
+        "/srv/antenas/listar.sh",
+        "/srv/antenas/LEIA-ME.txt"
+      ]
+    }
+  ],
+  "dicas": [
+    "Aurora deixou o roteiro em /srv/antenas/LEIA-ME.txt. Use whoami para conferir a conta de cada bancada.",
+    "Em Edição, use cp para levar listar.sh até entrega/. Abra a cópia e troque pendente por ativa.",
+    "Em Revisão, use sh /srv/antenas/entrega/listar.sh > /srv/antenas/revisao/relatorio.txt."
+  ],
+  "objetivos": [
+    {
+      "texto": "A conta penguin entrega um script que lista as antenas ativas.",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "stat",
+            "-c",
+            "%F:%U",
+            "--",
+            "/srv/antenas/entrega/listar.sh"
+          ],
+          "espera": "sucesso",
+          "saida": "regular file:penguin\n"
+        },
+        {
+          "como": "visitante",
+          "comando": [
+            "test",
+            "-r",
+            "/srv/antenas/entrega/listar.sh"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "visitante",
+          "comando": [
+            "test",
+            "!",
+            "-w",
+            "/srv/antenas/entrega"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "porta",
+          "comando": [
+            "sh",
+            "/srv/antenas/entrega/listar.sh"
+          ],
+          "espera": "sucesso",
+          "saida": "norte\nleste\n"
+        },
+        {
+          "como": "porta",
+          "comando": [
+            "sh",
+            "/srv/antenas/entrega/listar.sh",
+            "/srv/antenas/amostra.txt"
+          ],
+          "espera": "sucesso",
+          "saida": "costa\n"
+        }
+      ]
+    },
+    {
+      "texto": "A conta visitante grava o relatório com a saída da revisão.",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "stat",
+            "-c",
+            "%F:%U",
+            "--",
+            "/srv/antenas/revisao/relatorio.txt"
+          ],
+          "espera": "sucesso",
+          "saida": "regular file:visitante\n"
+        },
+        {
+          "como": "penguin",
+          "comando": [
+            "test",
+            "!",
+            "-w",
+            "/srv/antenas/revisao"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "porta",
+          "comando": [
+            "cat",
+            "--",
+            "/srv/antenas/revisao/relatorio.txt"
+          ],
+          "espera": "sucesso",
+          "saida": "norte\nleste\n"
+        }
+      ]
+    }
+  ]
+}
