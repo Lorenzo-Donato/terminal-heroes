@@ -33,7 +33,7 @@ const PARABENS := {
 	"forgotten-manual": "Achou o código e ainda leu o manual! Quem sabe procurar não precisa decorar. Próxima: o depósito.",
 	"home-for-everything": "Que diferença! Cada coisa no seu lugar. Mas olha o céu: vem tempestade. Precisamos de um backup.",
 	"before-the-storm": "Backup feito, e com os originais no lugar! Agora você anda pelas pastas sem se perder. Bem a tempo: olha lá fora.",
-	"silent-radio": "O rádio voltou! Achar a agulha no palheiro com grep e encadear comandos com | é metade do trabalho num servidor. Agora o desafio de verdade: a porta do servidor.",
+	"silent-radio": "Frequência conferida! Achar a agulha no palheiro com grep e encadear comandos com | é metade do trabalho num servidor. Agora o desafio de verdade: a porta do servidor.",
 	PORTA: "Você conseguiu! O controlador lê a configuração, ninguém de fora lê, e a porta abriu. Isso é permissão certa, não permissão demais.",
 }
 

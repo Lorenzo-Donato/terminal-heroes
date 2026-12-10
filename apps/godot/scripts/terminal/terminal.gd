@@ -18,6 +18,7 @@ signal missao_aberta(contexto: Dictionary)
 signal validacao(estado: Dictionary)
 ## O jogador mandou um comando (Enter): bom momento para conferir os objetivos.
 signal comando_enviado
+signal reinicio_solicitado
 ## Ctrl+Shift+P: o jogador quer só o terminal, sem painéis (quem decide o layout é a estação).
 signal pediu_purista
 ## O jogador mudou o tamanho da letra pelo teclado (para guardar nas preferências).
@@ -77,6 +78,7 @@ var _aviso := ""
 ## A última tentativa falhou sem abrir sessão: reabrir o terminal tenta de novo.
 var _falhou := false
 var _abrindo := false
+var _reiniciando := false
 ## Seleção em (coluna, linha no histórico): acompanha o texto quando a tela rola.
 var _sel_inicio := Vector2i.ZERO
 var _sel_fim := Vector2i.ZERO
@@ -140,13 +142,15 @@ func liberar_sessao() -> void:
 
 ## Pede ao labd que confira os objetivos da missão; a resposta chega pelo sinal `validacao`.
 func validar() -> void:
-	if cliente != null and sessao > 0:
-		cliente.enviar(ProtocoloLabd.validar(missao))
+	if cliente != null and sessao > 0 and not _reiniciando:
+		cliente.enviar(ProtocoloLabd.validar(missao, sessao))
 
 
 ## Volta o laboratório ao estado inicial. O labd fecha a sessão (sinal `sessao_encerrada`).
 func reiniciar_missao() -> void:
-	if cliente != null and sessao > 0:
+	if cliente != null and sessao > 0 and not _reiniciando:
+		_reiniciando = true
+		reinicio_solicitado.emit()
 		cliente.enviar(ProtocoloLabd.reiniciar(missao))
 
 
@@ -272,6 +276,7 @@ func _ao_receber(mensagem: Dictionary) -> void:
 	var tipo := str(mensagem.get("tipo", ""))
 	if tipo == "sessao_aberta":
 		_abrindo = false
+		_reiniciando = false
 		_falhou = false
 		sessao = int(mensagem["sessao"])
 		_mostrar_aviso("")
@@ -279,10 +284,12 @@ func _ao_receber(mensagem: Dictionary) -> void:
 			cliente.enviar(ProtocoloLabd.simples("ocultar", sessao))
 		missao_aberta.emit(mensagem)
 	elif tipo == "validacao":
-		if str(mensagem.get("missao", "")) == missao:
+		var sessao_validada := int(mensagem.get("sessao", sessao))
+		if not _reiniciando and sessao_validada == sessao and str(mensagem.get("missao", "")) == missao:
 			validacao.emit(mensagem)
 	elif tipo == "erro":
-		falha.emit(str(mensagem.get("motivo", "erro do labd")))
+		if int(mensagem.get("sessao", sessao)) == sessao:
+			falha.emit(str(mensagem.get("motivo", "erro do labd")))
 	elif int(mensagem.get("sessao", sessao)) == sessao:
 		_mensagem_da_sessao(tipo, mensagem)
 
@@ -303,6 +310,7 @@ func _mensagem_da_sessao(tipo: String, mensagem: Dictionary) -> void:
 				_para_area_de_transferencia(texto)
 		"sessao_encerrada":
 			sessao = 0
+			_reiniciando = false
 			sessao_encerrada.emit(int(mensagem.get("codigo", 0)))
 
 

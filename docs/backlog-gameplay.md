@@ -52,6 +52,10 @@ Como o Ovelhas Elétricas faz com bancos de dados, ir do básico ao Linux avanç
 
 Cada missão declara eventos em `apps/godot/scripts/mundo/eventos_missao.gd`: `quando` (objetivo cumprido ou missão concluída) e `acoes`. Ações de estado (`abrir`, `clima`) ficam valendo e são refeitas ao carregar ou reiniciar; ações de momento (`aviso`, `fala`) só acontecem na hora. A Permission Gate deixou de ser um caso especial no código da estação. Próximos tipos: `ligar_equipamento`, `reproduzir_som`, diálogo com outros NPCs. Quando estabilizar, os eventos podem ir para um JSON de dados.
 
+### Living Radio
+
+O rádio da estação usa os sprites existentes e reflete o quarto objetivo de The Silent Radio. A Godot atualiza o indicador e a fala do técnico com a validação assíncrona do labd. As sondas continuam a cada segundo enquanto o mesmo terminal estiver disponível, inclusive escondido com F10 e depois de salvar a conclusão. Falha de leitura, reinício ou encerramento da sessão deixam o equipamento no estado desconhecido. O save registra a conquista da campanha separadamente do sinal atual.
+
 ### Narrativa contínua
 
 As missões viram uma história só, não capítulos de curso. Já feito: Before the Storm termina com a nevasca começando e o rádio caindo, que é o começo da The Silent Radio; o rádio volta e a tempestade passa; a Permission Gate abre o servidor. Ideias: rádio com som quando restaurado, NPCs que reagem aos problemas, computadores com funções diferentes, janela da estação mostrando o tempo.

@@ -50,14 +50,15 @@ std::vector<std::string> Servidor::abrir(const std::string& missao, nucleo::Tama
     return {mensagemSessaoAberta(id, abridor_.contexto(missao), tamanho), gradeDe(id, *e.sessao)};
 }
 
-void Servidor::validar(const std::string& missao) {
+void Servidor::validar(const std::string& missao, std::uint32_t sessao) {
     const auto it = validacoes_.find(missao);
     if (it != validacoes_.end()) {
-        it->second.repetir = true;
+        it->second.repetir = sessao;
         return;
     }
     AbridorDeSessoes* abridor = &abridor_;
-    validacoes_[missao].resultado = std::async(std::launch::async, [abridor, missao] { return abridor->validar(missao); });
+    auto resultado = std::async(std::launch::async, [abridor, missao] { return abridor->validar(missao); });
+    validacoes_.emplace(missao, Validacao{std::move(resultado), sessao, std::nullopt});
 }
 
 void Servidor::colherValidacoes(std::vector<std::string>& saida) {
@@ -68,15 +69,18 @@ void Servidor::colherValidacoes(std::vector<std::string>& saida) {
             continue;
         }
         const std::string missao = it->first;
-        const bool repetir = it->second.repetir;
-        try {
-            saida.push_back(mensagemValidacao(missao, it->second.resultado.get()));
-        } catch (const std::exception& erro) {
-            saida.push_back(mensagemErro(erro.what()));
+        const auto sessao = it->second.sessao;
+        const auto repetir = it->second.repetir;
+        if (sessao == 0 || sessoes_.contains(sessao)) {
+            try {
+                saida.push_back(mensagemValidacao(missao, it->second.resultado.get(), sessao));
+            } catch (const std::exception& erro) {
+                saida.push_back(mensagemErro(erro.what(), sessao));
+            }
         }
         it = validacoes_.erase(it);
-        if (repetir) {
-            validar(missao);
+        if (repetir && (*repetir == 0 || sessoes_.contains(*repetir))) {
+            validar(missao, *repetir);
         }
     }
 }
@@ -97,8 +101,12 @@ std::vector<std::string> Servidor::reiniciar(const std::string& missao) {
             ++it;
         }
     }
-    abridor_.reiniciar(missao);
-    saida.push_back(mensagemMissaoReiniciada(missao));
+    try {
+        abridor_.reiniciar(missao);
+        saida.push_back(mensagemMissaoReiniciada(missao));
+    } catch (const std::exception& erro) {
+        saida.push_back(mensagemErro(erro.what()));
+    }
     return saida;
 }
 
@@ -118,7 +126,10 @@ std::vector<std::string> Servidor::tratar(std::string_view linha) {
     case TipoPedido::AbrirSessao:
         return abrir(p.missao, p.tamanho);
     case TipoPedido::Validar:
-        validar(p.missao); // a resposta sai numa bombeada quando a validação acabar
+        if (p.sessao != 0 && estado(p.sessao).missao != p.missao) {
+            throw ErroProtocolo("a sessão não pertence à missão solicitada");
+        }
+        validar(p.missao, p.sessao);
         return {};
     case TipoPedido::Reiniciar:
         return reiniciar(p.missao);
@@ -178,7 +189,6 @@ std::vector<std::string> Servidor::tratarSessao(const Pedido& p) {
 
 std::vector<std::string> Servidor::bombear(std::chrono::milliseconds espera) {
     std::vector<std::string> saida;
-    colherValidacoes(saida);
     for (auto it = sessoes_.begin(); it != sessoes_.end();) {
         Estado& e = it->second;
         // Só a primeira leitura espera; as seguintes drenam o que já chegou, com um teto para que um
@@ -197,6 +207,7 @@ std::vector<std::string> Servidor::bombear(std::chrono::milliseconds espera) {
             ++it;
         }
     }
+    colherValidacoes(saida);
     return saida;
 }
 

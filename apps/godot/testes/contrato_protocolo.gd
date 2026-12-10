@@ -35,7 +35,7 @@ func _emitir(caminho: String) -> void:
 	var pedidos := [
 		ProtocoloLabd.ola(),
 		ProtocoloLabd.abrir_sessao(MISSAO, 80, 24),
-		ProtocoloLabd.validar(MISSAO),
+		ProtocoloLabd.validar(MISSAO, SESSAO),
 		ProtocoloLabd.reiniciar(MISSAO),
 		ProtocoloLabd.teclar(SESSAO, tecla),
 		ProtocoloLabd.teclar(SESSAO, texto),
@@ -64,7 +64,7 @@ func _conferir_respostas(caminho: String) -> void:
 		"sessao_aberta": {"sessao": SESSAO, "host": "radio", "titulo": "O rádio", "colunas": 80,
 			"linhas": 24, "objetivos": ["Conferir"], "validavel": true, "dicas": ["Dica"]},
 		"grade": {"sessao": SESSAO, "revisao": 3, "colunas": 2, "linhas": 2},
-		"validacao": {"missao": MISSAO, "objetivos": [true, false], "completa": false},
+		"validacao": {"missao": MISSAO, "sessao": SESSAO, "objetivos": [true, false], "completa": false, "observados": [true, false]},
 		"busca": {"sessao": SESSAO, "texto": "ação", "linha": 4, "coluna": 2, "comprimento": 4, "indice": 1, "total": 2},
 		"trecho": {"sessao": SESSAO, "de": 4, "linhas": ["ação", "sinal ativo"]},
 		"sessao_encerrada": {"sessao": SESSAO, "codigo": 3},

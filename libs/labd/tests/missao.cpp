@@ -121,7 +121,8 @@ void testarValidacao() {
         atrasado.estourouPrazo = true;
         return atrasado;
     };
-    conferir(!validar(lab, m).objetivos[0], "prazo esgotado não conta como cumprido");
+    const auto prazo = validar(lab, m);
+    conferir(!prazo.objetivos[0] && !prazo.observados[0], "prazo esgotado deixa a observação inconclusiva");
     for (const int operacional : {125, 126, 127, 137}) {
         lab.responder = [operacional](const laboratorio::Execucao& e) {
             return e.usuario == "porta" ? resultado(0, "x\n") : resultado(operacional);

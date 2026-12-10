@@ -391,6 +391,28 @@ void validacaoEmSegundoPlano() {
     conferir(s.bombear(0ms).empty(), "nenhum resultado velho depois de reiniciar");
 }
 
+void validacaoRespeitaSessao() {
+    Mundo mundo;
+    AbridorFalso abridor(mundo);
+    th::protocolo::Servidor s(abridor, "0.1.0");
+    s.receber(R"({"tipo":"ola","versao":1})");
+    const std::string abrir = R"({"tipo":"abrir_sessao","missao":"porta","colunas":20,"linhas":3})";
+    s.receber(abrir);
+    conferir(contem(uma(s.receber(R"({"tipo":"validar","missao":"treino","sessao":1})")), "não pertence"),
+             "uma sessão não valida outra missão");
+    abridor.segurar(true);
+    s.receber(R"({"tipo":"validar","missao":"porta","sessao":1})");
+    s.receber(R"({"tipo":"fechar","sessao":1})");
+    mundo.encerrado = false;
+    s.receber(abrir);
+    s.receber(R"({"tipo":"validar","missao":"porta","sessao":2})");
+    abridor.segurar(false);
+    const auto resposta = uma(esperarValidacao(s));
+    conferir(contem(resposta, R"("tipo":"validacao")") && contem(resposta, R"("sessao":2)"),
+             "só a sessão atual recebe a validação da missão reaberta");
+}
+
+
 void processoQueTermina() {
     Mundo mundo;
     AbridorFalso abridor(mundo);
@@ -460,6 +482,7 @@ int main() {
     servidor();
     validarEReiniciar();
     validacaoEmSegundoPlano();
+    validacaoRespeitaSessao();
     processoQueTermina();
     payloadsHostis();
     return th::teste::encerrar("protocolo");

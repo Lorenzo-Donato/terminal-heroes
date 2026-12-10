@@ -9,6 +9,7 @@
 #include <future>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -62,7 +63,8 @@ private:
     // marca `repetir`, para conferir de novo o estado mais recente quando ela acabar.
     struct Validacao {
         std::future<EstadoMissao> resultado;
-        bool repetir = false;
+        std::uint32_t sessao = 0;
+        std::optional<std::uint32_t> repetir;
     };
 
     struct Estado {
@@ -76,7 +78,7 @@ private:
     std::vector<std::string> abrir(const std::string& missao, nucleo::TamanhoTerminal tamanho);
     std::vector<std::string> reiniciar(const std::string& missao);
     std::vector<std::string> tratarSessao(const Pedido& p);
-    void validar(const std::string& missao);
+    void validar(const std::string& missao, std::uint32_t sessao);
     void colherValidacoes(std::vector<std::string>& saida);
     Estado& estado(std::uint32_t id);
 

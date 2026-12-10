@@ -137,6 +137,10 @@ void lerCampos(const json& j, Pedido& p) {
         p.tamanho = tamanhoDe(j);
         return;
     case TipoPedido::Validar:
+        if (j.contains("sessao")) {
+            p.sessao = inteiro(j, "sessao", std::numeric_limits<std::uint32_t>::max());
+        }
+        [[fallthrough]];
     case TipoPedido::Reiniciar:
         p.missao = texto(j, "missao", 64, true);
         return;
@@ -259,13 +263,23 @@ std::string mensagemTrecho(std::uint32_t sessao, std::uint64_t de, const std::ve
                                                                                             json::error_handler_t::replace);
 }
 
-std::string mensagemErro(std::string_view motivo) {
-    return json{{"tipo", "erro"}, {"motivo", motivo}}.dump(-1, ' ', false, json::error_handler_t::replace);
+std::string mensagemErro(std::string_view motivo, std::uint32_t sessao) {
+    json resposta{{"tipo", "erro"}, {"motivo", motivo}};
+    if (sessao != 0) {
+        resposta["sessao"] = sessao;
+    }
+    return resposta.dump(-1, ' ', false, json::error_handler_t::replace);
 }
 
-std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estado) {
-    return json{{"tipo", "validacao"}, {"missao", missao}, {"objetivos", estado.objetivos}, {"completa", estado.completa}}
-        .dump();
+std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estado, std::uint32_t sessao) {
+    json resposta{{"tipo", "validacao"}, {"missao", missao}, {"objetivos", estado.objetivos}, {"completa", estado.completa}};
+    if (sessao != 0) {
+        resposta["sessao"] = sessao;
+    }
+    if (!estado.observados.empty()) {
+        resposta["observados"] = estado.observados;
+    }
+    return resposta.dump();
 }
 
 std::string mensagemMissaoReiniciada(std::string_view missao) {

@@ -11,6 +11,7 @@ func executar(raiz: Window) -> int:
 	_testar_modo_selecao()
 	_testar_busca()
 	_testar_conexao_compartilhada()
+	_testar_validacao_apos_reinicio()
 	_testar_terminal_vivo(raiz)
 	return falhas
 
@@ -320,3 +321,22 @@ func _grade_falsa(total: int, deslocamento: int) -> Dictionary:
 		"rolagem": {"total": total, "deslocamento": deslocamento, "visivel": 4},
 		"cursor": {"linha": 3, "coluna": 2, "visivel": true},
 		"conteudo": [[{"c": 0, "t": "a"}], [{"c": 0, "t": "b"}], [{"c": 0, "t": "c"}], [{"c": 0, "t": "$"}]]}
+
+
+func _testar_validacao_apos_reinicio() -> void:
+	var t := TerminalVivo.new()
+	var cliente := ClienteFalso.new()
+	t.cliente = cliente
+	t.sessao = 5
+	var recebidas: Array[Dictionary] = []
+	t.validacao.connect(func(resposta: Dictionary) -> void: recebidas.append(resposta))
+	var antiga := {"tipo": "validacao", "missao": t.missao, "sessao": 5, "completa": true}
+	t.reiniciar_missao()
+	t._ao_receber(antiga)
+	t._ao_receber({"tipo": "sessao_encerrada", "sessao": 5})
+	t._ao_receber(antiga)
+	t._ao_receber({"tipo": "validacao", "missao": t.missao, "completa": false})
+	conferir(recebidas.size() == 1 and recebidas[0].get("completa") == false,
+		"após o reinício, só a consulta sem sessão antiga tem resposta")
+	t.free()
+	cliente.free()

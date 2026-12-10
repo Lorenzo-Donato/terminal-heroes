@@ -33,8 +33,11 @@ static func abrir_sessao(missao: String, colunas: int, linhas: int) -> Dictionar
 
 
 ## Pede ao labd que confira os objetivos da missão no laboratório (M5).
-static func validar(missao: String) -> Dictionary:
-	return {"tipo": "validar", "missao": missao}
+static func validar(missao: String, sessao := 0) -> Dictionary:
+	var pedido := {"tipo": "validar", "missao": missao}
+	if sessao > 0:
+		pedido["sessao"] = sessao
+	return pedido
 
 
 ## Pede ao labd que volte o laboratório da missão ao estado inicial (fecha as sessões dela).
