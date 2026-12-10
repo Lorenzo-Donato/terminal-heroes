@@ -312,6 +312,7 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		t.validacao.emit({"missao": t.missao, "objetivos": [true, false], "completa": false})
 		conferir(_estacao._lista_objetivo.text.count("✓") == 1, "o painel marca os objetivos cumpridos")
 		conferir(_estacao._comemorar.visible and _estacao._comemorar.text == "✓ a", "cumprir um objetivo dá um aviso na hora")
+		_conferir_observacao_inconclusiva(t)
 		t.validacao.emit({"missao": t.missao, "objetivos": [true, true], "completa": true})
 		conferir(_estacao.progresso.completa("who-am-i") and _estacao.missao_atual() == "forgotten-manual", "concluída, o CRT passa à próxima")
 		_estacao._comemorar.limpar()
@@ -356,6 +357,14 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		print("estacao: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 		quit(0 if _falhas == 0 else 1)
 		_etapa = -1
+
+
+func _conferir_observacao_inconclusiva(t: TerminalVivo) -> void:
+	_estacao._comemorar.limpar()
+	t.validacao.emit({"missao": t.missao, "objetivos": [false, false], "observados": [false, true], "completa": false})
+	conferir(_estacao._lista_objetivo.text.count("✓") == 1, "o painel conserva o objetivo durante uma leitura inconclusiva")
+	t.validacao.emit({"missao": t.missao, "objetivos": [true, false], "observados": [true, true], "completa": false})
+	conferir(not _estacao._comemorar.ocupado(), "confirmar novamente o mesmo estado não repete o aviso")
 
 
 func _conferir_validacoes_invalidas(t: TerminalVivo) -> void:

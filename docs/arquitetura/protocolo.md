@@ -48,7 +48,7 @@ O frontend envia o nome da missão e, ao abrir um PC identificado, o ID físico 
 | labd → jogo | `sessao_encerrada` | `sessao`, `codigo` (código de saída do shell) |
 | labd → jogo | `erro` | `motivo` |
 
-A revisão de uma validação é comum às bancadas que usam a mesma conexão. A Godot só entrega revisões crescentes e reinicia a contagem quando conecta outro labd. Validações de um labd anterior continuam disponíveis enquanto a conexão não recebeu uma revisão.
+A revisão de uma validação é comum às bancadas que usam a mesma conexão. A Godot só entrega revisões crescentes e reinicia a contagem quando conecta outro labd. Validações de um labd anterior continuam disponíveis enquanto a conexão não recebeu uma revisão. Quando `observados` identifica um objetivo inconclusivo, o painel conserva a última observação confirmada. A reação de objetivo cumprido depende de uma transição confirmada de pendente para cumprido.
 
 Teclas com nome: `Enter`, `Backspace`, `Tab`, `Escape`, setas (`Up`, `Down`, `Left`, `Right`), `Home`, `End`, `Insert`, `Delete`, `PageUp`, `PageDown`, `F1` a `F12`, letras `a` a `z` (para Ctrl+C, Ctrl+D, Ctrl+Z) e, com Ctrl, `Space`, `@`, `[`, `\`, `]`, `^`, `_` e `/` (Ctrl+Espaço é a marca do Readline, Ctrl+_ desfaz). O labd traduz para as sequências do xterm.
 

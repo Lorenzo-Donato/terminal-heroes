@@ -13,16 +13,6 @@ var _fila: Array[Dictionary] = []
 var _restante := 0.0
 
 
-## Os objetivos que passaram de pendentes a cumpridos entre uma validação e a seguinte.
-static func novos_cumpridos(antes: Array, depois: Array) -> Array[int]:
-	var novos: Array[int] = []
-	for i in depois.size():
-		var era: bool = i < antes.size() and antes[i]
-		if depois[i] and not era:
-			novos.append(i)
-	return novos
-
-
 func _ready() -> void:
 	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

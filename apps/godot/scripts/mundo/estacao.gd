@@ -78,11 +78,10 @@ var roteador := RoteadorEntrada.new()
 class Bancada:
 	var terminal: TerminalVivo
 	var contexto: Dictionary = {}
-	var cumpridos: Array = []
+	var objetivos := EstadoObjetivos.new()
 	var proxima_dica := 0
 	var dica := ""
 	var validar_em := -1.0
-	var avisar_cumpridos := false
 
 var _bancadas: Dictionary[String, Bancada] = {}
 var _bancada: Bancada
@@ -451,8 +450,7 @@ func sair_do_terminal() -> void:
 func _ao_abrir_missao(contexto: Dictionary, bancada: Bancada) -> void:
 	bancada.contexto = contexto.duplicate()
 	bancada.contexto["missao"] = bancada.terminal.missao
-	bancada.cumpridos = []
-	bancada.avisar_cumpridos = false
+	bancada.objetivos.limpar()
 	bancada.proxima_dica = 0
 	bancada.dica = ""
 	if bancada == _bancada:
@@ -480,8 +478,7 @@ func _desenhar_painel() -> void:
 	var objetivos: Array = contexto.get("objetivos", [])
 	var linhas := PackedStringArray()
 	for i in objetivos.size():
-		var feito: bool = i < _bancada.cumpridos.size() and _bancada.cumpridos[i]
-		linhas.append(("✓ " if feito else "• ") + str(objetivos[i]))
+		linhas.append(("✓ " if _bancada.objetivos.cumprido(i) else "• ") + str(objetivos[i]))
 	if not missao.is_empty() and progresso.completa(missao):
 		var parabens := str(Campanha.PARABENS.get(missao, "Relatório entregue a Aurora."))
 		linhas.append("\n" + parabens)
@@ -499,14 +496,11 @@ func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
 	var objetivos: Array = bancada.contexto.get("objetivos", [])
 	if not _validacao_valida(estado, objetivos.size()):
 		return
-	var cumpridos: Array = estado["objetivos"]
-	if bancada.avisar_cumpridos and bancada == _bancada:
-		for i in Aviso.novos_cumpridos(bancada.cumpridos, cumpridos):
-			if i < objetivos.size():
-				_comemorar.avisar("✓ " + str(objetivos[i]))
-				_ao_evento(EventosMissao.Evento.new(missao, EventosMissao.Gatilho.OBJETIVO_CONCLUIDO, i))
-	bancada.avisar_cumpridos = true
-	bancada.cumpridos = cumpridos
+	var novos := bancada.objetivos.atualizar(estado["objetivos"], estado.get("observados", []))
+	if bancada == _bancada:
+		for i in novos:
+			_comemorar.avisar("✓ " + str(objetivos[i]))
+			_ao_evento(EventosMissao.Evento.new(missao, EventosMissao.Gatilho.OBJETIVO_CONCLUIDO, i))
 	if estado["completa"] and (missao == REVISAO or missao in Campanha.MISSOES) and not progresso.completa(missao):
 		bancada.dica = ""
 		concluir_missao(missao)
@@ -611,8 +605,7 @@ func _repor_progresso(missao: String) -> void:
 	progresso.marcar(missao, false)
 	aplicar_mundo(false)
 	if _bancada != null and _bancada.contexto.get("missao", "") == missao:
-		_bancada.cumpridos = []
-		_bancada.avisar_cumpridos = false
+		_bancada.objetivos.limpar()
 		_atualizar_painel()
 
 
