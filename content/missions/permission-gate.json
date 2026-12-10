@@ -49,7 +49,7 @@
         "tee",
         "/srv/oficina/LEIA-ME.txt"
       ],
-      "entrada": "O controlador da porta roda como o usuário porta, do grupo oficina,\ne precisa ler /srv/oficina/porta.conf para abrir a porta.\nAlguém mexeu nas permissões desse arquivo e a porta travou.\n\nRegras da oficina:\n- quem é da oficina pode ler a configuração;\n- quem é de fora (o visitante, por exemplo) não pode ler;\n- só o dono do arquivo pode alterá-lo.\n\nComandos que ajudam: ls -l, stat, id, groups, chmod, chgrp.\n"
+      "entrada": "O controlador da porta roda como o usuário\nporta, do grupo oficina, e precisa ler\n/srv/oficina/porta.conf para abrir a porta.\nAlguém mexeu nas permissões desse arquivo e\na porta travou.\n\nRegras da oficina:\n- quem é da oficina pode ler a configuração;\n- quem é de fora (o visitante, por exemplo)\n  não pode ler;\n- só o dono do arquivo pode alterá-lo.\n\nComandos que ajudam: ls -l, stat, id,\ngroups, chmod, chgrp.\n"
     },
     {
       "como": "root",

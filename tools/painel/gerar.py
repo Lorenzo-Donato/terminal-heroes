@@ -32,6 +32,8 @@ LIMITE_CCN = 15        # complexidade ciclomática por função (McCabe/NIST: 10
 LIMITE_LINHAS = 80     # linhas por função
 LIMITE_PARAMETROS = 6  # acima disso, agrupe num struct
 LIMITE_ARQUIVO = 800   # linhas por arquivo-fonte
+LIMITE_COLUNAS = 44    # textos de missão em .txt: cabem no terminal acoplado sem quebrar palavras
+MISSOES = RAIZ / "content" / "missions"
 
 # ADR 0007: portas no núcleo, adaptadores e domínio só dependem dele, só o app junta tudo.
 CAMADAS = {
@@ -256,6 +258,28 @@ def checar_limites(analise: dict[Path, tuple[int, list[Funcao]]]) -> list[Checag
     ]
 
 
+def linhas_lidas(passo: dict) -> list[str]:
+    """As linhas que o jogador lê de um passo de preparação: o texto de um .txt ou o que o
+    .bash_aliases imprime. Registros (.log) ficam de fora, porque grep confere linha a linha."""
+    destino = (passo.get("comando") or [""])[-1]
+    texto = passo.get("entrada", "")
+    if destino.endswith(".bash_aliases"):
+        impresso = re.findall(r"printf '(.*)'", texto)
+        texto = re.sub(r"\\033\[[0-9;]*m", "", "".join(impresso)).replace("\\n", "\n")
+    elif not destino.endswith(".txt"):
+        return []
+    return texto.splitlines()
+
+
+def checar_textos_missao() -> Checagem:
+    violacoes = []
+    for arquivo in sorted(MISSOES.glob("*.json")):
+        for i, passo in enumerate(json.loads(arquivo.read_text(encoding="utf-8")).get("preparacao", [])):
+            violacoes += [f"{rel(arquivo)} preparacao[{i}]: {len(l)} colunas: {l.strip()[:30]}…"
+                          for l in linhas_lidas(passo) if len(l) > LIMITE_COLUNAS]
+    return Checagem("Textos de missão", f"Linhas dos .txt e do recado inicial ≤ {LIMITE_COLUNAS} colunas", violacoes)
+
+
 def checar_testes_por_modulo(testes: list[dict]) -> Checagem:
     cobertos = {m for t in testes for m in t["modulos"]}
     faltando = [f"{m} não é incluído por nenhum teste" for m in ORDEM if m not in cobertos]
@@ -275,6 +299,7 @@ def fitness(modulos, analise, testes) -> list[Checagem]:
                  procurar(codigo, re.compile(r'"podman"'), lambda a: a.stem == "comando_podman")),
         *checar_limites(analise),
         checar_testes_por_modulo(testes),
+        checar_textos_missao(),
     ]
 
 

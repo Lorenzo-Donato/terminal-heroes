@@ -108,7 +108,7 @@
         "tee",
         "/home/penguin/estacao/diario/2026-12-08.txt"
       ],
-      "entrada": "08/12: o rádio anunciou a tempestade. Hora do backup.\n"
+      "entrada": "08/12: o rádio anunciou a tempestade.\nHora do backup.\n"
     },
     {
       "como": "root",
@@ -116,7 +116,7 @@
         "tee",
         "/srv/.gabarito-backup/diario.txt"
       ],
-      "entrada": "08/12: o rádio anunciou a tempestade. Hora do backup.\n"
+      "entrada": "08/12: o rádio anunciou a tempestade.\nHora do backup.\n"
     },
     {
       "como": "penguin",
@@ -124,7 +124,7 @@
         "tee",
         "/home/penguin/estacao/LEIA-ME.txt"
       ],
-      "entrada": "Vem tempestade aí, e o disco da estação pode não aguentar. O disco de backup fica em /srv/backup.\n\nO chefe pediu:\n  1. a pasta mapas inteira (com tudo que tem dentro) copiada para /srv/backup\n  2. o diário mais recente copiado para /srv/backup com o nome diario.txt\n  3. o caminho completo da pasta onde está o mapa do farol, gravado em ~/caminho.txt\n\nÉ cópia, não mudança: tudo continua aqui também.\nComandos que ajudam: cd, pwd, ls e cp.\n"
+      "entrada": "Vem tempestade aí, e o disco da estação pode\nnão aguentar. O disco de backup fica em\n/srv/backup.\n\nO chefe pediu:\n  1. a pasta mapas inteira (com tudo que tem\n     dentro) copiada para /srv/backup\n  2. o diário mais recente copiado para\n     /srv/backup com o nome diario.txt\n  3. o caminho completo da pasta onde está o\n     mapa do farol, gravado em ~/caminho.txt\n\nÉ cópia, não mudança: tudo continua aqui\ntambém.\nComandos que ajudam: cd, pwd, ls e cp.\n"
     }
   ],
   "objetivos": [

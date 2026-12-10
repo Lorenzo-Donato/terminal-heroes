@@ -5,6 +5,7 @@
 ## [0.3.0] - 2026-12-10
 
 - Licença MIT.
+- Os textos das missões (bem-vindo.txt, LEIA-ME.txt e o recado do terminal) quebram entre palavras em até 44 colunas e cabem no terminal acoplado; antes, o `cat` cortava palavras no meio ("pass / os"). Uma checagem de fitness barra linhas mais largas nesses textos. Os registros `.log` continuam como estavam, porque grep confere linha a linha.
 
 ### Instaladores
 
