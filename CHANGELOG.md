@@ -4,6 +4,20 @@
 
 - Licença MIT.
 
+### Operation: Keyboard First (terminal pelo teclado)
+
+- Atalhos do terminal separados dos do shell ([ADR 0013](docs/adr/0013-terminal-pelo-teclado.md)): o emulador só fica com Ctrl+Shift, Shift com as teclas de rolagem e Ctrl+=/-/0. **Ctrl+V não cola mais** (vai ao programa, como em qualquer terminal); cole com Ctrl+Shift+V ou com o botão direito. Ctrl+C com seleção continua copiando, e dá para desligar em Configurações.
+- Ctrl+_ (desfazer), Ctrl+Espaço (marca), Ctrl+\, Ctrl+] e Ctrl+@ chegam ao programa com os bytes do xterm.
+- Histórico: Shift+↑/↓ rolam uma linha, além de Shift+PgUp/PgDn/Home/End. Na tela alternativa (Vim, Less) essas teclas vão ao programa. Saída nova não arrasta a vista para o fim, e um aviso "↓ nova saída abaixo" aparece embaixo, fora do texto.
+- Busca no histórico (Ctrl+Shift+F) feita pela libghostty-vt: digitar já procura, Enter vai à ocorrência anterior, Shift+Enter à seguinte, com "3 de 12" e destaque.
+- Seleção só pelo teclado (Ctrl+Shift+Espaço), como o copy mode do tmux: hjkl ou setas, 0 e $, g e G, PgUp e PgDn, v marca, y copia. Copiar além da tela (pelo teclado ou pelo mouse) pede o texto ao labd (pedido `trecho`).
+- Colar usa o codificador da libghostty-vt: com o bracketed paste ligado, um texto de várias linhas não é executado linha a linha.
+- Referência de atalhos (Ctrl+Shift+H) e modo purista (Ctrl+Shift+P): só o terminal, sem painel nem linha de dicas; F1 mostra o painel com a dica por alguns segundos.
+- Configurações novas, salvas: estilo do cursor (bloco, barra, sublinhado), cursor piscando ou não, contraste alto, modo purista, Ctrl+C copiando e linhas de histórico (5.000, 10.000 ou 50.000; `labd servir --historico N`). A letra mudada com Ctrl+=/- dentro do jogo também fica salva.
+- Desenho mais leve: um trecho ASCII sai num só `draw_string`, o cursor só pede redesenho quando pisca e o cliente separa as linhas do labd com `find()` em vez de olhar byte a byte em GDScript. Texto com antialiasing em tons de cinza, mais legível.
+- Sem foco, o cursor vira um contorno em vez de sumir.
+- Limitações conhecidas: a grade ainda vai inteira a cada mudança de tela; a busca diferencia acentos (só letras ASCII são comparadas sem maiúsculas); ao copiar além da tela, o corte da primeira e da última linha é por caractere, aproximado quando há caracteres largos antes dele; os atalhos não são configuráveis tecla a tecla.
+
 ### Antarctic Shield: segurança do laboratório (Ciclo A, primeira parte)
 
 - Laboratório com teto de 1024 descritores abertos (limite rígido) e sem core dump.

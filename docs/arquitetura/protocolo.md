@@ -4,7 +4,7 @@ Estado: **implementado e testado** (versão 1, M2). Código em `libs/labd/src/pr
 
 ## Transporte
 
-- A Godot inicia o labd como processo filho (`labd servir`, via `OS.execute_with_pipe`) e conversa pelo stdin/stdout dele ([ADR 0009](../adr/0009-protocolo-por-stdio.md)). Nenhum socket é aberto: só os dois processos enxergam o canal.
+- A Godot inicia o labd como processo filho (`labd servir`, ou `labd servir --historico N` para guardar de 1.000 a 100.000 linhas de histórico por terminal, via `OS.execute_with_pipe`) e conversa pelo stdin/stdout dele ([ADR 0009](../adr/0009-protocolo-por-stdio.md)). Nenhum socket é aberto: só os dois processos enxergam o canal.
 - Mensagens JSON, uma por linha (JSON Lines), UTF-8. O stdout do labd é só do protocolo; diagnósticos vão para o stderr.
 - Dados binários do terminal nunca passam crus: o labd envia o estado da grade, já interpretado pela libghostty-vt.
 - Quando o stdin fecha (a Godot saiu), o labd encerra as sessões e termina. O laboratório continua existindo, então o progresso dentro dele não se perde.
@@ -34,6 +34,10 @@ O frontend envia **intenções** com identificadores do conteúdo (`missao`). O 
 | jogo → labd | `colar` | `sessao`, `texto` |
 | jogo → labd | `redimensionar` | `sessao`, `colunas`, `linhas` |
 | jogo → labd | `rolar` | `sessao` e **ou** `linhas` (inteiro; negativo sobe no histórico, até ±10.000) **ou** `fim: true` (volta ao fim) |
+| jogo → labd | `buscar` | `sessao`, `texto` (até 256 bytes; maiúsculas e minúsculas ASCII iguais), `para_cima` (padrão `true`: para o conteúdo mais antigo; `false`: para o mais novo). Quem procura é a libghostty-vt ([ADR 0013](../adr/0013-terminal-pelo-teclado.md)); o mesmo termo de novo vai à ocorrência seguinte, e a vista rola até ela |
+| labd → jogo | `busca` | `sessao`, `texto`, `linha` (no histórico, como `rolagem`; -1 se não achou), `coluna`, `comprimento`, `indice` (de 1, a mais antiga, até `total`), `total` |
+| jogo → labd | `trecho` | `sessao`, `de`, `ate` (linhas do histórico, contadas do topo) |
+| labd → jogo | `trecho` | `sessao`, `de`, `linhas` (texto de cada linha, sem espaços à direita; até 20.000 linhas e 1 MiB) |
 | jogo → labd | `ocultar` / `mostrar` | `sessao`. Oculta, a sessão continua viva, mas não manda grade; `mostrar` manda a grade atual. |
 | jogo → labd | `fechar` | `sessao` |
 | jogo → labd | `validar` | `missao`. O labd confere os objetivos no laboratório, de fora da sessão do jogador ([ADR 0006](../adr/0006-validacao-por-estado-de-fora.md)). Roda em segundo plano: o terminal continua respondendo, a resposta chega quando acabar, e pedidos que chegam no meio viram uma só conferência a mais |
@@ -44,9 +48,9 @@ O frontend envia **intenções** com identificadores do conteúdo (`missao`). O 
 | labd → jogo | `sessao_encerrada` | `sessao`, `codigo` (código de saída do shell) |
 | labd → jogo | `erro` | `motivo` |
 
-Teclas com nome: `Enter`, `Backspace`, `Tab`, `Escape`, setas (`Up`, `Down`, `Left`, `Right`), `Home`, `End`, `Insert`, `Delete`, `PageUp`, `PageDown`, `F1` a `F12` e letras `a` a `z` (para Ctrl+C, Ctrl+D, Ctrl+Z). O labd traduz para as sequências do xterm.
+Teclas com nome: `Enter`, `Backspace`, `Tab`, `Escape`, setas (`Up`, `Down`, `Left`, `Right`), `Home`, `End`, `Insert`, `Delete`, `PageUp`, `PageDown`, `F1` a `F12`, letras `a` a `z` (para Ctrl+C, Ctrl+D, Ctrl+Z) e, com Ctrl, `Space`, `@`, `[`, `\`, `]`, `^`, `_` e `/` (Ctrl+Espaço é a marca do Readline, Ctrl+_ desfaz). O labd traduz para as sequências do xterm.
 
-Texto digitado ou colado passa por um filtro: quebras de linha viram Enter e caracteres de controle, ESC incluído, são descartados. Colar não consegue injetar sequências de escape no terminal.
+Texto digitado ou colado passa por um filtro: quebras de linha viram Enter e caracteres de controle, ESC incluído, são descartados. Colar ainda passa pelo codificador de colagem da libghostty-vt, que põe o texto entre `ESC[200~` e `ESC[201~` quando o programa ligou o bracketed paste (modo 2004): o Bash não executa linha por linha um texto colado com várias linhas. Colar não consegue injetar sequências de escape no terminal.
 
 ### A grade
 
@@ -84,5 +88,6 @@ Células em branco sem cor de fundo não viram trecho. A `revisao` só cresce. U
 
 ## Próximos passos
 
-- Codificar teclas com o codificador da libghostty-vt, que conhece os modos do terminal (cursor de aplicação, protocolo de teclado Kitty) e o bracketed paste.
+- Codificar teclas com o codificador da libghostty-vt, que conhece os modos do terminal (cursor de aplicação, protocolo de teclado Kitty).
+- Mandar só as linhas que mudaram, em vez da grade inteira.
 - Windows: named pipe ou o mesmo stdio (M6).
