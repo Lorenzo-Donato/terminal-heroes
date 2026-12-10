@@ -72,7 +72,8 @@ inline constexpr std::size_t maximoBusca = 256; // bytes do termo de busca
                                               std::string_view missao = {});
 [[nodiscard]] std::string mensagemSessaoEncerrada(std::uint32_t sessao, int codigo);
 [[nodiscard]] std::string mensagemErro(std::string_view motivo, std::uint32_t sessao = 0, std::string_view terminal = {});
-[[nodiscard]] std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estado, std::uint32_t sessao = 0);
+[[nodiscard]] std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estado,
+                                             std::uint32_t sessao, std::uint32_t revisao);
 [[nodiscard]] std::string mensagemMissaoReiniciada(std::string_view missao);
 
 // Resultado de uma busca no histórico: linha (-1 = nada), coluna, comprimento, índice e total.

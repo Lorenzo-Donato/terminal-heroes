@@ -12,9 +12,16 @@ namespace {
 
 using json = nlohmann::json;
 
+constexpr int versaoManifesto = 1;
 constexpr std::size_t maximoTexto = 4096;
 constexpr std::size_t maximoEntrada = 64 * 1024;
 constexpr std::size_t maximoItens = 64;
+
+void exigirVersaoSuportada(const json& j) {
+    if (const auto it = j.find("versao"); it != j.end() && (!it->is_number() || *it != versaoManifesto)) {
+        throw ErroManifesto("versão de manifesto não suportada");
+    }
+}
 
 std::string texto(const json& j, const char* campo, bool obrigatorio = true, std::size_t maximo = maximoTexto) {
     const auto it = j.find(campo);
@@ -140,6 +147,7 @@ Manifesto lerManifesto(std::string_view conteudo) {
     if (j.is_discarded() || !j.is_object()) {
         throw ErroManifesto("manifesto não é um objeto JSON");
     }
+    exigirVersaoSuportada(j);
     Manifesto m{texto(j, "nome"), texto(j, "laboratorio"), texto(j, "usuario"), texto(j, "host"), texto(j, "titulo"),
                 {}, {}, {}};
     if (m.nome.empty() || m.nome.size() > 64 || !nucleo::nomeLaboratorioValido(m.laboratorio) ||

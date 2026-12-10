@@ -12,6 +12,7 @@ const INSTALAR := "o labd não está instalado. Rode o instalador do Terminal He
 
 ## Linhas de histórico por terminal (labd servir --historico). Configuracoes aplica.
 const HISTORICO_PADRAO := 10000
+const MAXIMA_REVISAO := 0xffffffff # uint32 no labd
 static var historico := HISTORICO_PADRAO
 
 var _canal: FileAccess
@@ -20,6 +21,7 @@ var _pid := -1
 var _pendente := PackedByteArray()
 var _no_wsl := false
 var _respondeu := false
+var _ultima_revisao_validacao := 0
 
 
 ## Caminho do labd: variável TH_LABD, ou o padrão de cada sistema. No Windows o labd roda dentro do
@@ -144,9 +146,28 @@ func _ler_disponivel() -> void:
 
 func _entregar(linha: String) -> void:
 	var mensagem := ProtocoloLabd.decodificar(linha)
-	if not mensagem.is_empty():
-		_respondeu = true
-		mensagem_recebida.emit(mensagem)
+	if mensagem.is_empty():
+		return
+	if mensagem.get("tipo", "") == "validacao" and not _aceitar_revisao(mensagem):
+		return
+	_respondeu = true
+	mensagem_recebida.emit(mensagem)
+
+
+## Um labd antigo envia todas as validações sem revisão. Um novo as numera por conexão.
+func _aceitar_revisao(mensagem: Dictionary) -> bool:
+	if not mensagem.has("revisao"):
+		return _ultima_revisao_validacao == 0
+	var valor: Variant = mensagem["revisao"]
+	if not (valor is int or valor is float):
+		return false
+	var revisao := float(valor)
+	if not is_finite(revisao) or revisao != floorf(revisao) or revisao > MAXIMA_REVISAO:
+		return false
+	if revisao <= _ultima_revisao_validacao:
+		return false
+	_ultima_revisao_validacao = int(revisao)
+	return true
 
 
 func _encerrar(motivo: String) -> void:
@@ -162,6 +183,7 @@ func encerrar() -> void:
 	_erros = null
 	_pid = -1
 	_pendente.clear()
+	_ultima_revisao_validacao = 0
 
 
 func _exit_tree() -> void:

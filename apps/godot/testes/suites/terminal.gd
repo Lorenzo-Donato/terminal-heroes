@@ -3,6 +3,7 @@ extends "res://testes/suites/base.gd"
 
 func executar(raiz: Window) -> int:
 	_testar_cliente()
+	_testar_revisoes_da_validacao()
 	_testar_teclas()
 	_testar_mensagens()
 	_testar_grade()
@@ -41,6 +42,24 @@ func _testar_cliente() -> void:
 	var distro := ClienteLabd.comando("Windows", "/x/labd", "Debian")
 	conferir(distro.slice(0, 3) == PackedStringArray(["wsl.exe", "--distribution", "Debian"]), "a distribuição do WSL pode ser escolhida")
 	conferir(ClienteLabd.comando("Windows", "C:/x/labd.exe")[0] == "C:/x/labd.exe", "um .exe roda direto no Windows")
+
+
+func _testar_revisoes_da_validacao() -> void:
+	var cliente := ClienteLabd.new()
+	var recebidas: Array[int] = []
+	cliente.mensagem_recebida.connect(func(m: Dictionary) -> void: recebidas.append(int(m.get("revisao", 0))))
+	var base := {"tipo": "validacao", "missao": "two-penguin-review", "sessao": 7}
+	cliente._entregar(ProtocoloLabd.codificar(base))
+	cliente._entregar(ProtocoloLabd.codificar(base.merged({"revisao": 2})))
+	for atrasada in [{"revisao": 2}, {"sessao": 8, "revisao": 1}, {"revisao": 2.5},
+		{"revisao": "3"}, {"revisao": 0x100000000}, {}]:
+		cliente._entregar(ProtocoloLabd.codificar(base.merged(atrasada, true)))
+	cliente._entregar(ProtocoloLabd.codificar(base.merged({"revisao": 3})))
+	conferir(recebidas == [0, 2, 3], "validação antiga, duplicada ou inválida não é reaplicada entre bancadas")
+	cliente.encerrar()
+	cliente._entregar(ProtocoloLabd.codificar(base.merged({"revisao": 1})))
+	conferir(recebidas == [0, 2, 3, 1], "outra conexão começa com uma nova sequência de validações")
+	cliente.free()
 
 
 func _testar_teclas() -> void:

@@ -7,6 +7,7 @@ func executar(raiz: Window) -> int:
 	_testar_gerador()
 	_testar_roteador()
 	_testar_aviso(raiz)
+	_testar_estado_objetivos()
 	_testar_progresso()
 	_testar_eventos()
 	_testar_observador_radio()
@@ -153,9 +154,6 @@ func _testar_roteador() -> void:
 
 
 func _testar_aviso(raiz: Window) -> void:
-	conferir(Aviso.novos_cumpridos([], [true, false, true]) == [0, 2], "aviso: tudo que já vem cumprido é novo contra o vazio")
-	conferir(Aviso.novos_cumpridos([true, false, true], [true, true, true]) == [1], "aviso: só o que acabou de ser cumprido")
-	conferir(Aviso.novos_cumpridos([true, true], [false, true]).is_empty(), "aviso: desfazer um objetivo não avisa")
 	var aviso := Aviso.new()
 	raiz.add_child(aviso)
 	aviso.avisar("✓ um")
@@ -166,6 +164,19 @@ func _testar_aviso(raiz: Window) -> void:
 	aviso._process(Aviso.DURACAO + 0.01)
 	conferir(not aviso.visible and not aviso.ocupado(), "aviso: fila vazia, some")
 	aviso.free()
+
+
+func _testar_estado_objetivos() -> void:
+	var estado := EstadoObjetivos.new()
+	conferir(estado.atualizar([false, true], [true, false]).is_empty() and not estado.cumprido(1),
+		"a primeira observação só estabelece o estado e ignora valores inconclusivos")
+	conferir(estado.atualizar([true, true], [true, true]) == [0], "só a passagem de pendente a cumprido gera reação")
+	conferir(estado.atualizar([false, false], [false, true]).is_empty(), "uma perda confirmada não gera aviso de conclusão")
+	conferir(estado.cumprido(0) and not estado.cumprido(1), "uma leitura inconclusiva preserva o objetivo cumprido")
+	conferir(estado.atualizar([true, true], []) == [1], "a recuperação confirmada gera uma nova reação")
+	estado.limpar()
+	conferir(not estado.cumprido(0) and estado.atualizar([true, true], []).is_empty(),
+		"o reinício descarta as leituras anteriores e a primeira validação volta a ser silenciosa")
 
 
 func _testar_progresso() -> void:

@@ -4,6 +4,7 @@ Manifestos declarativos das missões, conforme o [ADR 0006](../../docs/adr/0006-
 
 ```json
 {
+  "versao": 1,
   "nome": "permission-gate",            // o que o jogo manda em abrir_sessao (igual ao nome do arquivo)
   "laboratorio": "th-permission-gate",  // contêiner da missão
   "usuario": "penguin",                 // quem joga (nunca root)
@@ -21,6 +22,7 @@ Manifestos declarativos das missões, conforme o [ADR 0006](../../docs/adr/0006-
 }
 ```
 
+- **Versão do formato.** O schema exige `"versao": 1` nos manifestos do repositório. O labd ainda lê documentos legados sem esse campo como versão 1 e recusa versões incompatíveis.
 - **Terminais** podem ser declarados em `terminais`, com até quatro perfis `{"id", "usuario", "papel"}`. O jogo envia a identidade do PC e o labd escolhe a conta do perfil. Todos usam o laboratório da mesma missão. Os manifestos sem perfis continuam disponíveis no CRT com a conta padrão.
 - **Comandos** são vetores de argumentos, sem shell. A raiz do laboratório é só leitura: usuários e grupos nascem na imagem ([lab-debian](../../environments/lab-debian/Containerfile)); a preparação cria arquivos em `/home`, `/srv` e `/tmp`.
 - **Verificações** rodam cada uma como a identidade dela (`podman exec --user`), fora da sessão do jogador. Conferem o acesso efetivo: `espera: sucesso` quando aquela identidade deve conseguir, `falha` quando deve continuar impedida. `saida`, se presente, precisa ser o stdout exato.

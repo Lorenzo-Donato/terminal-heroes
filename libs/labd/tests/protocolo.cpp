@@ -390,8 +390,8 @@ void validacaoEmSegundoPlano() {
     conferir(durante.size() == 1 && contem(durante[0], R"("tipo":"grade")"), "o terminal segue respondendo durante a validação");
     conferir(mundo.recebido == "ls", "e as teclas chegam ao shell");
     abridor.segurar(false);
-    conferir(contem(uma(esperarValidacao(s)), R"("tipo":"validacao")"), "a validação chega numa bombeada");
-    conferir(contem(uma(esperarValidacao(s)), R"("tipo":"validacao")"), "e os pedidos do meio viram uma conferência a mais");
+    conferir(contem(uma(esperarValidacao(s)), R"("revisao":1)"), "a primeira validação recebe a revisão 1");
+    conferir(contem(uma(esperarValidacao(s)), R"("revisao":2)"), "a conferência aglutinada recebe a revisão 2");
     for (int i = 0; i < 20 && s.validando(); ++i) {
         s.bombear(0ms);
         std::this_thread::sleep_for(10ms);
@@ -407,6 +407,8 @@ void validacaoEmSegundoPlano() {
     soltar.join();
     conferir(reiniciada.size() == 2 && !s.validando(), "reiniciar espera a validação e descarta o resultado antigo");
     conferir(s.bombear(0ms).empty(), "nenhum resultado velho depois de reiniciar");
+    s.receber(R"({"tipo":"validar","missao":"porta"})");
+    conferir(contem(uma(esperarValidacao(s)), R"("revisao":3)"), "a revisão continua a avançar depois do reinício da missão");
 }
 
 void validacaoRespeitaSessao() {
