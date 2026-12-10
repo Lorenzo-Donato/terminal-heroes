@@ -26,13 +26,13 @@ Cada ciclo termina numa versão jogável, com testes, documentação e o que fic
 
 ### Ciclo A — Antarctic Shield (segurança crítica)
 
-- [ ] Auditoria do isolamento em execução: rootless, namespaces, capacidades, seccomp, `no-new-privileges`, nenhum acesso ao host
-- [ ] Limites reais de processos, threads, CPU, memória, swap, armazenamento, inodes e descritores, testados com cargas finitas
+- [x] Auditoria do isolamento em execução: rootless, namespaces, capacidades, seccomp, `no-new-privileges`, nenhum acesso ao host (`integracao_seguranca`)
+- [x] Limites reais de processos, threads, CPU, memória, swap, armazenamento, inodes e descritores, testados com cargas finitas (inodes pelo cgroup de memória: o Podman 4.9 não aceita `nr_inodes`)
 - [ ] Limite agregado de laboratórios, sessões, buffers, históricos e filas
 - [ ] Filesystem base, ferramentas de validação, imagens e metadados protegidos
 - [ ] Injeção de argumentos, path traversal, links simbólicos, payloads malformados, sequências de escape
-- [ ] Supervisão e recuperação independentes do shell: encerrar, restaurar ou recriar um laboratório travado sem reiniciar o jogo
-- [ ] Limpeza de processos e laboratórios órfãos
+- [x] Supervisão e recuperação independentes do shell: encerrar, restaurar ou recriar um laboratório travado sem reiniciar o jogo
+- [x] Limpeza de processos e laboratórios órfãos (ao abrir o jogo e a cada instalação)
 - [ ] Modelo de ameaças atualizado e testes de segurança
 
 ### Ciclo B — The Penguin Brain (Terminal Brain Engine)
@@ -60,7 +60,8 @@ Cada ciclo termina numa versão jogável, com testes, documentação e o que fic
 - [ ] ABNT2, AltGr, acentos, teclas mortas e Unicode; atalhos sem conflito com programas interativos
 - [ ] Português e inglês
 - [x] Tela inicial, jogos salvos e configurações (0.2.0)
-- [ ] Instalador que se atualiza e executável do jogo; diagnóstico de primeira execução
+- [x] Instalador que se atualiza e executável do jogo (0.2.0)
+- [ ] Diagnóstico de primeira execução
 - [ ] CI/CD, dependências, análise de vulnerabilidades e releases
 
 ### Ciclo E — Beyond the Terminal (preparar, não implementar tudo)

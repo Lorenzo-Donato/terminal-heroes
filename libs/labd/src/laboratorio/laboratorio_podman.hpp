@@ -49,10 +49,10 @@ private:
 // Lança ErroLaboratorio se o Podman não for rootless de verdade (veja rootlessConfirmado).
 void exigirRootless(nucleo::ExecutorDeProcessos& executor);
 
-// Remove todos os laboratórios com o rótulo do jogo (sobras de execuções interrompidas), depois de
-// conferir que o Podman é rootless.
+// Remove os laboratórios com o rótulo do jogo (sobras de execuções interrompidas, de testes ou de
+// missões que não existem mais), menos os de `manter`, depois de conferir que o Podman é rootless.
 // Devolve os nomes removidos.
-std::vector<std::string> limparOrfaos(nucleo::ExecutorDeProcessos& executor);
+std::vector<std::string> limparOrfaos(nucleo::ExecutorDeProcessos& executor, const std::vector<std::string>& manter = {});
 
 [[nodiscard]] bool imagemExiste(nucleo::ExecutorDeProcessos& executor, const std::string& tag);
 

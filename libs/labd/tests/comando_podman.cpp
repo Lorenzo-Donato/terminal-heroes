@@ -99,6 +99,19 @@ void criar() {
              "teto de disco configurável");
 }
 
+// Tetos fixos e o que nunca pode aparecer na criação do laboratório.
+void endurecimento() {
+    using namespace th::laboratorio;
+    const auto argumentos = argumentosCriar({"th-x", "lab:1", {}});
+    conferir(contem(argumentos, "--ulimit=nofile=1024:1024"), "descritores abertos limitados");
+    conferir(contem(argumentos, "--ulimit=core=0:0"), "sem core dump");
+    conferir(!algumComeca(argumentos, "--security-opt=seccomp") && !algumComeca(argumentos, "--security-opt=label=disable") &&
+                 !algumComeca(argumentos, "--security-opt=apparmor=unconfined") && !algumComeca(argumentos, "--userns=host") &&
+                 !algumComeca(argumentos, "--pid=host") && !algumComeca(argumentos, "--ipc=host") &&
+                 !algumComeca(argumentos, "--uts=host") && !algumComeca(argumentos, "--device"),
+             "seccomp, SELinux e AppArmor padrão; nenhum namespace nem dispositivo do host");
+}
+
 void rootlessERotulo() {
     using namespace th::laboratorio;
     conferir(rootlessConfirmado("true 0:1000 1:100000\n"), "rootless com mapa de UIDs");
@@ -186,6 +199,7 @@ void consultasEImagem() {
 int main() {
     identificadores();
     criar();
+    endurecimento();
     rootlessERotulo();
     executar();
     sessao();

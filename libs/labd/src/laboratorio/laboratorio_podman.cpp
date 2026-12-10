@@ -1,5 +1,7 @@
 #include "laboratorio/laboratorio_podman.hpp"
 
+#include <algorithm>
+
 #include "nucleo/identificadores.hpp"
 
 #include <sstream>
@@ -160,7 +162,7 @@ void LaboratorioPodman::remover() {
     }
 }
 
-std::vector<std::string> limparOrfaos(nucleo::ExecutorDeProcessos& executor) {
+std::vector<std::string> limparOrfaos(nucleo::ExecutorDeProcessos& executor, const std::vector<std::string>& manter) {
     exigirRootless(executor);
     const nucleo::ResultadoProcesso lista = rodar(executor, argumentosListar(), prazoCurto);
     if (!lista.sucesso()) {
@@ -169,7 +171,8 @@ std::vector<std::string> limparOrfaos(nucleo::ExecutorDeProcessos& executor) {
     std::vector<std::string> removidos;
     std::istringstream linhas(lista.saida);
     for (std::string nome; std::getline(linhas, nome);) {
-        if (nucleo::nomeLaboratorioValido(nome) && rodar(executor, argumentosRemover(nome), prazoCurto).sucesso()) {
+        const bool mantido = std::find(manter.begin(), manter.end(), nome) != manter.end();
+        if (!mantido && nucleo::nomeLaboratorioValido(nome) && rodar(executor, argumentosRemover(nome), prazoCurto).sucesso()) {
             removidos.push_back(nome);
         }
     }
