@@ -380,6 +380,48 @@ void processoQueTermina() {
 
 } // namespace
 
+// Payloads hostis ou malformados (Ciclo A): cada um vira uma resposta de erro, nada lança, nada trava e
+// o servidor continua atendendo. A missão é sempre procurada numa tabela embutida, então um nome com
+// "../" ou bytes estranhos é só uma missão desconhecida, nunca um caminho.
+void payloadsHostis() {
+    Mundo mundo;
+    AbridorFalso abridor(mundo);
+    th::protocolo::Servidor s(abridor, "0.1.0");
+    (void)s.receber(R"({"tipo":"ola","versao":1})");
+    const std::string profundo = std::string(30000, '[') + std::string(30000, ']');
+    const std::vector<std::string> hostis{
+        "", "null", "[]", "42", "\"ola\"", "{", "}", "{\"tipo\":1}", "{\"tipo\":null}", "{\"tipo\":[\"ola\"]}",
+        R"({"tipo":"desconhecido"})",
+        R"({"tipo":"teclar","sessao":-1,"texto":"x"})",
+        R"({"tipo":"teclar","sessao":1e30,"texto":"x"})",
+        R"({"tipo":"teclar","sessao":"1","texto":"x"})",
+        R"({"tipo":"teclar","sessao":1,"texto":42})",
+        R"({"tipo":"colar","sessao":1,"texto":")" + std::string(th::protocolo::maximoTexto + 1, 'a') + R"("})",
+        R"({"tipo":"abrir_sessao","missao":"../../etc/passwd","colunas":80,"linhas":24})",
+        R"({"tipo":"abrir_sessao","missao":"treino\u0000","colunas":80,"linhas":24})",
+        R"({"tipo":"abrir_sessao","missao":"treino","colunas":0,"linhas":24})",
+        R"({"tipo":"abrir_sessao","missao":"treino","colunas":70000,"linhas":24})",
+        R"({"tipo":"abrir_sessao","missao":"treino","colunas":80,"linhas":-1})",
+        R"({"tipo":"abrir_sessao","missao":{"$ne":""},"colunas":80,"linhas":24})",
+        R"({"tipo":"rolar","sessao":1,"linhas":1000000000})",
+        R"({"tipo":"validar","missao":"\ud800"})",
+        "{\"tipo\":\"validar\",\"missao\":\"\xff\xfe\"}",
+        profundo,
+        R"({"tipo":"ola","extra":)" + profundo + "}",
+        std::string(th::protocolo::maximoLinha + 1, ' '),
+    };
+    for (const std::string& linha : hostis) {
+        std::vector<std::string> resposta;
+        const bool lancou = th::teste::lanca<std::exception>([&] { resposta = s.receber(linha); });
+        const std::string amostra = linha.substr(0, 60);
+        conferir(!lancou, "payload hostil não lança: " + amostra);
+        conferir(resposta.size() == 1 && contem(resposta[0], R"("tipo":"erro")"), "payload hostil vira erro: " + amostra);
+    }
+    conferir(s.sessoes() == 0, "nenhum payload hostil abriu sessão");
+    const auto depois = s.receber(R"({"tipo":"abrir_sessao","missao":"treino","colunas":20,"linhas":3})");
+    conferir(!depois.empty() && contem(depois[0], "sessao_aberta"), "o servidor segue atendendo depois dos payloads hostis");
+}
+
 int main() {
     teclas();
     pedidos();
@@ -388,5 +430,6 @@ int main() {
     validarEReiniciar();
     validacaoEmSegundoPlano();
     processoQueTermina();
+    payloadsHostis();
     return th::teste::encerrar("protocolo");
 }

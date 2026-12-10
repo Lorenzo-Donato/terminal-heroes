@@ -30,7 +30,7 @@ Cada ciclo termina numa versão jogável, com testes, documentação e o que fic
 - [x] Limites reais de processos, threads, CPU, memória, swap, armazenamento, inodes e descritores, testados com cargas finitas (inodes pelo cgroup de memória: o Podman 4.9 não aceita `nr_inodes`)
 - [ ] Limite agregado de laboratórios, sessões, buffers, históricos e filas
 - [ ] Filesystem base, ferramentas de validação, imagens e metadados protegidos
-- [ ] Injeção de argumentos, path traversal, links simbólicos, payloads malformados, sequências de escape
+- [x] Injeção de argumentos, path traversal, links simbólicos, payloads malformados, sequências de escape (validador não segue links do jogador; payloads hostis no protocolo)
 - [x] Supervisão e recuperação independentes do shell: encerrar, restaurar ou recriar um laboratório travado sem reiniciar o jogo
 - [x] Limpeza de processos e laboratórios órfãos (ao abrir o jogo e a cada instalação)
 - [ ] Modelo de ameaças atualizado e testes de segurança

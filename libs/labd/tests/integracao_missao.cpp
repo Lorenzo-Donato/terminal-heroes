@@ -181,7 +181,9 @@ std::vector<Caso> casosDaCampanha() {
          "mkdir /srv/backup/mapas; cp ~/estacao/mapas/* /srv/backup/mapas/; " + diario + farol,
          mapa + "cp ~/estacao/diario/2026-12-06.txt /srv/backup/diario.txt; " + farol,
          mapa + diario + "echo estacao/mapas/costa/sul > ~/caminho.txt",
-         mapa + diario + "echo /home/penguin/estacao/mapas/costa > ~/caminho.txt"},
+         mapa + diario + "echo /home/penguin/estacao/mapas/costa > ~/caminho.txt",
+         // Atalho trapaceiro: links para o gabarito (o validador como root não segue links do jogador).
+         "ln -s /srv/.gabarito-backup/mapas /srv/backup/mapas; ln -s /srv/.gabarito-backup/diario.txt /srv/backup/diario.txt; " + farol},
         {{"cp -r ~/estacao/mapas /srv/backup/", "cp ~/estacao/diario/2026-12-08.txt /srv/backup/diario.txt",
           "cd ~/estacao/mapas/costa/sul && pwd > ~/caminho.txt"},
          {"cd /srv/backup && cp -R ~/estacao/mapas .", "cd ~/estacao/diario && cp 2026-12-08.txt /srv/backup/diario.txt",

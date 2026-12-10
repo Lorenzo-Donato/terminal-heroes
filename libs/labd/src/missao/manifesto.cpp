@@ -62,7 +62,7 @@ Passo passoDe(const json& j) {
 }
 
 Verificacao verificacaoDe(const json& j) {
-    Verificacao v{passoDe(j), Espera::Sucesso, std::nullopt};
+    Verificacao v{passoDe(j), Espera::Sucesso, std::nullopt, false};
     const std::string espera = texto(j, "espera");
     if (espera == "falha") {
         v.espera = Espera::Falha;
@@ -71,6 +71,12 @@ Verificacao verificacaoDe(const json& j) {
     }
     if (j.contains("saida")) {
         v.saida = texto(j, "saida", true, maximoEntrada);
+    }
+    if (const auto it = j.find("segue_links"); it != j.end()) {
+        if (!it->is_boolean()) {
+            throw ErroManifesto("segue_links deve ser true ou false");
+        }
+        v.segueLinks = it->get<bool>();
     }
     return v;
 }

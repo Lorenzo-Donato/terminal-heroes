@@ -1,3 +1,4 @@
+#include <algorithm>
 // Manifesto e validador de missões (ADR 0006), com um laboratório falso. A semântica real de
 // permissões (chmod, grupos, ACL) é conferida contra Podman de verdade em integracao_podman.cpp.
 #include "missao/manifesto.hpp"
@@ -130,6 +131,48 @@ void testarValidacao() {
     }
 }
 
+// Verificações como root não seguem links do jogador: um caminho desviado reprova a verificação.
+void testarLinks() {
+    const Manifesto m = lerManifesto(R"({
+      "nome": "b", "laboratorio": "th-b", "usuario": "penguin", "host": "h", "titulo": "B",
+      "objetivos": [
+        {"texto": "cópia", "verificacoes": [{"como": "root", "comando": ["cmp", "-s", "/srv/backup/d.txt", "/srv/.gabarito/d.txt"], "espera": "sucesso"}]},
+        {"texto": "link", "verificacoes": [{"como": "root", "comando": ["test", "-L", "/home/penguin/atalho"], "espera": "sucesso", "segue_links": true}]},
+        {"texto": "penguin", "verificacoes": [{"como": "penguin", "comando": ["cat", "/home/penguin/x"], "espera": "sucesso"}]}
+      ]})");
+    LaboratorioFalso lab;
+    std::string resolvido = "/srv/backup/d.txt";
+    lab.responder = [&](const laboratorio::Execucao& e) {
+        if (e.comando.front() == "realpath") {
+            return resultado(0, resolvido + "\n/srv/.gabarito/d.txt\n");
+        }
+        return resultado(0);
+    };
+    ResultadoValidacao r = validar(lab, m);
+    conferir(r.objetivos == std::vector<bool>{true, true, true}, "sem links, tudo confere");
+    const auto& pedido = lab.execucoes.front();
+    conferir(pedido.usuario == "root" && pedido.comando ==
+                 std::vector<std::string>{"realpath", "-m", "--", "/srv/backup/d.txt", "/srv/.gabarito/d.txt"},
+             "um só realpath, só com os caminhos das verificações como root sem segue_links");
+
+    resolvido = "/srv/.gabarito/d.txt"; // ln -s /srv/.gabarito/d.txt /srv/backup/d.txt
+    lab.execucoes.clear();
+    r = validar(lab, m);
+    conferir(!r.objetivos[0], "link para o gabarito não passa, mesmo com o cmp dando certo");
+    conferir(r.objetivos[1] && r.objetivos[2], "segue_links e outras identidades não são afetados");
+    conferir(std::none_of(lab.execucoes.begin(), lab.execucoes.end(),
+                          [](const laboratorio::Execucao& e) { return e.comando.front() == "cmp"; }),
+             "a verificação desviada nem roda");
+
+    lab.responder = [](const laboratorio::Execucao& e) { return e.comando.front() == "realpath" ? resultado(1) : resultado(0); };
+    conferir(!validar(lab, m).objetivos[0], "realpath que falha: na dúvida, não passa");
+    conferir(lanca<ErroManifesto>([] {
+                 (void)lerManifesto(R"({"nome":"t","laboratorio":"th-t","usuario":"penguin","host":"h","titulo":"T","objetivos":[
+                   {"texto":"a","verificacoes":[{"como":"root","comando":["ls"],"espera":"sucesso","segue_links":"sim"}]}]})");
+             }),
+             "segue_links precisa ser booleano");
+}
+
 void testarPreparo() {
     const Manifesto m = lerManifesto(exemplo);
     LaboratorioFalso lab;
@@ -171,6 +214,7 @@ int main() {
     testarLeitura();
     testarRecusas();
     testarValidacao();
+    testarLinks();
     testarPreparo();
     testarManifestosDoJogo();
     return teste::encerrar("missao");
