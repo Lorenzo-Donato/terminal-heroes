@@ -76,6 +76,19 @@ void testarLeitura() {
              "dica que não é texto");
 }
 
+void testarVersao() {
+    const auto comVersao = [](std::string_view versao) {
+        std::string json(exemplo);
+        json.insert(1, std::string(R"("versao":)") + std::string(versao) + ',');
+        return lerManifesto(json);
+    };
+    conferir(lerManifesto(exemplo).nome == comVersao("1").nome, "aceita a versão atual e o formato legado");
+    for (const std::string_view invalida : {"0", "2", "1.5", "true", R"("1")", "null"}) {
+        conferir(lanca<ErroManifesto>([&] { (void)comVersao(invalida); }),
+                 "recusa versão inválida ou não suportada: " + std::string(invalida));
+    }
+}
+
 void testarTerminais() {
     const auto legado = lerManifesto(exemplo);
     conferir(perfilTerminal(legado, "").id == "crt" && perfilTerminal(legado, "crt").usuario == "penguin",
@@ -240,6 +253,7 @@ void testarManifestosDoJogo() {
 
 int main() {
     testarLeitura();
+    testarVersao();
     testarTerminais();
     testarRecusas();
     testarValidacao();

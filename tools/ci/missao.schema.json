@@ -3,8 +3,9 @@
   "title": "Manifesto de missão do Terminal Heroes",
   "type": "object",
   "additionalProperties": false,
-  "required": ["nome", "laboratorio", "usuario", "host", "titulo", "objetivos"],
+  "required": ["versao", "nome", "laboratorio", "usuario", "host", "titulo", "objetivos"],
   "properties": {
+    "versao": {"type": "integer", "const": 1},
     "nome": {"type": "string", "minLength": 1, "maxLength": 64},
     "laboratorio": {"type": "string", "pattern": "^th-[a-z0-9][a-z0-9-]{0,39}$"},
     "usuario": {"$ref": "#/$defs/usuario"},
