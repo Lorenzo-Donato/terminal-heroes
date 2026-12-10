@@ -20,6 +20,7 @@ const CONFIGURACOES := "user://teste-estacao-configuracoes.cfg"
 
 
 func _initialize() -> void:
+	root.set_deferred("size", Vector2i(Estacao.TELA))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PROGRESSO))
 	_estacao = load("res://cenas/estacao.tscn").instantiate()
 	_estacao.arquivo_progresso = PROGRESSO
@@ -164,6 +165,9 @@ func _etapa_8(j: Pinguim, mapa: Mapa) -> void:
 
 ## M4: o CRT abre o terminal por cima da estação, sem trocar de cena.
 func _etapa_9(j: Pinguim, _mapa: Mapa) -> void:
+	if _quadros == 5:
+		_conferir_dica_longa_e_pausar()
+		return
 	if _quadros != 2:
 		return
 	var r := _estacao.roteador
@@ -209,13 +213,56 @@ func _etapa_9(j: Pinguim, _mapa: Mapa) -> void:
 	t.pediu_purista.emit()
 	conferir(not TerminalVivo.purista and _estacao.objetivo.visible and _estacao.objetivo_livre_do_terminal(),
 		"de volta, o painel volta à coluna dele")
+	_conferir_dicas(t)
+	var objetivo_longo := "Examine a configuração do rádio e compare com o registro de erros da estação"
+	var dica_longa := "Confira a antena, conte os erros e corrija a frequência no arquivo de configuração. ".repeat(4)
+	t.missao_aberta.emit({
+		"titulo": "The Silent Radio",
+		"objetivos": [objetivo_longo, objetivo_longo, objetivo_longo, objetivo_longo],
+		"dicas": [dica_longa],
+	})
+	_apertar(KEY_F1)
+
+
+func _conferir_dica_longa_e_pausar() -> void:
+	var dica := _estacao._dica_objetivo
+	conferir(dica.is_visible_in_tree() and dica.get_global_rect().end.y <= _estacao.tela().y,
+		"F1 mantém a dica longa inteira dentro da tela no modo acoplado")
+	conferir(_estacao.objetivo_livre_do_terminal(), "a dica longa continua na coluna reservada")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(CONFIGURACOES))
-	t.sessao_encerrada.emit(0)
+	_estacao.terminal.sessao_encerrada.emit(0)
+	var r := _estacao.roteador
 	conferir(r.atual == RoteadorEntrada.Contexto.EXPLORACAO and _estacao.terminal == null, "exit fecha o terminal")
 	conferir(_estacao.objetivo.visible, "o objetivo continua na exploração")
 	_apertar(KEY_ESCAPE)
 	conferir(r.atual == RoteadorEntrada.Contexto.PAUSA and paused, "Esc pausa na exploração")
 	_proxima()
+
+
+func _conferir_dicas(t: TerminalVivo) -> void:
+	t.missao_aberta.emit({"titulo": "Primeiro contato", "objetivos": ["whoami"], "dicas": ["um", "dois", "três", "quatro"]})
+	_conferir_dica("acoplado", "Dica 1 de 4: um")
+	_apertar(KEY_F11)
+	_conferir_dica("tela cheia", "Dica 2 de 4: dois")
+	t.pediu_purista.emit()
+	conferir(not _estacao.objetivo.is_visible_in_tree(), "modo purista começa sem painel")
+	_conferir_dica("tela cheia purista", "Dica 3 de 4: três")
+	_estacao._tempo_dica.start(0.05)
+	_apertar(KEY_F11)
+	var tamanho_purista := t.size
+	_conferir_dica("acoplado purista", "Dica 4 de 4: quatro")
+	conferir(t.size == tamanho_purista, "a dica não redimensiona o terminal no modo purista")
+	conferir(_estacao._tempo_dica.time_left > 1.0, "cada F1 renova o tempo da dica no modo purista")
+	t.pediu_purista.emit()
+
+
+func _conferir_dica(modo: String, texto: String) -> void:
+	_apertar(KEY_F1)
+	conferir(_estacao._dica_objetivo.is_visible_in_tree() and _estacao._dica_objetivo.text == texto,
+		"F1 exibe a próxima dica no terminal %s" % modo)
+	var camada_painel := _estacao.objetivo.get_parent() as CanvasLayer
+	conferir(camada_painel.layer > _estacao._camada_terminal.layer,
+		"F1: o painel de dicas é desenhado acima do terminal %s" % modo)
 
 
 func _etapa_10(j: Pinguim, _mapa: Mapa) -> void:
@@ -254,7 +301,8 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		_estacao.interagir()
 		conferir(_estacao.fala_visivel() == "Dica 2 de 2: faça", "e depois a próxima")
 		_estacao.fechar_fala()
-		_estacao.mostrar_dica()
+		_estacao.abrir_terminal(_estacao.missao_atual())
+		_apertar(KEY_F1)
 		conferir(_estacao._dica_objetivo.visible and _estacao._dica_objetivo.text == "Dica 1 de 2: olhe",
 			"F1 mostra a dica no painel de objetivos, na mesma lista do pinguim (depois da última, recomeça)")
 		var t := _estacao.terminal
