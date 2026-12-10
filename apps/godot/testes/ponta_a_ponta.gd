@@ -1,7 +1,7 @@
 extends SceneTree
 ## Ponta a ponta: Godot → labd servir → Podman → bash no laboratório → libghostty-vt → grade na tela.
 ## Depois, a Permission Gate (M5): resolve a missão no terminal e o labd confere de fora que ela
-## ficou completa; reiniciar volta ao começo.
+## ficou completa; reiniciar volta ao começo. Por fim, abre os dois PCs da Revisão em Dupla.
 ## Precisa do labd compilado com TH_GHOSTTY=ON (TH_LABD aponta para ele) e do Podman.
 ## godot --headless --path apps/godot --script res://testes/ponta_a_ponta.gd
 
@@ -14,6 +14,8 @@ var _falha := ""
 var _contexto := {}
 var _validacao := {}
 var _encerradas := 0
+var _arquivo_dupla := ""
+var _checkpoint := ""
 
 
 func _initialize() -> void:
@@ -32,7 +34,11 @@ func _process(delta: float) -> bool:
 	if not _falha.is_empty():
 		return _terminar(false, "falha do labd: " + _falha)
 	if _tempo > PRAZO_SEGUNDOS:
+		if _etapa == 14:
+			return _terminar(false, "prazo esgotado na Revisão em Dupla: " + _checkpoint)
 		return _terminar(false, "prazo esgotado na etapa %d; tela:\n%s" % [_etapa, _terminal.texto_visivel()])
+	if _etapa == 14:
+		return false
 	var tela := _terminal.texto_visivel()
 	match _etapa:
 		-1:
@@ -120,8 +126,120 @@ func _permission_gate(tela: String) -> bool:
 			if not _validacao.is_empty():
 				if _validacao.get("completa", true):
 					return _terminar(false, "depois de reiniciar a missão continuou completa")
-				return _terminar(true, "treino (contexto, prompt, cd, histórico, seleção) e Permission Gate (777 recusado, grupo + 640 aceito, reinício)")
+				_etapa = 14
+				_tempo = 0.0
+				_testar_dupla.call_deferred()
 	return false
+
+
+## Exercita os dois PTYs na estação, inclusive com respostas chegando à bancada escondida.
+func _testar_dupla() -> void:
+	_terminal.liberar_sessao()
+	_terminal.queue_free()
+	var e: Estacao = preload("res://cenas/estacao.tscn").instantiate()
+	_arquivo_dupla = "user://ponta-a-ponta-dupla-%d.json" % OS.get_process_id()
+	e.arquivo_progresso = _arquivo_dupla
+	e.teclado_move_jogador = false
+	root.add_child(e)
+	e.abrir_terminal(Estacao.REVISAO, "pc-edicao")
+	var edicao := e.terminal
+	edicao.falha.connect(func(motivo: String) -> void: _falha = motivo)
+	e.sair_do_terminal()
+	e.abrir_terminal(Estacao.REVISAO, "pc-revisao")
+	var revisao := e.terminal
+	revisao.falha.connect(func(motivo: String) -> void: _falha = motivo)
+	if not await _esperar(func() -> bool: return edicao.sessao > 0 and revisao.sessao > 0, "abrir os dois PTYs"):
+		return
+	if edicao.sessao == revisao.sessao or edicao.cliente != revisao.cliente:
+		_terminar(false, "as bancadas precisam de PTYs distintos no mesmo cliente")
+		return
+	if not e._titulo_objetivo.text.contains("Revisão · visitante"):
+		_terminar(false, "o painel da revisão não mostra o perfil visitante")
+		return
+
+	e.sair_do_terminal()
+	e.abrir_terminal(Estacao.REVISAO, "pc-edicao")
+	var sessao_edicao := edicao.sessao
+	if e.terminal != edicao or not e._titulo_objetivo.text.contains("Edição · penguin"):
+		_terminar(false, "ao voltar à edição, seu PTY e contexto devem ser preservados")
+		return
+	e.alternar_terminal()
+	_digitar_em(edicao, "test \"$(id -un)\" = penguin && cd /srv/antenas && " +
+		"! touch revisao/tentativa 2>/dev/null && cp listar.sh entrega/ && " +
+		"sed -i s/pendente/ativa/ entrega/listar.sh && echo EDICAO-$((6*7))")
+	if not await _esperar(func() -> bool: return edicao.texto_visivel().contains("\nEDICAO-42"), "conta, permissões e script corrigido"):
+		return
+	edicao.validar()
+	if not await _esperar(func() -> bool: return e._lista_objetivo.text.count("✓") == 1, "validação parcial"):
+		return
+	if e.progresso.completa(Estacao.REVISAO):
+		_terminar(false, "a edição sozinha completou a missão")
+		return
+
+	e.sair_do_terminal()
+	e.abrir_terminal(Estacao.REVISAO, "pc-revisao")
+	e.alternar_terminal()
+	if e.terminal != revisao:
+		_terminar(false, "a troca abriu outro PTY no PC de Revisão")
+		return
+	_digitar_em(revisao, "test \"$(id -un)\" = visitante && cd /srv/antenas && " +
+		"! touch entrega/tentativa 2>/dev/null && sh entrega/listar.sh > revisao/relatorio.txt && echo REVISAO-$((6*7))")
+	if not await _esperar(func() -> bool: return revisao.texto_visivel().contains("\nREVISAO-42"), "conta, permissões e relatório de revisão"):
+		return
+	revisao.validar()
+	e.sair_do_terminal()
+	e.abrir_terminal(Estacao.REVISAO, "pc-edicao")
+	if not await _esperar(func() -> bool: return e.progresso.completa(Estacao.REVISAO), "concluir com o PC de Revisão escondido"):
+		return
+	if edicao.sessao != sessao_edicao or not edicao.texto_visivel().contains("EDICAO-42") or not Progresso.carregar(_arquivo_dupla).completa(Estacao.REVISAO):
+		_terminar(false, "o PTY de edição perdeu a saída ou a conquista não foi salva")
+		return
+
+	e.sair_do_terminal()
+	e.abrir_terminal(Estacao.REVISAO, "pc-revisao")
+	var sessao_revisao := revisao.sessao
+	_digitar_em(revisao, "exit")
+	if not await _esperar(func() -> bool: return e.terminal == null, "encerrar só o PTY de Revisão"):
+		return
+	e.abrir_terminal(Estacao.REVISAO, "pc-revisao")
+	var reaberta := e.terminal
+	reaberta.falha.connect(func(motivo: String) -> void: _falha = motivo)
+	if not await _esperar(func() -> bool: return reaberta.sessao > sessao_revisao, "reabrir o PTY de Revisão"):
+		return
+	e.alternar_terminal()
+	_digitar_em(reaberta, "test -s /srv/antenas/revisao/relatorio.txt && echo REABERTO-$((6*7))")
+	if not await _esperar(func() -> bool: return reaberta.texto_visivel().contains("\nREABERTO-42"), "ler o relatório no PTY reaberto"):
+		return
+	var encerrados: Array[String] = []
+	edicao.sessao_encerrada.connect(func(_codigo: int) -> void: encerrados.append("pc-edicao"))
+	reaberta.sessao_encerrada.connect(func(_codigo: int) -> void: encerrados.append("pc-revisao"))
+	e.reiniciar_missao()
+	if not await _esperar(func() -> bool: return encerrados.size() == 2 and e._reiniciando.is_empty(), "reiniciar o laboratório das duas bancadas"):
+		return
+	if Progresso.carregar(_arquivo_dupla).completa(Estacao.REVISAO) or e.missao_atual() != Campanha.MISSOES[0]:
+		_terminar(false, "o reinício deve remover a conquista da dupla e preservar a campanha")
+		return
+	e.abrir_terminal(Estacao.REVISAO, "pc-edicao")
+	var nova_edicao := e.terminal
+	if not await _esperar(func() -> bool: return nova_edicao.sessao > sessao_edicao, "abrir a edição reiniciada"):
+		return
+	e.alternar_terminal()
+	_digitar_em(nova_edicao, "cd /srv/antenas && test ! -e entrega/listar.sh && " +
+		"test ! -e revisao/relatorio.txt && echo LIMPO-$((6*7))")
+	if not await _esperar(func() -> bool: return nova_edicao.texto_visivel().contains("\nLIMPO-42"), "confirmar que o reinício removeu as duas entregas"):
+		return
+	_terminar(true, "Treino, Permission Gate e Revisão em Dupla (duas contas, PTYs, autoria, persistência e reinício)")
+
+
+func _esperar(condicao: Callable, descricao: String) -> bool:
+	_checkpoint = descricao
+	var limite := Time.get_ticks_msec() + 30000
+	while not condicao.call():
+		if Time.get_ticks_msec() > limite:
+			_terminar(false, "prazo esgotado: " + descricao)
+			return false
+		await process_frame
+	return true
 
 
 ## Com a vista 100 linhas acima, a tela mostra números do meio do seq, e a seleção de uma
@@ -141,11 +259,17 @@ func _conferir_historico() -> String:
 
 
 func _digitar(linha: String) -> void:
-	_terminal.cliente.enviar({"tipo": "teclar", "sessao": _terminal.sessao, "texto": linha})
-	_terminal.cliente.enviar({"tipo": "teclar", "sessao": _terminal.sessao, "tecla": "Enter", "modificadores": []})
+	_digitar_em(_terminal, linha)
+
+
+func _digitar_em(t: TerminalVivo, linha: String) -> void:
+	t.cliente.enviar({"tipo": "teclar", "sessao": t.sessao, "texto": linha})
+	t.cliente.enviar({"tipo": "teclar", "sessao": t.sessao, "tecla": "Enter", "modificadores": []})
 
 
 func _terminar(sucesso: bool, mensagem: String) -> bool:
+	if not _arquivo_dupla.is_empty():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_arquivo_dupla))
 	if sucesso:
 		print("ponta_a_ponta: ", mensagem)
 	else:
