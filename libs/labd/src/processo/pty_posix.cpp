@@ -1,4 +1,6 @@
 #include "processo/pty_posix.hpp"
+
+#include <algorithm>
 #include "processo/posix_comum.hpp"
 
 #include <array>
@@ -67,20 +69,20 @@ public:
     }
     ~CanalPty() override { encerrar(); }
 
+    // Nunca bloqueia: o que o processo ainda não leu espera numa fila de até maximoPendente bytes,
+    // esvaziada aqui e a cada ler(). Um programa que não lê o terminal (sleep, um laço) não trava o
+    // labd inteiro; o excesso de uma colagem enorme é descartado, como num terminal cheio.
     void escrever(std::string_view bytes) override {
-        while (!bytes.empty() && mestre_.aberto()) {
-            const ssize_t n = ::write(mestre_.get(), bytes.data(), bytes.size());
-            if (n > 0) {
-                bytes.remove_prefix(static_cast<std::size_t>(n));
-            } else if (n < 0 && (errno == EAGAIN || errno == EINTR)) {
-                esperar(POLLOUT, 100ms);
-            } else {
-                return; // o processo fechou o terminal: os bytes não têm destino
-            }
+        if (!mestre_.aberto()) {
+            return;
         }
+        const std::size_t cabe = maximoPendente - std::min(maximoPendente, pendente_.size());
+        pendente_.append(bytes.substr(0, cabe));
+        descarregar();
     }
 
     std::string ler(std::chrono::milliseconds espera) override {
+        descarregar();
         std::string recebido;
         if (!mestre_.aberto() || terminou_ || !esperar(POLLIN, espera)) {
             return recebido;
@@ -135,6 +137,24 @@ public:
     }
 
 private:
+    static constexpr std::size_t maximoPendente = 64 * 1024;
+
+    void descarregar() {
+        while (!pendente_.empty() && mestre_.aberto()) {
+            const ssize_t n = ::write(mestre_.get(), pendente_.data(), pendente_.size());
+            if (n > 0) {
+                pendente_.erase(0, static_cast<std::size_t>(n));
+            } else if (n < 0 && errno == EINTR) {
+                continue;
+            } else if (n < 0 && errno == EAGAIN) {
+                return; // o processo ainda não leu: fica para depois
+            } else {
+                pendente_.clear(); // o processo fechou o terminal: os bytes não têm destino
+                return;
+            }
+        }
+    }
+
     bool esperar(short evento, std::chrono::milliseconds espera) {
         pollfd fd{mestre_.get(), evento, 0};
         const int pronto = ::poll(&fd, 1, static_cast<int>(espera.count()));
@@ -158,6 +178,7 @@ private:
     }
 
     Descritor mestre_;
+    std::string pendente_; // bytes que o processo ainda não leu (até maximoPendente)
     pid_t pid_;
     std::optional<int> codigo_;
     bool terminou_ = false;

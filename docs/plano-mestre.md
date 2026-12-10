@@ -28,7 +28,7 @@ Cada ciclo termina numa versão jogável, com testes, documentação e o que fic
 
 - [x] Auditoria do isolamento em execução: rootless, namespaces, capacidades, seccomp, `no-new-privileges`, nenhum acesso ao host (`integracao_seguranca`)
 - [x] Limites reais de processos, threads, CPU, memória, swap, armazenamento, inodes e descritores, testados com cargas finitas (inodes pelo cgroup de memória: o Podman 4.9 não aceita `nr_inodes`)
-- [ ] Limite agregado de laboratórios, sessões, buffers, históricos e filas
+- [x] Limite agregado de laboratórios, sessões, buffers, históricos e filas (um laboratório por missão, 4 sessões, mensagens de 64 KiB, histórico fixo, fila de escrita de 64 KiB por terminal, uma validação por missão)
 - [ ] Filesystem base, ferramentas de validação, imagens e metadados protegidos
 - [x] Injeção de argumentos, path traversal, links simbólicos, payloads malformados, sequências de escape (validador não segue links do jogador; payloads hostis no protocolo)
 - [x] Supervisão e recuperação independentes do shell: encerrar, restaurar ou recriar um laboratório travado sem reiniciar o jogo

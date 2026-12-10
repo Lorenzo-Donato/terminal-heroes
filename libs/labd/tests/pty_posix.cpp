@@ -86,6 +86,18 @@ void muitaSaida(th::processo::AbridorPty& abridor) {
     conferir(contem(saida, "19999") && contem(saida, "FIM"), "saída grande chega inteira");
 }
 
+// Um programa que não lê o terminal não trava quem escreve: os bytes esperam numa fila limitada e
+// chegam quando ele volta a ler; o excesso de uma colagem enorme é descartado.
+void escreverNaoBloqueia(th::processo::AbridorPty& abridor) {
+    auto canal = abridor.abrir({{"sh", "-c", "sleep 2; read x; echo LIDO=$x; sleep 30"}, {80, 24}});
+    const auto inicio = std::chrono::steady_clock::now();
+    canal->escrever("abc\n");
+    canal->escrever(std::string(300 * 1024, 'z'));
+    conferir(std::chrono::steady_clock::now() - inicio < 1s, "escrever 300 KiB num processo que não lê volta na hora");
+    conferir(contem(esperarTexto(*canal, "LIDO=abc", 15s), "LIDO=abc"), "o que estava na fila chega quando ele lê");
+    canal->encerrar();
+}
+
 } // namespace
 
 int main() {
@@ -96,5 +108,6 @@ int main() {
     encerrarMataOGrupo(abridor);
     programaInexistente(abridor);
     muitaSaida(abridor);
+    escreverNaoBloqueia(abridor);
     return th::teste::encerrar("pty_posix");
 }
