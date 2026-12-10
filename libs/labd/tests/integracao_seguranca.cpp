@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <string>
+#include <thread>
 #include <unistd.h>
 
 namespace {
@@ -44,12 +45,28 @@ long valor(const std::string& saida, const std::string& chave) {
     }
 }
 
+// O laboratório volta a responder (em até 30 s: processos que sobraram de uma carga podem ainda estar
+// saindo, e enquanto o teto de PIDs está cheio nem o podman exec consegue começar).
 void continuaVivo(LaboratorioPodman& lab, const std::string& depois) {
-    conferir(como(lab, "penguin", "echo vivo").saida == "vivo\n", "o laboratório responde depois de " + depois);
+    bool vivo = false;
+    for (int tentativa = 0; tentativa < 15 && !vivo; ++tentativa) {
+        vivo = como(lab, "penguin", "echo vivo", 10s).saida == "vivo\n";
+        if (!vivo) {
+            std::this_thread::sleep_for(2s);
+        }
+    }
+    conferir(vivo, "o laboratório responde depois de " + depois);
 }
 
 // O jogador não tem capacidade nenhuma; o root do laboratório só tem as cinco que a preparação usa
 // (CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID = 0xcb), e o seccomp filtra as chamadas de sistema.
+// Mostra o que o laboratório enxerga do cgroup: sem o cgroup v2 visível, os testes de memória, PIDs e
+// inodes só avisam, e o log diz por quê.
+void cgroupVisivel(LaboratorioPodman& lab) {
+    const ResultadoProcesso r = como(lab, "root", "cat /proc/self/cgroup; ls /sys/fs/cgroup | head -20; cat /sys/fs/cgroup/pids.max");
+    std::cout << "cgroup do laboratório:\n" << r.saida << r.erro;
+}
+
 void capacidadesESeccomp(LaboratorioPodman& lab) {
     conferir(contem(como(lab, "penguin", "grep CapEff /proc/self/status").saida, "0000000000000000"),
              "penguin sem nenhuma capacidade");
@@ -66,13 +83,16 @@ void capacidadesESeccomp(LaboratorioPodman& lab) {
              "arquivos da imagem protegidos até do root");
 }
 
-// Fork bomb com teto: 300 processos pedidos, no máximo 128 vivem. A contagem e a limpeza usam só
-// comandos internos do shell (read, kill), que funcionam mesmo com o laboratório sem PIDs livres.
+// Fork bomb com teto: 300 processos pedidos, no máximo 128 vivem. O dash encerra o shell quando um
+// fork falha, então o bash comanda e o xargs é quem bate no teto. Depois de começar, a espera, a
+// contagem e a limpeza usam só comandos internos do bash (read com prazo num FIFO, kill), que
+// funcionam mesmo sem PIDs livres; os sleeps são curtos para não prenderem o laboratório.
 void forkBombLimitada(LaboratorioPodman& lab) {
-    const ResultadoProcesso r = como(lab, "penguin",
-                                     "for i in $(seq 1 300); do sleep 30 & done 2>/dev/null; "
-                                     "read n < /sys/fs/cgroup/pids.current && echo PIDS=$n; kill -KILL 0",
-                                     60s);
+    const std::string script =
+        "mkfifo /tmp/espera && exec 3<>/tmp/espera; "
+        "seq 300 | xargs -P 300 -I{} sleep 8 2>/dev/null & "
+        "read -t 3 -u 3; { read n < /sys/fs/cgroup/pids.current; } 2>/dev/null; echo PIDS=${n:--1}; kill -KILL 0";
+    const ResultadoProcesso r = lab.executar({"penguin", {"bash", "-c", script}, {}, 60s});
     const long pids = valor(r.saida, "PIDS");
     if (pids < 0) {
         std::cout << "aviso: pids.current não visível (cgroup v1?); fork bomb conferida só pela sobrevivência\n";
@@ -81,6 +101,7 @@ void forkBombLimitada(LaboratorioPodman& lab) {
         conferir(pids >= 100, "a fork bomb chegou perto do teto (" + std::to_string(pids) + "): o teste exercitou o limite");
     }
     continuaVivo(lab, "uma fork bomb");
+    (void)como(lab, "penguin", "rm -f /tmp/espera");
 }
 
 // Memória: um processo que guarda 400 MiB (uma "linha" sem fim) num laboratório de 256 MiB morre
@@ -144,6 +165,7 @@ void cenario(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& te
     lab.remover();
     lab.criar();
     try {
+        cgroupVisivel(lab);
         capacidadesESeccomp(lab);
         descritoresECore(lab);
         forkBombLimitada(lab);
