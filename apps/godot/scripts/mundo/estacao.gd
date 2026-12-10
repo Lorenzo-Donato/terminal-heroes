@@ -2,13 +2,12 @@ class_name Estacao
 extends Node2D
 ## A estação polar (M3 e M4): mapa gerado pelo GeradorMapa, desenhado com o GerenciadorTiles
 ## (paredes e água colidem), objetos do PixelLab e os pinguins. O jogador anda em 8 direções, a
-## câmera o segue presa ao mapa, e quatro coisas respondem ao botão de interagir: o CRT, o pinguim
-## da estação (conversa), a porta trancada do servidor e o painel ao lado dela.
+## câmera o segue presa ao mapa. A entrada abriga o CRT da campanha. No laboratório, Aurora
+## apresenta uma missão paralela com duas bancadas e o rádio informa o estado da estação.
 ##
-## M4: o RoteadorEntrada decide o contexto (exploração, diálogo, terminal acoplado ou em tela
-## cheia, pausa). O CRT abre o terminal por cima da estação, sem trocar de cena: sair dele só o
-## esconde, e a sessão continua viva no laboratório até o shell terminar. O jogo manda ao labd só
-## o nome da missão do CRT; o labd devolve host, título e objetivos, que vão para o painel.
+## O RoteadorEntrada decide o contexto (exploração, diálogo, terminal acoplado ou em tela cheia,
+## pausa). Cada PC mantém seu terminal e as sessões compartilham a conexão com o labd. O jogo
+## envia missão e identidade física. O labd resolve a conta e devolve o contexto do painel.
 ##
 ## Campanha: o CRT abre a próxima missão (Campanha), o pinguim da estação apresenta cada uma e,
 ## com o terminal aberto, dá dicas progressivas. M5: a última missão é a Permission Gate. Depois de cada comando o jogo pede ao labd que confira
@@ -38,10 +37,19 @@ const FALAS_ABERTA := {
 	"porta": "Aberta. Dá para passar.",
 	"painel": "ACESSO LIBERADO. A luz está verde.",
 }
+const REVISAO := "two-penguin-review"
+const TITULO_REVISAO := "Revisão em Dupla"
+const FALA_AURORA := "Aurora · Engenharia de operações\nDeixei um script em /srv/antenas/listar.sh. Na bancada de Edição, copie-o para entrega/ e corrija o filtro para listar as antenas ativas. Na bancada de Revisão, execute a cópia e grave a saída em revisao/relatorio.txt. O roteiro está em /srv/antenas/LEIA-ME.txt."
+const FALA_AURORA_ENTREGUE := "Aurora · Engenharia de operações\nRecebi o relatório. A lista das antenas ativas está conferida e as duas contas assinaram a entrega."
+const BANCADAS_REVISAO := {"pc-edicao": "Edição", "pc-revisao": "Revisão"}
+
 const FALA_FIM := "Você terminou tudo o que a estação precisava! Quer treinar de novo? O CRT abre a Permission Gate, e R na pausa reinicia a missão."
 const DICAS := {
 	"crt": "E: usar o terminal",
 	"npc": "E: conversar",
+	"aurora": "E: conversar com Aurora",
+	"pc-edicao": "E: usar a bancada de Edição",
+	"pc-revisao": "E: usar a bancada de Revisão",
 	"porta": "E: abrir a porta",
 	"painel": "E: ler o painel",
 	"radio": "E: consultar o rádio",
@@ -63,11 +71,25 @@ var tiles: GerenciadorTiles
 var terreno: TileMapLayer
 var jogador: Pinguim
 var npc: Pinguim
+var aurora: Pinguim
 ## Coisas com que se interage: nome, ponto (centro da célula) e dica.
 var interativos: Array[Dictionary] = []
 var roteador := RoteadorEntrada.new()
-## O terminal da missão do CRT: criado no primeiro uso e mantido (escondido) até a sessão acabar.
-var terminal: TerminalVivo
+class Bancada:
+	var terminal: TerminalVivo
+	var contexto: Dictionary = {}
+	var cumpridos: Array = []
+	var proxima_dica := 0
+	var dica := ""
+	var validar_em := -1.0
+	var avisar_cumpridos := false
+
+var _bancadas: Dictionary[String, Bancada] = {}
+var _bancada: Bancada
+## O terminal selecionado. As demais bancadas continuam com suas sessões no mesmo labd.
+var terminal: TerminalVivo:
+	get:
+		return _bancada.terminal if _bancada != null else null
 var _cliente_labd: ClienteLabd
 var _radio := RadioEstacao.new()
 var objetivo: PanelContainer
@@ -87,17 +109,10 @@ var porta_aberta := false
 var clima: Clima
 ## O que o pinguim da estação diz na próxima conversa, deixado por um evento de missão.
 var _fala_pendente := ""
-var _dicas: Array = []
-var _proxima_dica := 0
-var _objetivos: Array = []
 ## Modo purista: F1 mostrou o painel por cima do terminal por alguns segundos.
 var _tempo_dica: Timer
-var _cumpridos: Array = []
-var _validar_em := -1.0
-var _reiniciar_ao_abrir := false
+var _reiniciando := ""
 var _comemorar: Aviso
-## A primeira validação depois de abrir a missão só mostra o estado; os avisos vêm das seguintes.
-var _avisar_cumpridos := false
 
 
 func _ready() -> void:
@@ -116,6 +131,9 @@ func _ready() -> void:
 		if info["interacao"] == "radio":
 			_radio.instalar(o)
 	npc = _criar_pinguim("peng-npc", centro(mapa.npc), 0)
+	if mapa.aurora != Vector2i.ZERO:
+		aurora = _criar_pinguim("peng-002", centro(mapa.aurora), 0)
+		interativos.append({"nome": "aurora", "ponto": aurora.position, "dica": DICAS["aurora"]})
 	jogador = _criar_pinguim("peng-000", centro(mapa.inicio), 4)
 	jogador.controlado = teclado_move_jogador
 	_criar_camera()
@@ -132,9 +150,11 @@ func _ready() -> void:
 	roteador.mudou.connect(_ao_mudar_contexto)
 	get_viewport().size_changed.connect(_ao_redimensionar_tela)
 	_ao_redimensionar_tela()
+	_cliente_labd = ClienteLabd.new()
+	_cliente_labd.mensagem_recebida.connect(_ao_receber_labd)
+	_cliente_labd.desconectado.connect(func(_motivo: String) -> void: _reiniciando = "")
+	add_child(_cliente_labd)
 	if conectar_terminal:
-		_cliente_labd = ClienteLabd.new()
-		add_child(_cliente_labd)
 		_aquecer_labd.call_deferred()
 
 
@@ -197,10 +217,11 @@ func _liga(c: Vector2i, tipo_alto: String) -> bool:
 
 
 func _process(delta: float) -> void:
-	if _validar_em >= 0.0:
-		_validar_em -= delta
-		if _validar_em < 0.0 and terminal != null:
-			terminal.validar()
+	for bancada in _bancadas.values():
+		if bancada.validar_em >= 0.0:
+			bancada.validar_em -= delta
+			if bancada.validar_em < 0.0 and bancada.terminal.missao != _reiniciando:
+				bancada.terminal.validar()
 	var alvo := interativo_perto()
 	var explorando := roteador.atual == RoteadorEntrada.Contexto.EXPLORACAO
 	_dica.text = str(alvo["dica"]) if explorando and not alvo.is_empty() else ""
@@ -290,16 +311,23 @@ func interagir() -> String:
 	var nome: String = alvo["nome"]
 	if nome == "crt":
 		abrir_terminal(missao_atual())
-	else:
-		if nome == "npc":
+		return nome
+	if BANCADAS_REVISAO.has(nome):
+		abrir_terminal(REVISAO, nome)
+		return nome
+	match nome:
+		"npc":
 			npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
 			_fala.text = fala_do_npc()
-		elif nome == "radio":
+		"aurora":
+			aurora.direcao = Pinguins.direcao_de(jogador.position - aurora.position)
+			_fala.text = FALA_AURORA_ENTREGUE if progresso.completa(REVISAO) else FALA_AURORA
+		"radio":
 			_fala.text = _radio.consultar()
-		else:
+		_:
 			_fala.text = (FALAS_ABERTA if porta_aberta else FALAS)[nome]
-		_caixa.show()
-		roteador.ir(RoteadorEntrada.Contexto.DIALOGO)
+	_caixa.show()
+	roteador.ir(RoteadorEntrada.Contexto.DIALOGO)
 	return nome
 
 
@@ -317,26 +345,32 @@ func fala_do_npc() -> String:
 	if Campanha.concluidas(progresso) == Campanha.MISSOES.size():
 		return FALA_FIM
 	var missao := missao_atual()
-	if terminal != null and terminal.missao == missao and not _dicas.is_empty():
-		return proxima_dica()
+	var crt: Bancada = _bancadas.get("crt")
+	if crt != null and crt.terminal.missao == missao:
+		var dica := proxima_dica(crt)
+		if not dica.is_empty():
+			return dica
 	return Campanha.APRESENTACAO[missao]
 
 
-## A próxima dica da missão do terminal, da mais vaga à mais direta (depois da última, recomeça).
-## O pinguim da estação e o F1 no terminal andam pela mesma lista.
-func proxima_dica() -> String:
-	if _dicas.is_empty():
+## A lista de dicas do CRT é compartilhada com o pinguim da entrada.
+func proxima_dica(bancada: Bancada) -> String:
+	var dicas: Array = bancada.contexto.get("dicas", [])
+	if dicas.is_empty():
 		return ""
-	var dica := "Dica %d de %d: %s" % [_proxima_dica + 1, _dicas.size(), _dicas[_proxima_dica]]
-	_proxima_dica = (_proxima_dica + 1) % _dicas.size()
-	return dica
+	var indice := bancada.proxima_dica
+	bancada.proxima_dica = (indice + 1) % dicas.size()
+	return "Dica %d de %d: %s" % [indice + 1, dicas.size(), dicas[indice]]
 
 
-## F1 no terminal: a próxima dica aparece no painel de objetivos, sem sair do terminal.
+## F1 mostra a próxima dica da bancada em uso.
 func mostrar_dica() -> void:
-	var dica := proxima_dica()
+	if _bancada == null:
+		return
+	var dica := proxima_dica(_bancada)
 	if dica.is_empty():
 		return
+	_bancada.dica = dica
 	_dica_objetivo.text = dica
 	_dica_objetivo.show()
 	if TerminalVivo.purista:
@@ -359,30 +393,46 @@ func fechar_fala() -> void:
 		roteador.ir(RoteadorEntrada.Contexto.EXPLORACAO)
 
 
-## Abre (ou reabre) o terminal da missão, acoplado. A primeira vez cria o terminal e pede a sessão
-## ao labd; depois só o mostra, com a sessão como estava.
-func abrir_terminal(missao: String) -> void:
-	if terminal != null and terminal.missao != missao:
-		_descartar_terminal()
-	if terminal == null:
-		_dicas = []
-		_proxima_dica = 0
-		_dica_objetivo.hide()
-		terminal = CENA_TERMINAL.instantiate()
-		terminal.missao = missao
-		terminal.identidade = "crt"
-		terminal.cliente = _cliente_labd
-		terminal.conectar_ao_abrir = conectar_terminal
-		terminal.missao_aberta.connect(_ao_abrir_missao)
-		terminal.sessao_encerrada.connect(_ao_encerrar_sessao)
-		terminal.validacao.connect(_ao_validar)
-		terminal.comando_enviado.connect(func() -> void: _validar_em = ESPERA_VALIDAR)
-		terminal.pediu_purista.connect(alternar_purista)
-		terminal.fonte_mudou.connect(func(tamanho: int) -> void: Configuracoes.guardar_fonte(tamanho, arquivo_configuracoes))
-		terminal.hide()
-		_radio.acompanhar(terminal)
-		_moldura.add_child(terminal)
-	roteador.ir(RoteadorEntrada.Contexto.TERMINAL_ACOPLADO)
+## Abre a bancada, ou volta ao PTY e ao histórico que ela já tem.
+func abrir_terminal(missao: String, identidade := "crt") -> void:
+	if missao == _reiniciando:
+		return
+	var bancada: Bancada = _bancadas.get(identidade)
+	if bancada != null and bancada.terminal.missao != missao:
+		_descartar_terminal(bancada)
+		bancada = null
+	if bancada == null:
+		bancada = _criar_bancada(missao, identidade)
+	if _bancada != bancada:
+		if terminal != null and terminal.visible:
+			terminal.ocultar()
+		_bancada = bancada
+		_tempo_dica.stop()
+		_desenhar_painel()
+	if not roteador.ir(RoteadorEntrada.Contexto.TERMINAL_ACOPLADO):
+		_ao_mudar_contexto(roteador.atual, roteador.atual)
+
+
+func _criar_bancada(missao: String, identidade: String) -> Bancada:
+	var bancada := Bancada.new()
+	var t: TerminalVivo = CENA_TERMINAL.instantiate()
+	bancada.terminal = t
+	_bancadas[identidade] = bancada
+	t.missao = missao
+	t.identidade = identidade
+	t.cliente = _cliente_labd
+	t.conectar_ao_abrir = conectar_terminal
+	t.missao_aberta.connect(_ao_abrir_missao.bind(bancada))
+	t.sessao_encerrada.connect(_ao_encerrar_sessao.bind(bancada))
+	t.validacao.connect(_ao_validar.bind(bancada))
+	t.comando_enviado.connect(func() -> void: bancada.validar_em = ESPERA_VALIDAR)
+	t.pediu_purista.connect(alternar_purista)
+	t.fonte_mudou.connect(func(tamanho: int) -> void: Configuracoes.guardar_fonte(tamanho, arquivo_configuracoes))
+	t.hide()
+	_moldura.add_child(t)
+	if identidade == "crt":
+		_radio.acompanhar(t)
+	return bancada
 
 
 func alternar_terminal() -> void:
@@ -397,61 +447,78 @@ func sair_do_terminal() -> void:
 		roteador.ir(RoteadorEntrada.Contexto.EXPLORACAO)
 
 
-## O labd mandou o contexto da missão: o painel de objetivo mostra o que ele disse.
-func _ao_abrir_missao(contexto: Dictionary) -> void:
-	_titulo_objetivo.text = str(contexto.get("titulo", ""))
+## Cada resposta carrega o contexto ou a validação da bancada que a pediu.
+func _ao_abrir_missao(contexto: Dictionary, bancada: Bancada) -> void:
+	bancada.contexto = contexto.duplicate()
+	bancada.contexto["missao"] = bancada.terminal.missao
+	bancada.cumpridos = []
+	bancada.avisar_cumpridos = false
+	bancada.proxima_dica = 0
+	bancada.dica = ""
+	if bancada == _bancada:
+		_tempo_dica.stop()
+		_atualizar_painel()
+	if contexto.get("validavel", false):
+		bancada.terminal.validar()
+
+
+func _atualizar_painel() -> void:
+	_desenhar_painel()
+	_ao_mudar_contexto(roteador.atual, roteador.atual)
+
+
+func _desenhar_painel() -> void:
+	var contexto := _bancada.contexto
+	var missao := str(contexto.get("missao", ""))
+	var titulo := str(contexto.get("titulo", ""))
 	var papel := str(contexto.get("papel", ""))
 	if not papel.is_empty():
-		_titulo_objetivo.text += "\n%s · %s" % [papel, contexto.get("usuario", "")]
-	_objetivos = contexto.get("objetivos", [])
-	_cumpridos = []
-	_avisar_cumpridos = false
-	_dicas = contexto.get("dicas", [])
-	_proxima_dica = 0
-	_tempo_dica.stop()
-	_dica_objetivo.hide()
-	_desenhar_objetivos()
-	_ao_mudar_contexto(roteador.atual, roteador.atual)
-	if _reiniciar_ao_abrir:
-		_reiniciar_ao_abrir = false
-		terminal.reiniciar_missao()
-	elif contexto.get("validavel", false):
-		terminal.validar()
-
-
-func _desenhar_objetivos() -> void:
+		titulo += "\n%s · %s" % [papel, contexto.get("usuario", "")]
+	elif titulo.is_empty() and terminal != null and BANCADAS_REVISAO.has(terminal.identidade):
+		titulo = TITULO_REVISAO + "\n" + BANCADAS_REVISAO[terminal.identidade]
+	_titulo_objetivo.text = titulo
+	var objetivos: Array = contexto.get("objetivos", [])
 	var linhas := PackedStringArray()
-	for i in _objetivos.size():
-		var feito: bool = i < _cumpridos.size() and _cumpridos[i]
-		linhas.append(("✓ " if feito else "• ") + str(_objetivos[i]))
+	for i in objetivos.size():
+		var feito: bool = i < _bancada.cumpridos.size() and _bancada.cumpridos[i]
+		linhas.append(("✓ " if feito else "• ") + str(objetivos[i]))
+	if not missao.is_empty() and progresso.completa(missao):
+		var parabens := str(Campanha.PARABENS.get(missao, "Relatório entregue a Aurora."))
+		linhas.append("\n" + parabens)
 	_lista_objetivo.text = "\n".join(linhas)
+	_dica_objetivo.text = _bancada.dica
+	_dica_objetivo.visible = not _bancada.dica.is_empty()
 
 
-## O labd conferiu os objetivos no laboratório.
-func _ao_validar(estado: Dictionary) -> void:
+func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
+	var missao := bancada.terminal.missao
+	if missao == _reiniciando:
+		return
 	var cumpridos: Array = estado.get("objetivos", [])
-	if _avisar_cumpridos:
-		for i in Aviso.novos_cumpridos(_cumpridos, cumpridos):
-			if i < _objetivos.size():
-				_comemorar.avisar("✓ " + str(_objetivos[i]))
-				executar(EventosMissao.acoes(terminal.missao if terminal != null else "", "objetivo_concluido", i))
-	_avisar_cumpridos = true
-	_cumpridos = cumpridos
-	_desenhar_objetivos()
-	var missao := terminal.missao if terminal != null else ""
-	if estado.get("completa", false) and missao in Campanha.MISSOES and not progresso.completa(missao):
+	var objetivos: Array = bancada.contexto.get("objetivos", [])
+	if bancada.avisar_cumpridos and bancada == _bancada:
+		for i in Aviso.novos_cumpridos(bancada.cumpridos, cumpridos):
+			if i < objetivos.size():
+				_comemorar.avisar("✓ " + str(objetivos[i]))
+				executar(EventosMissao.acoes(missao, "objetivo_concluido", i))
+	bancada.avisar_cumpridos = true
+	bancada.cumpridos = cumpridos
+	if estado.get("completa", false) and (missao == REVISAO or missao in Campanha.MISSOES) and not progresso.completa(missao):
+		bancada.dica = ""
 		concluir_missao(missao)
+	if bancada == _bancada:
+		_atualizar_painel()
 
 
-## Missão cumprida: fica salva, o pinguim da estação comemora, o CRT passa a abrir a próxima e o
-## mundo reage pelos eventos da missão (a Permission Gate abre o servidor, a tempestade começa...).
+## Guarda a conquista e aplica os eventos da campanha quando for uma missão do CRT.
 func concluir_missao(missao: String) -> void:
 	progresso.marcar(missao, true)
-	_dica_objetivo.hide()
+	var titulo := str(Campanha.TITULOS.get(missao, TITULO_REVISAO))
+	_comemorar.avisar("★ Missão concluída: %s ★" % titulo, true)
+	if missao == REVISAO:
+		return
 	npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
-	_comemorar.avisar("★ Missão concluída: %s ★" % Campanha.TITULOS[missao], true)
-	_lista_objetivo.text += "\n\n" + Campanha.PARABENS[missao]
-	_fala_pendente = "" # a fala de uma missão anterior já não vale
+	_fala_pendente = ""
 	executar(EventosMissao.de_momento(EventosMissao.acoes(missao, "missao_concluida")))
 	aplicar_mundo(true)
 
@@ -485,23 +552,46 @@ func executar(acoes: Array) -> void:
 					npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
 
 
-## Volta a missão do terminal (ou a atual) ao início: laboratório (pelo labd), progresso e o que
-## os eventos dela tinham mudado no mundo (o portão fecha, a tempestade volta...).
+## Reinicia o laboratório da bancada selecionada e deixa os demais laboratórios abertos.
 func reiniciar_missao() -> void:
+	if not _reiniciando.is_empty():
+		return
 	var missao := terminal.missao if terminal != null else missao_atual()
-	progresso.marcar(missao, false)
-	aplicar_mundo(false)
-	_cumpridos = []
-	_avisar_cumpridos = false
-	_desenhar_objetivos()
+	if terminal == null and _bancada != null and _bancada.contexto.get("missao") == REVISAO:
+		missao = REVISAO
+	if not conectar_terminal:
+		_repor_progresso(missao)
+		return
+	if not _cliente_labd.conectado() and not _cliente_labd.iniciar():
+		return
+	_reiniciando = missao
 	if terminal != null and terminal.sessao > 0:
 		terminal.reiniciar_missao()
 	else:
-		# Sem sessão aberta: abre o terminal escondido só para pedir o reinício ao labd.
-		_reiniciar_ao_abrir = true
-		if terminal == null:
-			abrir_terminal(missao)
-			sair_do_terminal()
+		_cliente_labd.enviar(ProtocoloLabd.reiniciar(missao))
+
+
+func _ao_receber_labd(mensagem: Dictionary) -> void:
+	if _reiniciando.is_empty():
+		return
+	match mensagem.get("tipo", ""):
+		"missao_reiniciada":
+			if mensagem.get("missao", "") == _reiniciando:
+				_repor_progresso(_reiniciando)
+				_reiniciando = ""
+		"erro":
+			if not mensagem.has("terminal") and not mensagem.has("sessao"):
+				_reiniciando = ""
+				_comemorar.avisar(str(mensagem.get("motivo", "")))
+
+
+func _repor_progresso(missao: String) -> void:
+	progresso.marcar(missao, false)
+	aplicar_mundo(false)
+	if _bancada != null and _bancada.contexto.get("missao", "") == missao:
+		_bancada.cumpridos = []
+		_bancada.avisar_cumpridos = false
+		_atualizar_painel()
 
 
 ## Os portões e painéis que a missão do CRT destrava (os da sala do servidor).
@@ -513,21 +603,23 @@ func _objetos_da_missao() -> Array[Objeto]:
 	return lista
 
 
-## O shell terminou (exit): volta à exploração e o próximo uso do CRT abre uma sessão nova.
-func _ao_encerrar_sessao(_codigo: int) -> void:
-	sair_do_terminal()
-	_descartar_terminal()
+## O shell terminou. Só a bancada dele perde o PTY.
+func _ao_encerrar_sessao(_codigo: int, bancada: Bancada) -> void:
+	if bancada == _bancada:
+		sair_do_terminal()
+	_descartar_terminal(bancada)
 	_ao_mudar_contexto(roteador.atual, roteador.atual)
 
 
-func _descartar_terminal() -> void:
-	if terminal == null:
-		return
-	_radio.acompanhar(null)
-	terminal.liberar_sessao()
-	terminal.queue_free()
-	terminal = null
-	_validar_em = -1.0
+func _descartar_terminal(bancada: Bancada) -> void:
+	var t := bancada.terminal
+	if t.identidade == "crt":
+		_radio.acompanhar(null)
+	_bancadas.erase(t.identidade)
+	t.liberar_sessao()
+	t.hide()
+	t.queue_free()
+	bancada.terminal = null
 
 
 func fala_visivel() -> String:

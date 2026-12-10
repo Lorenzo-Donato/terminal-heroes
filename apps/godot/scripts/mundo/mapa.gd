@@ -13,6 +13,7 @@ var salas: Array[Dictionary] = []  # {nome, bioma, rect: Rect2i (interior), port
 var objetos: Array[Dictionary] = []
 var inicio := Vector2i.ZERO
 var npc := Vector2i.ZERO
+var aurora := Vector2i.ZERO
 
 
 func _init(l := 0, a := 0, bioma := "") -> void:

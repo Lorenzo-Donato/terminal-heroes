@@ -384,6 +384,63 @@ func _conferir_radio(j: Pinguim) -> void:
 	j.position = antes
 	_validar_radio(t, true)
 	conferir(radio.objeto.luz.color == Objeto.LUZ_LIBERADO, "restaurar a frequência volta a ligar o rádio")
+	_conferir_dupla(t, j)
+	_estacao.abrir_terminal(t.missao)
+
+
+func _conferir_dupla(crt: TerminalVivo, j: Pinguim) -> void:
+	var radio := _estacao._radio
+	j.position = Estacao.centro(_estacao.mapa.aurora)
+	conferir(_estacao.interagir() == "aurora" and _estacao.fala_visivel().contains("listar.sh"),
+		"Aurora explica a atividade paralela")
+	_estacao.fechar_fala()
+	conferir(_interagir_com_bancada("pc-edicao") == "pc-edicao", "bancada de Edição interativa")
+	var edicao := _estacao.terminal
+	var cliente := edicao.cliente
+	_apertar(KEY_F10)
+	conferir(_interagir_com_bancada("pc-revisao") == "pc-revisao", "bancada de Revisão interativa")
+	var revisao := _estacao.terminal
+	conferir(revisao.cliente == cliente and crt.cliente == cliente, "as três bancadas usam o mesmo cliente")
+	var contexto := {"tipo": "sessao_aberta", "missao": Estacao.REVISAO, "titulo": Estacao.TITULO_REVISAO,
+		"objetivos": ["Entregar", "Revisar"], "dicas": ["um", "dois"]}
+	cliente.mensagem_recebida.emit(contexto.merged({"sessao": 31, "terminal": "pc-edicao", "papel": "Edição", "usuario": "penguin"}))
+	conferir(edicao.sessao == 31 and revisao.sessao == 0 and not _estacao._titulo_objetivo.text.contains("penguin"),
+		"o contexto atrasado vai apenas à bancada de origem")
+	cliente.mensagem_recebida.emit(contexto.merged({"sessao": 32, "terminal": "pc-revisao", "papel": "Revisão", "usuario": "visitante"}))
+	conferir(_estacao._titulo_objetivo.text.contains("Revisão · visitante"), "o painel identifica a conta de revisão")
+	_conferir_dica("revisão", "Dica 1 de 2: um")
+	_validar_radio(crt, false)
+	conferir(radio.objeto.luz.color == Objeto.LUZ_TRANCADO, "o rádio recebe atualizações durante a revisão")
+	cliente.mensagem_recebida.emit({"tipo": "grade", "sessao": 31, "conteudo": []})
+	cliente.mensagem_recebida.emit({"tipo": "validacao", "sessao": 31, "missao": Estacao.REVISAO,
+		"objetivos": [true, true], "completa": true})
+	conferir(_estacao.progresso.completa(Estacao.REVISAO) and Progresso.carregar(PROGRESSO).completa(Estacao.REVISAO),
+		"a validação de uma bancada escondida salva a conquista")
+	conferir(_estacao._lista_objetivo.text.count("✓") == 0 and _estacao._titulo_objetivo.text.contains("visitante"),
+		"a validação de outro PC não substitui o painel atual")
+	_apertar(KEY_F10)
+	j.position = Estacao.centro(_estacao.mapa.aurora)
+	conferir(_estacao.interagir() == "aurora" and _estacao.fala_visivel().contains("Recebi o relatório"), "Aurora reconhece a entrega")
+	_estacao.fechar_fala()
+	_interagir_com_bancada("pc-edicao")
+	conferir(_estacao.terminal == edicao and edicao.sessao == 31 and edicao.grade.get("sessao") == 31,
+		"ao voltar, o PTY e a grade continuam na bancada de edição")
+	conferir(_estacao._lista_objetivo.text.count("✓") == 2, "os objetivos foram atualizados na origem")
+	_conferir_dica("edição", "Dica 1 de 2: um")
+	cliente.mensagem_recebida.emit({"tipo": "sessao_encerrada", "sessao": 32})
+	conferir(_estacao.terminal == edicao and edicao.visible, "o encerramento de outro PC não fecha a bancada atual")
+	_apertar(KEY_F10)
+	_interagir_com_bancada("pc-revisao")
+	conferir(_estacao.terminal != revisao and _estacao.terminal.sessao == 0, "a revisão pode abrir um novo PTY")
+	_apertar(KEY_F10)
+
+
+func _interagir_com_bancada(identidade: String) -> String:
+	for pc in _estacao.mapa.objetos_da("terminal"):
+		if pc["interacao"] == identidade:
+			_estacao.jogador.position = Estacao.centro(pc["celula"] + Vector2i.DOWN)
+			return _estacao.interagir()
+	return ""
 
 
 func _validar_radio(terminal: TerminalVivo, funciona: bool, completa := false) -> void:
