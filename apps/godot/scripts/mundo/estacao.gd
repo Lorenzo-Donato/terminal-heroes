@@ -122,7 +122,7 @@ func _ready() -> void:
 	tiles = GerenciadorTiles.carregar()
 	mapa = GeradorMapa.gerar(semente)
 	_desenhar_terreno()
-	_radio.evento.connect(executar)
+	_radio.evento.connect(_ao_evento)
 	add_child(_radio)
 	for info in mapa.objetos:
 		var o := Objeto.criar(info)
@@ -491,23 +491,45 @@ func _desenhar_painel() -> void:
 
 
 func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
-	var missao := bancada.terminal.missao
-	if missao == _reiniciando:
+	if bancada.terminal == null or bancada.contexto.is_empty():
 		return
-	var cumpridos: Array = estado.get("objetivos", [])
+	var missao := bancada.terminal.missao
+	if missao == _reiniciando or str(estado.get("missao", "")) != missao:
+		return
 	var objetivos: Array = bancada.contexto.get("objetivos", [])
+	if not _validacao_valida(estado, objetivos.size()):
+		return
+	var cumpridos: Array = estado["objetivos"]
 	if bancada.avisar_cumpridos and bancada == _bancada:
 		for i in Aviso.novos_cumpridos(bancada.cumpridos, cumpridos):
 			if i < objetivos.size():
 				_comemorar.avisar("✓ " + str(objetivos[i]))
-				executar(EventosMissao.acoes(missao, "objetivo_concluido", i))
+				_ao_evento(EventosMissao.Evento.new(missao, EventosMissao.Gatilho.OBJETIVO_CONCLUIDO, i))
 	bancada.avisar_cumpridos = true
 	bancada.cumpridos = cumpridos
-	if estado.get("completa", false) and (missao == REVISAO or missao in Campanha.MISSOES) and not progresso.completa(missao):
+	if estado["completa"] and (missao == REVISAO or missao in Campanha.MISSOES) and not progresso.completa(missao):
 		bancada.dica = ""
 		concluir_missao(missao)
 	if bancada == _bancada:
 		_atualizar_painel()
+
+
+## Confere o que veio do labd antes de emitir eventos ou alterar o save.
+static func _validacao_valida(estado: Dictionary, quantidade: int) -> bool:
+	var cumpridos: Variant = estado.get("objetivos")
+	var completa: Variant = estado.get("completa")
+	if not completa is bool or not _lista_booleana(cumpridos, quantidade):
+		return false
+	if completa and (quantidade == 0 or cumpridos.has(false)):
+		return false
+	if not estado.has("observados"):
+		return true
+	var observados: Variant = estado["observados"]
+	return _lista_booleana(observados, quantidade) and (not completa or not observados.has(false))
+
+
+static func _lista_booleana(valores: Variant, quantidade: int) -> bool:
+	return valores is Array and valores.size() == quantidade and valores.all(func(v: Variant) -> bool: return v is bool)
 
 
 ## Guarda a conquista e aplica os eventos da campanha quando for uma missão do CRT.
@@ -519,7 +541,7 @@ func concluir_missao(missao: String) -> void:
 		return
 	npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
 	_fala_pendente = ""
-	executar(EventosMissao.de_momento(EventosMissao.acoes(missao, "missao_concluida")))
+	_ao_evento(EventosMissao.Evento.new(missao, EventosMissao.Gatilho.MISSAO_CONCLUIDA))
 	aplicar_mundo(true)
 
 
@@ -527,28 +549,28 @@ func concluir_missao(missao: String) -> void:
 ## tempestade. Usado ao carregar, ao concluir e ao reiniciar uma missão.
 func aplicar_mundo(animado: bool) -> void:
 	var mundo := EventosMissao.estado(progresso)
-	if mundo["servidor_aberto"] != porta_aberta:
-		porta_aberta = mundo["servidor_aberto"]
+	if mundo.servidor_aberto != porta_aberta:
+		porta_aberta = mundo.servidor_aberto
 		for o in _objetos_da_missao():
 			if porta_aberta:
 				o.abrir(animado)
 			else:
 				o.fechar()
-	if mundo["clima"] != clima.atual:
-		clima.definir(mundo["clima"], animado)
+	if mundo.clima != clima.atual:
+		clima.definir(mundo.clima, animado)
 
 
-## As ações de momento de um evento: avisos na tela e falas para o pinguim da estação.
-func executar(acoes: Array) -> void:
-	for acao in acoes:
-		match acao.get("tipo", ""):
-			"aviso":
-				_comemorar.avisar(str(acao["texto"]))
-			"fala":
-				_fala_pendente = str(acao["texto"])
-			"aviso_radio", "fala_radio":
-				_radio.avisar(str(acao["texto"]))
-				if acao["tipo"] == "fala_radio":
+## Estado persistente é reconstruído pelo progresso. Aqui entram apenas as reações do momento.
+func _ao_evento(evento: EventosMissao.Evento) -> void:
+	for acao in EventosMissao.acoes(evento):
+		match acao.tipo:
+			EventosMissao.TipoAcao.AVISO:
+				_comemorar.avisar(acao.valor)
+			EventosMissao.TipoAcao.FALA:
+				_fala_pendente = acao.valor
+			EventosMissao.TipoAcao.AVISO_RADIO, EventosMissao.TipoAcao.FALA_RADIO:
+				_radio.avisar(acao.valor)
+				if acao.tipo == EventosMissao.TipoAcao.FALA_RADIO:
 					npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
 
 

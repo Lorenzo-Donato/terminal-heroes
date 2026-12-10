@@ -306,6 +306,7 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		conferir(_estacao._dica_objetivo.visible and _estacao._dica_objetivo.text == "Dica 1 de 2: olhe",
 			"F1 mostra a dica no painel de objetivos, na mesma lista do pinguim (depois da última, recomeça)")
 		var t := _estacao.terminal
+		_conferir_validacoes_invalidas(t)
 		t.validacao.emit({"missao": t.missao, "objetivos": [false, false], "completa": false})
 		conferir(not _estacao._comemorar.ocupado(), "a primeira conferência não avisa nada")
 		t.validacao.emit({"missao": t.missao, "objetivos": [true, false], "completa": false})
@@ -313,6 +314,9 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		conferir(_estacao._comemorar.visible and _estacao._comemorar.text == "✓ a", "cumprir um objetivo dá um aviso na hora")
 		t.validacao.emit({"missao": t.missao, "objetivos": [true, true], "completa": true})
 		conferir(_estacao.progresso.completa("who-am-i") and _estacao.missao_atual() == "forgotten-manual", "concluída, o CRT passa à próxima")
+		_estacao._comemorar.limpar()
+		t.validacao.emit({"missao": t.missao, "objetivos": [true, true], "completa": true})
+		conferir(not _estacao._comemorar.ocupado(), "a mesma conclusão não toca outra comemoração")
 		conferir(not _estacao.porta_aberta and not _portao(porta).aberto, "a porta só abre na última missão")
 		for missao in ["forgotten-manual", "home-for-everything", "before-the-storm", "silent-radio", Campanha.PORTA]:
 			_estacao.abrir_terminal(_estacao.missao_atual())
@@ -320,6 +324,7 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 			if missao == ObservadorRadio.MISSAO:
 				_conferir_radio(j)
 			else:
+				_estacao.terminal.missao_aberta.emit({"objetivos": ["Objetivo de teste"]})
 				_estacao.terminal.validacao.emit({"missao": missao, "objetivos": [true], "completa": true})
 			if missao == "before-the-storm":
 				conferir(_estacao.clima.atual == Clima.TEMPESTADE, "Before the Storm concluída: a nevasca começa")
@@ -351,6 +356,22 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		print("estacao: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 		quit(0 if _falhas == 0 else 1)
 		_etapa = -1
+
+
+func _conferir_validacoes_invalidas(t: TerminalVivo) -> void:
+	var base := {"missao": t.missao, "objetivos": [true, true], "completa": true}
+	for alteracao in [
+		{"missao": "silent-radio"},
+		{"objetivos": [true]},
+		{"objetivos": [true, "true"]},
+		{"objetivos": [true, false]},
+		{"completa": "true"},
+		{"observados": [true, false]},
+	]:
+		t.validacao.emit(base.merged(alteracao, true))
+	conferir(not _estacao.progresso.completa(t.missao), "validações incoerentes não concedem a conquista")
+	conferir(_estacao._lista_objetivo.text.count("✓") == 0 and not _estacao._comemorar.ocupado(),
+		"validações incoerentes não alteram o painel nem geram avisos")
 
 
 func _conferir_radio(j: Pinguim) -> void:

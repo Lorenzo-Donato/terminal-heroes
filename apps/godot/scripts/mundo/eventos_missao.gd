@@ -1,86 +1,122 @@
 class_name EventosMissao
 extends RefCounted
-## O que o mundo faz quando o jogador avança no Linux: os eventos de cada missão, declarados como
-## dados, e o estado do mundo que resulta deles. É a primeira peça do "cérebro" dos terminais: o
-## labd observa o Linux e diz o que foi cumprido; aqui se decide o que isso muda na estação.
-##
-## Um evento tem `quando` ("objetivo_concluido", com o índice do `objetivo`, ou "missao_concluida")
-## e uma lista de `acoes`. Há dois tipos de ação:
-##   - de estado, que ficam valendo e são refeitas ao carregar o jogo ou reiniciar uma missão:
-##       {"tipo": "abrir", "alvo": "servidor"}       portão e painel da sala do servidor
-##       {"tipo": "clima", "valor": "tempestade"}    "tempestade" ou "limpo"
-##   - de momento, que só acontecem na hora:
-##       {"tipo": "aviso", "texto": "..."}           aviso na tela
-##       {"tipo": "fala", "texto": "..."}            o que o pinguim da estação diz na próxima conversa
+## A Godot traduz observações do labd em eventos da estação. As regras e as ações são locais.
 
-const ESTADO_INICIAL := {"servidor_aberto": false, "clima": "limpo"}
-const TIPOS_DE_ESTADO := ["abrir", "clima"]
-
-const EVENTOS := {
-	"before-the-storm": [
-		{"quando": "missao_concluida", "acoes": [
-			{"tipo": "clima", "valor": "tempestade"},
-			{"tipo": "aviso", "texto": "Lá fora, a nevasca começou.\nO rádio da base chiou e ficou mudo."},
-			{"tipo": "fala", "texto": "Viu a nevasca? Bem na hora do backup! Mas o rádio caiu com a tempestade. Volta ao CRT, precisamos dele de novo."},
-		]},
-	],
-	"silent-radio": [
-		{"quando": "objetivo_concluido", "objetivo": 0, "acoes": [
-			{"tipo": "aviso", "texto": "O registro mostra os erros: a antena perde o sinal o tempo todo."},
-		]},
-		{"quando": "missao_concluida", "acoes": [
-			{"tipo": "clima", "valor": "limpo"},
-			{"tipo": "aviso", "texto": "A tempestade passou."},
-			{"tipo": "fala", "texto": "Relatório conferido. Agora só falta a porta do servidor, que travou com essa confusão toda."},
-		]},
-		{"quando": "radio_restaurado", "acoes": [
-			{"tipo": "fala_radio", "texto": "Técnico: ouvi a base! O rádio voltou em 147.30 MHz."},
-		]},
-		{"quando": "radio_indisponivel", "acoes": [
-			{"tipo": "aviso_radio", "texto": "Rádio sem sinal. Confira a frequência."},
-		]},
-	],
-	"permission-gate": [
-		{"quando": "missao_concluida", "acoes": [
-			{"tipo": "abrir", "alvo": "servidor"},
-			{"tipo": "aviso", "texto": "Porta aberta!"},
-		]},
-	],
-}
+enum Gatilho { OBJETIVO_CONCLUIDO, MISSAO_CONCLUIDA, RADIO_RESTAURADO, RADIO_INDISPONIVEL }
+enum TipoAcao { ABRIR_SERVIDOR, DEFINIR_CLIMA, AVISO, FALA, AVISO_RADIO, FALA_RADIO }
 
 
-## As ações de um momento da missão. `objetivo` só conta em "objetivo_concluido".
-static func acoes(missao: String, quando: String, objetivo := -1) -> Array:
-	var lista := []
-	for evento in EVENTOS.get(missao, []):
-		if evento["quando"] != quando:
-			continue
-		if quando == "objetivo_concluido" and int(evento.get("objetivo", -1)) != objetivo:
-			continue
-		lista.append_array(evento["acoes"])
+class Evento:
+	var missao: String
+	var gatilho: Gatilho
+	var objetivo: int
+
+	func _init(nome: String, momento: Gatilho, indice := -1) -> void:
+		missao = nome
+		gatilho = momento
+		objetivo = indice
+
+	func valido() -> bool:
+		if missao.is_empty():
+			return false
+		match gatilho:
+			Gatilho.OBJETIVO_CONCLUIDO:
+				return objetivo >= 0
+			Gatilho.MISSAO_CONCLUIDA, Gatilho.RADIO_RESTAURADO, Gatilho.RADIO_INDISPONIVEL:
+				return objetivo == -1
+		return false
+
+
+class Acao:
+	var tipo: TipoAcao
+	var valor: String
+
+	func _init(acao: TipoAcao, argumento := "") -> void:
+		tipo = acao
+		valor = argumento
+
+	func valida() -> bool:
+		match tipo:
+			TipoAcao.ABRIR_SERVIDOR:
+				return valor.is_empty()
+			TipoAcao.DEFINIR_CLIMA:
+				return valor in [Clima.LIMPO, Clima.TEMPESTADE]
+			TipoAcao.AVISO, TipoAcao.FALA, TipoAcao.AVISO_RADIO, TipoAcao.FALA_RADIO:
+				return not valor.strip_edges().is_empty()
+		return false
+
+	func de_estado() -> bool:
+		return tipo in [TipoAcao.ABRIR_SERVIDOR, TipoAcao.DEFINIR_CLIMA]
+
+
+class Regra:
+	var evento: Evento
+	var acoes: Array[Acao]
+
+	func _init(condicao: Evento, efeitos: Array[Acao]) -> void:
+		evento = condicao
+		acoes = efeitos
+
+	func corresponde(outro: Evento) -> bool:
+		return outro.missao == evento.missao and outro.gatilho == evento.gatilho and outro.objetivo == evento.objetivo
+
+
+class Estado:
+	var servidor_aberto := false
+	var clima := Clima.LIMPO
+
+	func aplicar(acao: Acao) -> void:
+		match acao.tipo:
+			TipoAcao.ABRIR_SERVIDOR:
+				servidor_aberto = true
+			TipoAcao.DEFINIR_CLIMA:
+				clima = acao.valor
+
+
+static var _regras: Array[Regra] = [
+	Regra.new(Evento.new("before-the-storm", Gatilho.MISSAO_CONCLUIDA), [
+		Acao.new(TipoAcao.DEFINIR_CLIMA, Clima.TEMPESTADE),
+		Acao.new(TipoAcao.AVISO, "Lá fora, a nevasca começou.\nO rádio da base chiou e ficou mudo."),
+		Acao.new(TipoAcao.FALA, "Viu a nevasca? Bem na hora do backup! Mas o rádio caiu com a tempestade. Volta ao CRT, precisamos dele de novo."),
+	]),
+	Regra.new(Evento.new("silent-radio", Gatilho.OBJETIVO_CONCLUIDO, 0), [
+		Acao.new(TipoAcao.AVISO, "O registro mostra os erros: a antena perde o sinal o tempo todo."),
+	]),
+	Regra.new(Evento.new("silent-radio", Gatilho.MISSAO_CONCLUIDA), [
+		Acao.new(TipoAcao.DEFINIR_CLIMA, Clima.LIMPO),
+		Acao.new(TipoAcao.AVISO, "A tempestade passou."),
+		Acao.new(TipoAcao.FALA, "Relatório conferido. Agora só falta a porta do servidor, que travou com essa confusão toda."),
+	]),
+	Regra.new(Evento.new("silent-radio", Gatilho.RADIO_RESTAURADO), [
+		Acao.new(TipoAcao.FALA_RADIO, "Técnico: ouvi a base! O rádio voltou em 147.30 MHz."),
+	]),
+	Regra.new(Evento.new("silent-radio", Gatilho.RADIO_INDISPONIVEL), [
+		Acao.new(TipoAcao.AVISO_RADIO, "Rádio sem sinal. Confira a frequência."),
+	]),
+	Regra.new(Evento.new(Campanha.PORTA, Gatilho.MISSAO_CONCLUIDA), [
+		Acao.new(TipoAcao.ABRIR_SERVIDOR),
+		Acao.new(TipoAcao.AVISO, "Porta aberta!"),
+	]),
+]
+
+
+static func acoes(evento: Evento) -> Array[Acao]:
+	var lista: Array[Acao] = []
+	if not evento.valido():
+		return lista
+	for regra in _regras:
+		if regra.corresponde(evento):
+			for acao in regra.acoes:
+				if acao.valida():
+					lista.append(acao)
 	return lista
 
 
-## O estado do mundo para um progresso: as ações de estado das missões concluídas, na ordem da
-## campanha. Reiniciar uma missão é só recalcular.
-static func estado(progresso: Progresso) -> Dictionary:
-	var mundo := ESTADO_INICIAL.duplicate()
+## Reconstrói o estado das missões salvas na ordem da campanha. Avisos e falas não são repetidos.
+static func estado(progresso: Progresso) -> Estado:
+	var mundo := Estado.new()
 	for missao in Campanha.MISSOES:
 		if progresso.completa(missao):
-			for acao in acoes(missao, "missao_concluida"):
-				aplicar(mundo, acao)
+			for acao in acoes(Evento.new(missao, Gatilho.MISSAO_CONCLUIDA)):
+				mundo.aplicar(acao)
 	return mundo
-
-
-## Aplica uma ação de estado ao estado do mundo (as de momento não mudam nada).
-static func aplicar(mundo: Dictionary, acao: Dictionary) -> void:
-	match acao.get("tipo", ""):
-		"abrir":
-			if acao.get("alvo", "") == "servidor":
-				mundo["servidor_aberto"] = true
-		"clima":
-			mundo["clima"] = str(acao.get("valor", "limpo"))
-
-
-static func de_momento(acoes_do_evento: Array) -> Array:
-	return acoes_do_evento.filter(func(a: Dictionary) -> bool: return not a.get("tipo", "") in TIPOS_DE_ESTADO)

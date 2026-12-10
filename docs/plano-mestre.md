@@ -37,13 +37,14 @@ Cada ciclo termina numa versão jogável, com testes, documentação e o que fic
 
 ### Ciclo B — The Penguin Brain (Terminal Brain Engine)
 
-- [ ] Identidade, contexto e estado por terminal; terminal físico, cérebro, sessão PTY, laboratório e missão separados
-- [ ] Eventos tipados e validados, máquinas de estado, regras evento → condição → ação
-- [ ] Catálogo de ações autorizadas sobre o mundo
-- [ ] Proteção contra eventos duplicados, atrasados, forjados e ciclos de regras
+- [x] Identidade, contexto e estado por terminal. A Revisão em Dupla usa dois PTYs no mesmo laboratório.
+- [x] Eventos tipados e regras de missão com gatilhos e argumentos validados
+- [x] Catálogo de ações da estação para o portão, clima, rádio e diálogo
+- [ ] Expandir as máquinas de estado e as condições das regras
+- [ ] Proteção contra eventos duplicados, atrasados, forjados e ciclos de regras. A estação já recusa validações inconsistentes e não comemora duas vezes a mesma conquista.
 - [ ] Manifestos versionados e validação
-- [ ] Testes determinísticos sem Podman para a lógica de jogo
-- Já existe: eventos declarados por missão (`EventosMissao`), validador assíncrono, feedback por objetivo.
+- [x] Testes determinísticos sem Podman para eventos, projeção do progresso e observação do rádio
+- O labd devolve observações do Linux. A Godot publica eventos do jogo e resolve suas ações em `EventosMissao`.
 
 ### Ciclo C — A Living Station
 

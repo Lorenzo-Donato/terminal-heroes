@@ -50,7 +50,7 @@ Como o Ovelhas Elétricas faz com bancos de dados, ir do básico ao Linux avanç
 
 ### Eventos das missões (primeira versão feita)
 
-Cada missão declara eventos em `apps/godot/scripts/mundo/eventos_missao.gd`: `quando` (objetivo cumprido ou missão concluída) e `acoes`. Ações de estado (`abrir`, `clima`) ficam valendo e são refeitas ao carregar ou reiniciar; ações de momento (`aviso`, `fala`) só acontecem na hora. A Permission Gate deixou de ser um caso especial no código da estação. Próximos tipos: `ligar_equipamento`, `reproduzir_som`, diálogo com outros NPCs. Quando estabilizar, os eventos podem ir para um JSON de dados.
+As regras tipadas de `EventosMissao` ligam a conclusão de objetivos e missões e as transições do rádio às ações da estação. O portão e o clima são reconstruídos a partir do progresso. Avisos e falas acontecem quando a Godot recebe a transição. As próximas extensões incluem ações de equipamento, som e diálogo com outros NPCs.
 
 ### Living Radio
 
