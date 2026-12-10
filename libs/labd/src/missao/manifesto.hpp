@@ -41,6 +41,13 @@ struct Objetivo {
     std::vector<Verificacao> verificacoes; // vazio: objetivo só de orientação, sem conferência
 };
 
+// Um papel de trabalho disponível num terminal físico deste laboratório.
+struct TerminalMissao {
+    std::string id;
+    std::string usuario;
+    std::string papel;
+};
+
 struct Manifesto {
     std::string nome;        // o que o jogo manda em abrir_sessao
     std::string laboratorio; // nome do contêiner (th-...)
@@ -50,10 +57,13 @@ struct Manifesto {
     std::vector<Passo> preparacao;
     std::vector<Objetivo> objetivos;
     std::vector<std::string> dicas; // da mais vaga à mais direta; o jogo mostra uma por vez
+    std::vector<TerminalMissao> terminais{}; // vazia: só o CRT, com o usuário padrão
 
     // Tem o que conferir: todos os objetivos têm pelo menos uma verificação.
     [[nodiscard]] bool validavel() const noexcept;
 };
+
+[[nodiscard]] TerminalMissao perfilTerminal(const Manifesto& manifesto, std::string_view id);
 
 // Lê e valida um manifesto em JSON. Lança ErroManifesto com o motivo.
 [[nodiscard]] Manifesto lerManifesto(std::string_view json);
