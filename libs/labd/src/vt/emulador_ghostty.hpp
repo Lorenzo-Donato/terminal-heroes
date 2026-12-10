@@ -12,11 +12,11 @@ namespace th::vt {
 
 class EmuladorGhostty final : public nucleo::EmuladorTerminal {
 public:
-    // Scrollback guardado pela biblioteca (o roadmap pede 10.000 linhas).
+    // Scrollback guardado pela biblioteca por padrão (labd servir --historico muda).
     static constexpr std::size_t linhasDeHistorico = 10000;
 
     // Lança std::invalid_argument se o tamanho for inválido e std::runtime_error se a biblioteca falhar.
-    explicit EmuladorGhostty(nucleo::TamanhoTerminal tamanho);
+    explicit EmuladorGhostty(nucleo::TamanhoTerminal tamanho, std::size_t historico = linhasDeHistorico);
     ~EmuladorGhostty() override;
 
     void alimentar(std::string_view bytes) override;

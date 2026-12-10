@@ -1,5 +1,6 @@
 #include "app/cli.hpp"
 
+#include <exception>
 #include <stdexcept>
 
 namespace th::app {
@@ -52,6 +53,29 @@ Comando interpretarLab(const Args& args) {
     return {acao, args[2], {}, {}, {}};
 }
 
+// labd servir [--historico N]
+Comando interpretarServir(const Args& argumentos) {
+    Comando c{Acao::Servir, {}, {}, {}, {}};
+    if (argumentos.size() == 1) {
+        return c;
+    }
+    if (argumentos.size() != 3 || argumentos[1] != "--historico") {
+        throw std::invalid_argument("uso: labd servir [--historico N]");
+    }
+    std::size_t lido = 0;
+    std::size_t usado = 0;
+    try {
+        lido = std::stoul(argumentos[2], &usado);
+    } catch (const std::exception&) {
+        usado = 0;
+    }
+    if (usado == 0 || usado != argumentos[2].size() || lido < historicoMinimo || lido > historicoMaximo) {
+        throw std::invalid_argument("--historico precisa de um número entre 1000 e 100000");
+    }
+    c.historico = lido;
+    return c;
+}
+
 } // namespace
 
 Comando interpretar(const Args& argumentos) {
@@ -66,10 +90,7 @@ Comando interpretar(const Args& argumentos) {
         return {Acao::Diagnostico, {}, {}, {}, {}};
     }
     if (primeiro == "servir") {
-        if (argumentos.size() != 1) {
-            throw std::invalid_argument("uso: labd servir");
-        }
-        return {Acao::Servir, {}, {}, {}, {}};
+        return interpretarServir(argumentos);
     }
     if (primeiro == "imagem") {
         return interpretarImagem(argumentos);
@@ -83,7 +104,7 @@ Comando interpretar(const Args& argumentos) {
 const char* textoDeUso() noexcept {
     return "uso:\n"
            "  labd --versao | --diagnostico | --ajuda\n"
-           "  labd servir                           (protocolo local por stdin/stdout, usado pela Godot)\n"
+           "  labd servir [--historico N]           (protocolo local por stdin/stdout, usado pela Godot)\n"
            "  labd imagem construir <diretório>\n"
            "  labd lab criar <nome>\n"
            "  labd lab executar <nome> <usuário> -- <comando> [argumentos...]\n"

@@ -52,7 +52,19 @@ void imagem() {
 
 } // namespace
 
+void servir() {
+    using th::app::Acao;
+    const auto padrao = interpretar({"servir"});
+    conferir(padrao.acao == Acao::Servir && padrao.historico == 10000, "servir com histórico padrão");
+    conferir(interpretar({"servir", "--historico", "50000"}).historico == 50000, "servir --historico");
+    conferir(lanca([] { interpretar({"servir", "--historico", "10"}); }), "histórico pequeno demais lança");
+    conferir(lanca([] { interpretar({"servir", "--historico", "999999999"}); }), "histórico grande demais lança");
+    conferir(lanca([] { interpretar({"servir", "--historico", "5000x"}); }), "histórico com lixo lança");
+    conferir(lanca([] { interpretar({"servir", "extra"}); }), "servir com argumento estranho lança");
+}
+
 int main() {
+    servir();
     basicos();
     laboratorio();
     executar();

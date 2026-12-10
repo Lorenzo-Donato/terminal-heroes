@@ -121,7 +121,7 @@ struct EmuladorGhostty::Estado {
     }
 };
 
-EmuladorGhostty::EmuladorGhostty(nucleo::TamanhoTerminal tamanho) : estado_(std::make_unique<Estado>()), tamanho_(tamanho) {
+EmuladorGhostty::EmuladorGhostty(nucleo::TamanhoTerminal tamanho, std::size_t historico) : estado_(std::make_unique<Estado>()), tamanho_(tamanho) {
     if (!nucleo::tamanhoValido(tamanho)) {
         throw std::invalid_argument("tamanho de terminal inválido");
     }
@@ -129,7 +129,6 @@ EmuladorGhostty::EmuladorGhostty(nucleo::TamanhoTerminal tamanho) : estado_(std:
     exigir(ghostty_render_state_new(nullptr, &estado_->tela), "criar estado de tela");
     exigir(ghostty_render_state_row_iterator_new(nullptr, &estado_->linhas), "criar iterador de linhas");
     exigir(ghostty_render_state_row_cells_new(nullptr, &estado_->celulas), "criar iterador de células");
-    const std::size_t historico = linhasDeHistorico;
     exigir(ghostty_terminal_set(estado_->terminal, GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_LINES, &historico),
            "limitar histórico");
     // Respostas a consultas (posição do cursor, atributos do dispositivo) voltam ao PTY.
