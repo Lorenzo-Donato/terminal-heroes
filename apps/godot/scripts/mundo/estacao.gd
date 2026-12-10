@@ -91,7 +91,7 @@ var _dicas: Array = []
 var _proxima_dica := 0
 var _objetivos: Array = []
 ## Modo purista: F1 mostrou o painel por cima do terminal por alguns segundos.
-var _espiando := false
+var _tempo_dica: Timer
 var _cumpridos: Array = []
 var _validar_em := -1.0
 var _reiniciar_ao_abrir := false
@@ -244,7 +244,7 @@ func _ao_mudar_contexto(_anterior: RoteadorEntrada.Contexto, atual: RoteadorEntr
 	var acoplado := atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO or (
 		atual == RoteadorEntrada.Contexto.PAUSA and terminal != null and terminal.visible and _moldura.position.y > 0)
 	camera.offset = Vector2(0, roundf(tela().y * ACOPLADO / 2.0)) if acoplado else Vector2.ZERO
-	var painel_no_terminal := no_terminal and (not TerminalVivo.purista or _espiando)
+	var painel_no_terminal := no_terminal and (not TerminalVivo.purista or not _tempo_dica.is_stopped())
 	objetivo.visible = tem_objetivo() and (atual == RoteadorEntrada.Contexto.EXPLORACAO or painel_no_terminal)
 	_dica_terminal.visible = not TerminalVivo.purista
 
@@ -326,7 +326,7 @@ func mostrar_dica() -> void:
 	_dica_objetivo.text = dica
 	_dica_objetivo.show()
 	if TerminalVivo.purista:
-		_espiar()
+		_tempo_dica.start(ESPIAR_SEGUNDOS)
 	_ao_mudar_contexto(roteador.atual, roteador.atual)
 
 
@@ -334,16 +334,9 @@ func mostrar_dica() -> void:
 ## objetivos continuam a um F1 de distância. A escolha fica salva.
 func alternar_purista() -> void:
 	TerminalVivo.purista = not TerminalVivo.purista
-	_espiando = false
+	_tempo_dica.stop()
 	Configuracoes.guardar_purista(TerminalVivo.purista, arquivo_configuracoes)
 	_ao_mudar_contexto(roteador.atual, roteador.atual)
-
-
-func _espiar() -> void:
-	_espiando = true
-	get_tree().create_timer(ESPIAR_SEGUNDOS, false).timeout.connect(func() -> void:
-		_espiando = false
-		_ao_mudar_contexto(roteador.atual, roteador.atual))
 
 
 func fechar_fala() -> void:
@@ -397,6 +390,7 @@ func _ao_abrir_missao(contexto: Dictionary) -> void:
 	_avisar_cumpridos = false
 	_dicas = contexto.get("dicas", [])
 	_proxima_dica = 0
+	_tempo_dica.stop()
 	_dica_objetivo.hide()
 	_desenhar_objetivos()
 	_ao_mudar_contexto(roteador.atual, roteador.atual)
@@ -599,6 +593,7 @@ func _criar_camada_terminal() -> void:
 
 func _criar_objetivo() -> void:
 	objetivo = PanelContainer.new()
+	objetivo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var estilo := StyleBoxFlat.new()
 	estilo.bg_color = Color(COR_TELA, 0.85)
 	estilo.border_color = COR_FOSFORO
@@ -608,6 +603,7 @@ func _criar_objetivo() -> void:
 	objetivo.position = Vector2(TELA.x - LARGURA_OBJETIVO - 6, 6)
 	objetivo.custom_minimum_size = Vector2(LARGURA_OBJETIVO, 0)
 	var coluna := VBoxContainer.new()
+	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	objetivo.add_child(coluna)
 	_titulo_objetivo = Label.new()
 	_titulo_objetivo.add_theme_font_size_override("font_size", 10)
@@ -626,9 +622,18 @@ func _criar_objetivo() -> void:
 	coluna.add_child(_dica_objetivo)
 	objetivo.hide()
 	var camada := CanvasLayer.new()
-	camada.layer = 5
+	# A moldura ocupa toda a largura, inclusive na coluna reservada para o painel.
+	camada.layer = _camada_terminal.layer + 1
 	add_child(camada)
 	camada.add_child(objetivo)
+	objetivo.minimum_size_changed.connect(func() -> void:
+		objetivo.reset_size()
+		_posicionar_objetivo())
+	_tempo_dica = Timer.new()
+	_tempo_dica.one_shot = true
+	_tempo_dica.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_tempo_dica.timeout.connect(func() -> void: _ao_mudar_contexto(roteador.atual, roteador.atual))
+	add_child(_tempo_dica)
 
 
 ## Acoplado: a parte de baixo da tela, com a estação visível em cima. Tela cheia: tudo.
@@ -643,10 +648,18 @@ func _posicionar_terminal(tela_cheia: bool) -> void:
 	# No modo purista o terminal fica com a largura toda (o painel só aparece com F1, por cima).
 	var purista := TerminalVivo.purista
 	var coluna := LARGURA_OBJETIVO + 6.0 if tem_objetivo() and _moldura.visible and not purista else 0.0
-	objetivo.position = Vector2(t.x - LARGURA_OBJETIVO - 6, topo + 4 if coluna > 0.0 else 6)
+	_posicionar_objetivo()
 	if terminal != null:
 		terminal.position = Vector2(2, 2)
 		terminal.size = _moldura.size - Vector2(4 + coluna, 4.0 if purista else 14.0)
+
+
+## Ao crescer com uma dica longa, o painel sobe na própria coluna para caber na tela.
+func _posicionar_objetivo() -> void:
+	var t := tela()
+	var topo := _moldura.position.y + 4.0 if _moldura.visible and not TerminalVivo.purista else 6.0
+	var limite := maxf(0.0, t.y - objetivo.size.y - 4.0)
+	objetivo.position = Vector2(t.x - LARGURA_OBJETIVO - 6, minf(topo, limite))
 
 
 func tem_objetivo() -> bool:
