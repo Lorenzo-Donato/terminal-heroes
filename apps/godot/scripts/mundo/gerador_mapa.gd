@@ -308,6 +308,8 @@ func _encostar(mapa: Mapa, s: Dictionary, categoria: String, interacao := "", co
 		_embaralhar(colunas)
 	for x in colunas:
 		var c := Vector2i(x, r.position.y)
+		if interacao.begins_with("pc-") and not mapa.andavel(c + Vector2i.DOWN):
+			continue
 		if mapa.andavel(c) and not _perto_de_porta(mapa, c):
 			var o := _por(mapa, categoria, c, interacao)
 			if _caminhos_ok(mapa):
@@ -333,9 +335,11 @@ func _mobiliar(mapa: Mapa) -> void:
 	mapa.npc = Vector2i(re.end.x - 3, re.position.y + 2)
 	var laboratorio := mapa.sala("laboratorio")
 	if not laboratorio.is_empty():
-		for _i in 3:
-			_encostar(mapa, laboratorio, "terminal")
+		for bancada in ["pc-edicao", "pc-revisao", ""]:
+			_encostar(mapa, laboratorio, "terminal", bancada)
 		_encostar(mapa, laboratorio, "radio", "radio")
+		var sala: Rect2i = laboratorio["rect"]
+		mapa.aurora = sala.get_center()
 	if mapa.objetos_da("radio").is_empty():
 		_encostar(mapa, entrada, "radio", "radio")
 	var arquivo := mapa.sala("arquivo")

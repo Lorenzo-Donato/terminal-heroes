@@ -11,7 +11,7 @@ Estado: **implementado e testado** (versão 1, M2). Código em `libs/labd/src/pr
 
 ## Princípio de autorização
 
-O frontend envia **intenções** com identificadores do conteúdo (`missao`). O labd resolve laboratório, host e usuário a partir da tabela de missões (manifesto no M5). Campos como usuário, imagem ou comando nunca são aceitos do frontend, e campos extras são ignorados.
+O frontend envia o nome da missão e, ao abrir um PC identificado, o ID físico do terminal. O labd resolve laboratório, host e conta Linux pelo manifesto. PCs da mesma missão compartilham o laboratório e mantêm PTYs distintos. A Godot mantém o contexto por PC e recebe grades e validações pelo ID da sessão. Campos como usuário, imagem ou comando nunca são aceitos do frontend, e campos extras são ignorados.
 
 ## Limites
 

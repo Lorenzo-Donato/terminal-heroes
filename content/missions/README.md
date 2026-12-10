@@ -36,5 +36,10 @@ Manifestos declarativos das missões, conforme o [ADR 0006](../../docs/adr/0006-
 | `before-the-storm` | cd, pwd, cp, `cp -r`, caminhos absolutos e relativos | a pasta `mapas` inteira em `/srv/backup`, o diário mais recente como `diario.txt`, o caminho absoluto da pasta do farol em `~/caminho.txt` | mover em vez de copiar, `cp` sem `-r`, o diário errado, caminho relativo ou pasta errada |
 | `silent-radio` | grep, `grep -c`, wc, `\|`, sed | as linhas de erro em `~/erros.log`, o total, a antena norte, `frequencia=147.30` com o resto intacto | `grep -i` (pega "nenhum erro"), antena errada, reescrever o `radio.conf` |
 | `permission-gate` | ls -l, stat, id, groups, chmod, chgrp, setfacl | arquivo do grupo `oficina` com 640, ou ACL `u:porta:r` | 777, 644, 660, mexer no conteúdo |
+| `two-penguin-review` | cp, edição de filtros, sh, redirecionamento e autoria | `penguin` corrige a cópia em `/srv/antenas/entrega/listar.sh`; `visitante` executa a entrega e grava `/srv/antenas/revisao/relatorio.txt` | script original, saída fixa, relatório incorreto ou autoria trocada |
 
 A ordem da campanha fica no jogo (`apps/godot/scripts/mundo/campanha.gd`): o CRT abre a primeira missão não concluída, e a Permission Gate, a última, destrava a porta do servidor. `dicas` vão da mais vaga à mais direta, e o pinguim da estação dá uma por conversa.
+
+Revisão em Dupla é uma atividade paralela com Aurora. As duas bancadas usam o mesmo laboratório. Cada conta pode gravar na própria pasta e ler a entrega. A validação roda o script com a conta de serviço `porta` e confere a autoria dos arquivos pelo Linux.
+
+Ao rodar `ponta_a_ponta.gd` localmente, use armazenamento Podman descartável. O teste recria os laboratórios da Permission Gate e da Revisão em Dupla. O cenário da dupla usa um save temporário separado.

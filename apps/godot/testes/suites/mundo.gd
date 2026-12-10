@@ -93,6 +93,11 @@ func _testar_gerador() -> void:
 		conferir(m.andavel(m.inicio), "semente %d: o início é chão" % semente)
 		conferir(m.objetos_da("crt").size() == 1, "semente %d: um CRT" % semente)
 		var alcance := m.alcancaveis(m.inicio)
+		conferir(alcance.has(m.aurora), "semente %d: Aurora alcançável" % semente)
+		for identidade in ["pc-edicao", "pc-revisao"]:
+			var pcs := m.objetos_da("terminal").filter(func(pc: Dictionary) -> bool: return pc["interacao"] == identidade)
+			conferir(pcs.size() == 1 and alcance.has(pcs[0]["celula"] + Vector2i.DOWN),
+				"semente %d: %s único e alcançável" % [semente, identidade])
 		var radios := m.objetos_da("radio")
 		conferir(radios.size() == 1 and radios[0]["interacao"] == "radio" and
 			alcance.has(radios[0]["celula"] + Vector2i.DOWN), "semente %d: rádio único e alcançável" % semente)
