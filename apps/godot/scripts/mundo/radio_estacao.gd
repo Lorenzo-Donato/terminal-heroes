@@ -2,7 +2,7 @@ class_name RadioEstacao
 extends Node
 ## Representação do rádio da estação e reações às observações do laboratório.
 
-signal evento(acoes: Array)
+signal evento(observacao: EventosMissao.Evento)
 
 const ESTADO := EstadoEquipamento.Estado
 const CORES := {
@@ -54,5 +54,6 @@ func _ao_mudar(_anterior: int, atual: int) -> void:
 	var anterior := _ultimo_confirmado
 	_ultimo_confirmado = atual
 	if anterior != ESTADO.DESCONHECIDO and anterior != atual:
-		var quando := "radio_restaurado" if atual == ESTADO.OPERACIONAL else "radio_indisponivel"
-		evento.emit(EventosMissao.acoes(ObservadorRadio.MISSAO, quando))
+		var gatilho := EventosMissao.Gatilho
+		var momento := gatilho.RADIO_RESTAURADO if atual == ESTADO.OPERACIONAL else gatilho.RADIO_INDISPONIVEL
+		evento.emit(EventosMissao.Evento.new(ObservadorRadio.MISSAO, momento))

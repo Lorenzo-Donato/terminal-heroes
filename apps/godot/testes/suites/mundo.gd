@@ -200,23 +200,44 @@ func _testar_progresso() -> void:
 func _testar_eventos() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://teste-rodar-eventos.json"))
 	var p := Progresso.carregar("user://teste-rodar-eventos.json")
-	conferir(EventosMissao.estado(p) == EventosMissao.ESTADO_INICIAL, "eventos: sem progresso, o mundo começa trancado e limpo")
-	p.marcar("before-the-storm", true)
-	conferir(EventosMissao.estado(p)["clima"] == "tempestade", "eventos: depois do backup, tempestade")
+	var mundo := EventosMissao.estado(p)
+	conferir(not mundo.servidor_aberto and mundo.clima == Clima.LIMPO, "eventos: sem progresso, o mundo começa trancado e limpo")
 	p.marcar("silent-radio", true)
-	conferir(EventosMissao.estado(p)["clima"] == "limpo", "eventos: com o rádio de volta, a tempestade passa")
-	conferir(not EventosMissao.estado(p)["servidor_aberto"], "eventos: o servidor só abre com a Permission Gate")
+	p.marcar("before-the-storm", true)
+	conferir(EventosMissao.estado(p).clima == Clima.LIMPO, "eventos: o rádio limpa o clima pela ordem da campanha, mesmo se o save gravou outra")
+	conferir(not EventosMissao.estado(p).servidor_aberto, "eventos: o servidor só abre com a Permission Gate")
 	p.marcar(Campanha.PORTA, true)
-	conferir(EventosMissao.estado(p)["servidor_aberto"], "eventos: Permission Gate abre o servidor")
+	conferir(EventosMissao.estado(p).servidor_aberto, "eventos: Permission Gate abre o servidor")
 	p.marcar("silent-radio", false)
-	conferir(EventosMissao.estado(p)["clima"] == "tempestade", "eventos: reiniciar o rádio traz a tempestade de volta")
-	var momento := EventosMissao.de_momento(EventosMissao.acoes("before-the-storm", "missao_concluida"))
-	conferir(momento.size() == 2 and momento.all(func(a: Dictionary) -> bool: return a["tipo"] in ["aviso", "fala"]),
-		"eventos: só avisos e falas acontecem na hora; o clima é estado")
-	conferir(EventosMissao.acoes("silent-radio", "objetivo_concluido", 0).size() == 1, "eventos: objetivo cumprido tem reação própria")
-	conferir(EventosMissao.acoes("silent-radio", "objetivo_concluido", 2).is_empty(), "eventos: só o objetivo declarado reage")
-	for missao in EventosMissao.EVENTOS:
-		conferir(missao in Campanha.MISSOES, "eventos: %s é uma missão da campanha" % missao)
+	conferir(EventosMissao.estado(p).clima == Clima.TEMPESTADE, "eventos: reiniciar o rádio traz a tempestade de volta")
+
+	var gatilho := EventosMissao.Gatilho
+	var tipo := EventosMissao.TipoAcao
+	var conclusao := EventosMissao.Evento.new("before-the-storm", gatilho.MISSAO_CONCLUIDA)
+	var acoes := EventosMissao.acoes(conclusao)
+	var momento := acoes.filter(func(acao: EventosMissao.Acao) -> bool: return not acao.de_estado())
+	conferir(momento.size() == 2 and momento[0].tipo == tipo.AVISO and momento[1].tipo == tipo.FALA,
+		"eventos: aviso e fala são reações; o clima é estado")
+	var objetivo := EventosMissao.Evento.new("silent-radio", gatilho.OBJETIVO_CONCLUIDO, 0)
+	conferir(EventosMissao.acoes(objetivo).size() == 1, "eventos: objetivo declarado tem reação própria")
+	objetivo.objetivo = 2
+	conferir(EventosMissao.acoes(objetivo).is_empty(), "eventos: objetivo sem regra não tem reação")
+	objetivo.objetivo = -1
+	conferir(EventosMissao.acoes(objetivo).is_empty(), "eventos: objetivo sem índice é recusado")
+	conclusao.objetivo = 0
+	conferir(EventosMissao.acoes(conclusao).is_empty(), "eventos: conclusão com índice é recusada")
+	_testar_catalogo_de_acoes()
+
+
+func _testar_catalogo_de_acoes() -> void:
+	var tipo := EventosMissao.TipoAcao
+	conferir(not EventosMissao.Acao.new(tipo.ABRIR_SERVIDOR, "outro alvo").valida(), "ações: portão tem alvo fixo")
+	conferir(not EventosMissao.Acao.new(tipo.DEFINIR_CLIMA, "valor desconhecido").valida(), "ações: clima recebe valores conhecidos")
+	conferir(not EventosMissao.Acao.new(tipo.AVISO, " ").valida(), "ações: aviso precisa de mensagem")
+	for regra in EventosMissao._regras:
+		conferir(regra.evento.valido() and regra.evento.missao in Campanha.MISSOES, "catálogo: regra da campanha válida")
+		for acao in regra.acoes:
+			conferir(acao.valida(), "catálogo: ação válida para %s" % regra.evento.missao)
 
 
 class ClienteRadioFalso extends ClienteLabd:
