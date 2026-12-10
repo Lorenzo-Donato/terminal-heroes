@@ -293,8 +293,10 @@ std::string mensagemErro(std::string_view motivo, std::uint32_t sessao, std::str
     return resposta.dump(-1, ' ', false, json::error_handler_t::replace);
 }
 
-std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estado, std::uint32_t sessao) {
-    json resposta{{"tipo", "validacao"}, {"missao", missao}, {"objetivos", estado.objetivos}, {"completa", estado.completa}};
+std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estado,
+                              std::uint32_t sessao, std::uint32_t revisao) {
+    json resposta{{"tipo", "validacao"}, {"missao", missao}, {"objetivos", estado.objetivos},
+                  {"completa", estado.completa}, {"revisao", revisao}};
     if (sessao != 0) {
         resposta["sessao"] = sessao;
     }

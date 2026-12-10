@@ -86,7 +86,8 @@ void Servidor::colherValidacoes(std::vector<std::string>& saida) {
         const auto repetir = it->second.repetir;
         if (sessao == 0 || sessoes_.contains(sessao)) {
             try {
-                saida.push_back(mensagemValidacao(missao, it->second.resultado.get(), sessao));
+                const auto resultado = it->second.resultado.get();
+                saida.push_back(mensagemValidacao(missao, resultado, sessao, ++revisaoValidacao_));
             } catch (const std::exception& erro) {
                 saida.push_back(mensagemErro(erro.what(), sessao));
             }

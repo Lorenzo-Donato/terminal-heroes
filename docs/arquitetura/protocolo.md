@@ -41,12 +41,14 @@ O frontend envia o nome da missão e, ao abrir um PC identificado, o ID físico 
 | jogo → labd | `ocultar` / `mostrar` | `sessao`. Oculta, a sessão continua viva, mas não manda grade; `mostrar` manda a grade atual. |
 | jogo → labd | `fechar` | `sessao` |
 | jogo → labd | `validar` | `missao` e `sessao` opcional. O labd confere os objetivos no laboratório, de fora da sessão do jogador ([ADR 0006](../adr/0006-validacao-por-estado-de-fora.md)). Roda em segundo plano: o terminal continua respondendo, a resposta chega quando acabar, e pedidos que chegam no meio viram uma só conferência a mais |
-| labd → jogo | `validacao` | `missao`, `objetivos` (um booleano por objetivo), `completa`, `observados` (um booleano por objetivo quando disponível) e `sessao` se informada no pedido. O labd descarta a resposta se essa sessão tiver encerrado |
+| labd → jogo | `validacao` | `missao`, `objetivos` (um booleano por objetivo), `completa`, `observados` (quando disponível), `revisao` (ordem de publicação na conexão) e `sessao` se informada no pedido. O labd descarta a resposta se a sessão tiver encerrado |
 | jogo → labd | `reiniciar` | `missao`. Fecha as sessões da missão (cada uma recebe `sessao_encerrada`) e volta o laboratório ao estado inicial do manifesto |
 | labd → jogo | `missao_reiniciada` | `missao` |
 | labd → jogo | `grade` | `sessao`, `revisao`, `colunas`, `linhas`, `cursor` (`coluna`, `linha`, `visivel`), `rolagem` (`total`, `deslocamento`, `visivel`), `conteudo` |
 | labd → jogo | `sessao_encerrada` | `sessao`, `codigo` (código de saída do shell) |
 | labd → jogo | `erro` | `motivo` |
+
+A revisão de uma validação é comum às bancadas que usam a mesma conexão. A Godot só entrega revisões crescentes e reinicia a contagem quando conecta outro labd. Validações de um labd anterior continuam disponíveis enquanto a conexão não recebeu uma revisão.
 
 Teclas com nome: `Enter`, `Backspace`, `Tab`, `Escape`, setas (`Up`, `Down`, `Left`, `Right`), `Home`, `End`, `Insert`, `Delete`, `PageUp`, `PageDown`, `F1` a `F12`, letras `a` a `z` (para Ctrl+C, Ctrl+D, Ctrl+Z) e, com Ctrl, `Space`, `@`, `[`, `\`, `]`, `^`, `_` e `/` (Ctrl+Espaço é a marca do Readline, Ctrl+_ desfaz). O labd traduz para as sequências do xterm.
 

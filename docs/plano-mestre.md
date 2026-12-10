@@ -41,7 +41,7 @@ Cada ciclo termina numa versão jogável, com testes, documentação e o que fic
 - [x] Eventos tipados e regras de missão com gatilhos e argumentos validados
 - [x] Catálogo de ações da estação para o portão, clima, rádio e diálogo
 - [ ] Expandir as máquinas de estado e as condições das regras
-- [ ] Proteção contra eventos duplicados, atrasados, forjados e ciclos de regras. A estação já recusa validações inconsistentes e não comemora duas vezes a mesma conquista.
+- [x] Validações ordenadas por conexão e vinculadas à missão e ao PTY. A estação recusa resultados inconsistentes e as ações do catálogo não disparam novas regras.
 - [x] Manifestos com versão de formato e validação no schema e no labd
 - [x] Testes determinísticos sem Podman para eventos, projeção do progresso e observação do rádio
 - O labd devolve observações do Linux. A Godot publica eventos do jogo e resolve suas ações em `EventosMissao`.

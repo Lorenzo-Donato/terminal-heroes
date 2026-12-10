@@ -88,6 +88,7 @@ private:
     std::string versaoLabd_;
     bool cumprimentado_ = false;
     std::uint32_t proximoId_ = 1;
+    std::uint32_t revisaoValidacao_ = 0;
     std::map<std::uint32_t, Estado> sessoes_;
     std::map<std::string, Validacao> validacoes_;
 };
