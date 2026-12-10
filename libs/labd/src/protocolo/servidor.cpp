@@ -140,7 +140,8 @@ std::vector<std::string> Servidor::tratarSessao(const Pedido& p) {
         }
         return {};
     case TipoPedido::Colar:
-        e.sessao->teclar(textoSeguro(p.texto));
+        // Defesa em camadas: sem controles aqui e, no emulador, a codificação da própria biblioteca.
+        e.sessao->colar(textoSeguro(p.texto));
         return {};
     case TipoPedido::Redimensionar:
         e.sessao->redimensionar(p.tamanho);
@@ -162,7 +163,7 @@ std::vector<std::string> Servidor::tratarSessao(const Pedido& p) {
         return {gradeDe(p.sessao, *e.sessao)};
     case TipoPedido::Buscar: {
         // A vista vai até a ocorrência; a grade nova sai na próxima bombeada.
-        const sessao::Ocorrencia o = e.sessao->buscar(p.texto, {p.aPartirDe, p.colunaBusca}, p.paraCima);
+        const nucleo::ResultadoBusca o = e.sessao->buscar(p.texto, p.paraCima);
         return {mensagemBusca(p.sessao, p.texto, o)};
     }
     case TipoPedido::Trecho:

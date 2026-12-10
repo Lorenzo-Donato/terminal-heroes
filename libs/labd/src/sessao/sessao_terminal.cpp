@@ -89,28 +89,18 @@ const std::vector<LinhaDeTexto>& SessaoTerminal::historico() {
     return historico_;
 }
 
-void SessaoTerminal::mostrarLinha(std::uint64_t linha) {
-    const nucleo::Rolagem r = emulador_->rolagem();
-    if (linha >= r.deslocamento && linha < r.deslocamento + r.visivel) {
-        return;
-    }
-    const auto alvo = static_cast<std::int64_t>(linha) - static_cast<std::int64_t>(r.visivel / 2);
-    if (emulador_->rolar(static_cast<std::int32_t>(alvo - static_cast<std::int64_t>(r.deslocamento)))) {
+nucleo::ResultadoBusca SessaoTerminal::buscar(std::string_view termo, bool paraCima) {
+    const nucleo::Rolagem antes = emulador_->rolagem();
+    const nucleo::ResultadoBusca achada = emulador_->buscar(termo, paraCima);
+    if (emulador_->rolagem() != antes) {
         ++revisao_;
         revisaoDoHistorico_ = revisao_; // só a vista mudou: o texto guardado continua valendo
     }
+    return achada;
 }
 
-Ocorrencia SessaoTerminal::buscar(std::string_view termo, PontoDeBusca de, bool paraCima) {
-    if (de.linha < 0) {
-        const nucleo::Rolagem r = emulador_->rolagem();
-        de = {paraCima ? static_cast<std::int64_t>(r.deslocamento + r.visivel) : static_cast<std::int64_t>(r.deslocamento) - 1, -1};
-    }
-    const Ocorrencia achada = procurar(historico(), termo, de, paraCima);
-    if (achada.linha >= 0) {
-        mostrarLinha(static_cast<std::uint64_t>(achada.linha));
-    }
-    return achada;
+void SessaoTerminal::colar(std::string texto) {
+    teclar(emulador_->codificarColagem(std::move(texto)));
 }
 
 std::vector<std::string> SessaoTerminal::trecho(std::uint64_t de, std::uint64_t ate) {

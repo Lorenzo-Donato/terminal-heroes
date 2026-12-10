@@ -26,6 +26,8 @@ public:
     [[nodiscard]] nucleo::Grade grade() override;
     [[nodiscard]] nucleo::Rolagem rolagem() override;
     [[nodiscard]] std::string respostas() override;
+    [[nodiscard]] nucleo::ResultadoBusca buscar(std::string_view termo, bool paraCima) override;
+    [[nodiscard]] std::string codificarColagem(std::string texto) override;
 
     // Usada pelo callback de write_pty da biblioteca; não chame diretamente.
     void anotarResposta(const std::uint8_t* dados, std::size_t tamanho);

@@ -70,6 +70,8 @@ public:
     th::nucleo::Grade grade() override { return {}; }
     th::nucleo::Rolagem rolagem() override { return {80, static_cast<std::uint64_t>(50 - r_.vista), 30}; }
     std::string respostas() override { return std::exchange(pendente_, {}); }
+    th::nucleo::ResultadoBusca buscar(std::string_view, bool) override { return {}; }
+    std::string codificarColagem(std::string texto) override { return "\x1b[200~" + texto + "\x1b[201~"; }
 
 private:
     Registro& r_;
@@ -180,6 +182,19 @@ public:
     }
     th::nucleo::Rolagem rolagem() override { return {linhas_.size(), deslocamento_, visivel}; }
     std::string respostas() override { return {}; }
+    // Busca de mentira: a última linha com o termo, e a vista vai até ela (como a biblioteca faz).
+    th::nucleo::ResultadoBusca buscar(std::string_view termo, bool) override {
+        for (std::size_t i = linhas_.size(); i-- > 0;) {
+            if (!termo.empty() && linhas_[i].find(termo) != std::string::npos) {
+                if (i < deslocamento_ || i >= deslocamento_ + visivel) {
+                    deslocamento_ = std::min<std::uint64_t>(i, maximo());
+                }
+                return {static_cast<std::int64_t>(i), 0, static_cast<std::uint16_t>(termo.size()), 1, 1};
+            }
+        }
+        return {};
+    }
+    std::string codificarColagem(std::string texto) override { return texto; }
 
     static constexpr std::uint64_t visivel = 4;
     int grades = 0;
@@ -222,36 +237,22 @@ void buscaNoHistorico() {
     auto emulador = std::make_unique<EmuladorDeLinhas>(numeradas(40), false);
     auto* e = emulador.get();
     th::sessao::SessaoTerminal s(std::make_unique<CanalFalso>(r), std::move(emulador), {20, 4});
-    const auto fim = e->rolagem().deslocamento;
-    auto achada = s.buscar("erro", {-1, -1}, true);
-    conferir(achada.linha == 38 && achada.coluna == 9 && achada.comprimento == 4, "acha a ocorrência mais recente, sem diferenciar maiúsculas");
-    conferir(achada.total == 6 && achada.indice == 6, "conta todas as ocorrências (" + std::to_string(achada.total) + ")");
-    conferir(e->rolagem().deslocamento == fim, "ocorrência visível: a vista não se mexe");
-    achada = s.buscar("erro", {achada.linha, -1}, true);
-    conferir(achada.linha == 31, "anterior");
-    conferir(e->rolagem().deslocamento <= 31 && 31 < e->rolagem().deslocamento + 4, "a vista vai até a ocorrência");
-    achada = s.buscar("ERRO", {3, -1}, true);
-    conferir(achada.linha == 38, "dá a volta pelo fim");
-    achada = s.buscar("erro", {38, -1}, false);
-    conferir(achada.linha == 3, "para baixo, dá a volta pelo topo");
-    conferir(s.buscar("pinguim", {-1, -1}, true).linha == -1 && s.buscar("", {-1, -1}, true).linha == -1, "sem ocorrência ou sem termo");
-    const int grades = e->grades;
-    (void)s.buscar("erro", {-1, -1}, false);
-    conferir(e->grades == grades, "histórico guardado enquanto a tela não muda");
-    r.saidas.push_back("mais ERRO\n");
-    s.bombear(0ms);
-    conferir(s.buscar("erro", {-1, -1}, true).total == 7, "saída nova entra na busca");
+    auto revisao = s.revisao();
+    conferir(s.buscar("linha 38", true).linha == 38 && s.revisao() == revisao, "ocorrência visível: a tela não muda");
+    const auto achada = s.buscar("linha 3 ", true);
+    conferir(achada.linha == 3 && e->rolagem().deslocamento == 3, "a vista vai até a ocorrência");
+    conferir(s.revisao() == revisao + 1, "a vista mudou: revisão nova, para a grade sair");
+    revisao = s.revisao();
+    conferir(s.buscar("pinguim", true).linha == -1 && s.revisao() == revisao, "sem ocorrência, nada muda");
 }
 
-void buscaNaMesmaLinha() {
-    using th::sessao::LinhaDeTexto;
-    const std::vector<LinhaDeTexto> linhas{{"ab ab", {0, 1, 2, 3, 4}}, {"x ab", {0, 1, 2, 3}}};
-    auto o = th::sessao::procurar(linhas, "ab", {1, 2}, true);
-    conferir(o.linha == 0 && o.coluna == 3 && o.indice == 2, "para cima, a ocorrência anterior na ordem de leitura");
-    o = th::sessao::procurar(linhas, "ab", {0, 3}, true);
-    conferir(o.linha == 0 && o.coluna == 0 && o.indice == 1, "duas ocorrências na mesma linha não se pulam");
-    o = th::sessao::procurar(linhas, "ab", {0, 0}, false);
-    conferir(o.coluna == 3 && o.indice == 2, "para baixo, a seguinte na mesma linha");
+void colar() {
+    Registro r;
+    auto s = criar(r);
+    (void)s.rolar(-10);
+    s.colar("echo oi");
+    conferir(r.escrito == "\x1b[200~echo oi\x1b[201~", "colar usa a codificação do emulador (bracketed paste)");
+    conferir(r.vista == 0, "colar, como digitar, volta ao fim");
 }
 
 void trechoDoHistorico() {
@@ -272,7 +273,7 @@ int main() {
     rolar();
     vistaSeguraComSaidaNova();
     buscaNoHistorico();
-    buscaNaMesmaLinha();
+    colar();
     trechoDoHistorico();
     return th::teste::encerrar("sessao_terminal");
 }

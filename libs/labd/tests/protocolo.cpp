@@ -179,6 +179,13 @@ public:
         return g;
     }
     std::string respostas() override { return {}; }
+    th::nucleo::ResultadoBusca buscar(std::string_view termo, bool) override {
+        if (termo.empty() || texto_.find(termo) == std::string::npos) {
+            return {};
+        }
+        return {100, static_cast<std::uint16_t>(texto_.find(termo)), static_cast<std::uint16_t>(termo.size()), 1, 1};
+    }
+    std::string codificarColagem(std::string texto) override { return texto; }
 
 private:
     std::string texto_;
@@ -301,10 +308,10 @@ void servidor() {
 
     mundo.saida.push_back("ERRO no radio");
     s.bombear(0ms);
-    const std::string busca = uma(s.receber(R"({"tipo":"buscar","sessao":1,"texto":"erro"})"));
-    conferir(contem(busca, R"("tipo":"busca")") && !contem(busca, R"("linha":-1)") && contem(busca, R"("texto":"erro")"),
+    const std::string busca = uma(s.receber(R"({"tipo":"buscar","sessao":1,"texto":"ERRO"})"));
+    conferir(contem(busca, R"("tipo":"busca")") && !contem(busca, R"("linha":-1)") && contem(busca, R"("texto":"ERRO")") && contem(busca, R"("indice":1)"),
              "buscar acha no histórico: " + busca);
-    conferir(contem(uma(s.receber(R"({"tipo":"buscar","sessao":1,"texto":"pinguim","para_cima":false,"a_partir_de":3})")),
+    conferir(contem(uma(s.receber(R"({"tipo":"buscar","sessao":1,"texto":"pinguim","para_cima":false})")),
                     R"("linha":-1)"),
              "buscar sem ocorrência devolve linha -1");
     const std::string trecho = uma(s.receber(R"({"tipo":"trecho","sessao":1,"de":0,"ate":2})"));

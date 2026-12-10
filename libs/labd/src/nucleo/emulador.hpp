@@ -90,6 +90,15 @@ struct Grade {
     }
 };
 
+// Ocorrência selecionada numa busca no histórico (a busca é da própria biblioteca de terminal).
+struct ResultadoBusca {
+    std::int64_t linha = -1;       // linha no histórico (0 = topo, como Rolagem); -1 = nenhuma
+    std::uint16_t coluna = 0;      // primeira coluna
+    std::uint16_t comprimento = 0; // colunas na primeira linha da ocorrência
+    std::size_t indice = 0;        // de 1 (a mais antiga) a total, em ordem de leitura
+    std::size_t total = 0;         // ocorrências na tela ativa e no seu histórico
+};
+
 class EmuladorTerminal {
 public:
     EmuladorTerminal() = default;
@@ -115,6 +124,15 @@ public:
 
     // Só a posição da vista no histórico, sem montar a grade (barato: vale chamar a cada leitura).
     [[nodiscard]] virtual Rolagem rolagem() = 0;
+
+    // Seleciona a ocorrência seguinte de `termo` (maiúsculas e minúsculas ASCII iguais): para cima
+    // vai ao conteúdo mais antigo, para baixo ao mais novo, dando a volta. Rola a vista até ela se
+    // não estiver visível. Termo vazio ou sem ocorrência: linha -1.
+    [[nodiscard]] virtual ResultadoBusca buscar(std::string_view termo, bool paraCima) = 0;
+
+    // Bytes para colar `texto` como o programa espera agora: entre ESC[200~ e ESC[201~ se ele
+    // ligou o bracketed paste (modo 2004), sem bytes de controle que injetem comandos.
+    [[nodiscard]] virtual std::string codificarColagem(std::string texto) = 0;
 
     // Bytes que o terminal precisa devolver ao programa (respostas a consultas como a posição do
     // cursor). Esvazia a fila a cada chamada.

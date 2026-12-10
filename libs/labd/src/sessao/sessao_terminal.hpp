@@ -34,9 +34,12 @@ public:
     bool rolar(std::int32_t linhas);
     bool rolarParaFim();
 
-    // Procura no histórico inteiro (ver procurar) e traz a linha achada para a vista, sem mexer
-    // nela se já estiver visível. de.linha < 0: a partir da vista atual.
-    Ocorrencia buscar(std::string_view termo, PontoDeBusca de, bool paraCima);
+    // Seleciona a ocorrência seguinte no histórico (EmuladorTerminal::buscar); a vista vai até ela.
+    nucleo::ResultadoBusca buscar(std::string_view termo, bool paraCima);
+
+    // Cola texto do jogador como o programa espera (bracketed paste quando ligado). Como digitar,
+    // traz a vista de volta ao fim.
+    void colar(std::string texto);
 
     // Texto das linhas [de, ate] do histórico (0 = topo), sem espaços à direita. No máximo
     // maximoLinhasTrecho linhas e maximoBytesTrecho bytes: o resto fica de fora.
@@ -61,7 +64,6 @@ private:
     // O histórico inteiro como texto, lido página a página pela vista do próprio emulador (que
     // volta para onde estava). Guardado até a tela mudar (revisão).
     const std::vector<LinhaDeTexto>& historico();
-    void mostrarLinha(std::uint64_t linha);
 
     std::unique_ptr<nucleo::CanalTerminal> canal_;
     std::unique_ptr<nucleo::EmuladorTerminal> emulador_;
