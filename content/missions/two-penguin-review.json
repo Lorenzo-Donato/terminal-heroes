@@ -81,7 +81,7 @@
         "tee",
         "/srv/antenas/LEIA-ME.txt"
       ],
-      "entrada": "Aurora — engenharia de operações\n\nNo PC de Edição, copie /srv/antenas/listar.sh\npara /srv/antenas/entrega/listar.sh e corrija o filtro para listar\nsó o nome das antenas ativas, na ordem do inventário.\nNo PC de Revisão, rode a entrega com sh e grave sua saída em\n/srv/antenas/revisao/relatorio.txt.\n"
+      "entrada": "Aurora — engenharia de operações\n\nNo PC de Edição, copie o script de\n/srv/antenas/listar.sh para\n/srv/antenas/entrega/listar.sh.\nCorrija o filtro para listar só os nomes\ndas antenas ativas, na ordem do inventário.\nNo PC de Revisão, rode a entrega com sh.\nGrave a saída em\n/srv/antenas/revisao/relatorio.txt.\n"
     },
     {
       "como": "root",

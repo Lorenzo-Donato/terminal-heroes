@@ -157,44 +157,53 @@ func _testar_dupla() -> void:
 		_terminar(false, "o painel da revisão não mostra o perfil visitante")
 		return
 
+	if await _editar_e_revisar(e, edicao, revisao):
+		await _reabrir_e_reiniciar(e, edicao, revisao)
+
+
+func _editar_e_revisar(e: Estacao, edicao: TerminalVivo, revisao: TerminalVivo) -> bool:
 	e.sair_do_terminal()
 	e.abrir_terminal(Estacao.REVISAO, "pc-edicao")
 	var sessao_edicao := edicao.sessao
 	if e.terminal != edicao or not e._titulo_objetivo.text.contains("Edição · penguin"):
 		_terminar(false, "ao voltar à edição, seu PTY e contexto devem ser preservados")
-		return
+		return false
 	e.alternar_terminal()
 	_digitar_em(edicao, "test \"$(id -un)\" = penguin && cd /srv/antenas && " +
 		"! touch revisao/tentativa 2>/dev/null && cp listar.sh entrega/ && " +
 		"sed -i s/pendente/ativa/ entrega/listar.sh && echo EDICAO-$((6*7))")
 	if not await _esperar(func() -> bool: return edicao.texto_visivel().contains("\nEDICAO-42"), "conta, permissões e script corrigido"):
-		return
+		return false
 	edicao.validar()
 	if not await _esperar(func() -> bool: return e._lista_objetivo.text.count("✓") == 1, "validação parcial"):
-		return
+		return false
 	if e.progresso.completa(Estacao.REVISAO):
 		_terminar(false, "a edição sozinha completou a missão")
-		return
+		return false
 
 	e.sair_do_terminal()
 	e.abrir_terminal(Estacao.REVISAO, "pc-revisao")
 	e.alternar_terminal()
 	if e.terminal != revisao:
 		_terminar(false, "a troca abriu outro PTY no PC de Revisão")
-		return
+		return false
 	_digitar_em(revisao, "test \"$(id -un)\" = visitante && cd /srv/antenas && " +
 		"! touch entrega/tentativa 2>/dev/null && sh entrega/listar.sh > revisao/relatorio.txt && echo REVISAO-$((6*7))")
 	if not await _esperar(func() -> bool: return revisao.texto_visivel().contains("\nREVISAO-42"), "conta, permissões e relatório de revisão"):
-		return
+		return false
 	revisao.validar()
 	e.sair_do_terminal()
 	e.abrir_terminal(Estacao.REVISAO, "pc-edicao")
 	if not await _esperar(func() -> bool: return e.progresso.completa(Estacao.REVISAO), "concluir com o PC de Revisão escondido"):
-		return
+		return false
 	if edicao.sessao != sessao_edicao or not edicao.texto_visivel().contains("EDICAO-42") or not Progresso.carregar(_arquivo_dupla).completa(Estacao.REVISAO):
 		_terminar(false, "o PTY de edição perdeu a saída ou a conquista não foi salva")
-		return
+		return false
+	return true
 
+
+func _reabrir_e_reiniciar(e: Estacao, edicao: TerminalVivo, revisao: TerminalVivo) -> void:
+	var sessao_edicao := edicao.sessao
 	e.sair_do_terminal()
 	e.abrir_terminal(Estacao.REVISAO, "pc-revisao")
 	var sessao_revisao := revisao.sessao
