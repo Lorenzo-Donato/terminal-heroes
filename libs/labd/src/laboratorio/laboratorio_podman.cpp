@@ -112,6 +112,13 @@ bool LaboratorioPodman::rodando() {
     return resultado.saida.starts_with("true");
 }
 
+std::string LaboratorioPodman::estado() {
+    const nucleo::ResultadoProcesso resultado = podman(argumentosRodando(nome()), prazoCurto);
+    std::string texto = resultado.sucesso() ? resultado.saida : resultado.erro;
+    texto.erase(texto.find_last_not_of(" \n") + 1);
+    return texto;
+}
+
 void LaboratorioPodman::criar() {
     if (existe()) {
         throw ErroLaboratorio("laboratório " + nome() + " já existe");

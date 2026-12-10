@@ -11,6 +11,7 @@ O labd depende de POSIX (PTY, `fork`/`exec`) e do Podman rootless. No Windows, a
 
 - No Windows, a Godot inicia `wsl.exe --cd ~ --exec .local/share/terminal-heroes/labd servir`. O protocolo continua sendo JSON Lines por stdin/stdout ([ADR 0009](0009-protocolo-por-stdio.md)), e os argumentos continuam sendo um vetor, sem shell.
 - `tools/windows/preparar.cmd` prepara o WSL: instala as dependências, compila o labd no disco do Linux e constrói a imagem. Recusa rodar como root.
+- O instalador escolhe a distribuição: a padrão do WSL, se for de uso geral, ou a primeira que não seja de outro programa (Docker Desktop, Rancher, Podman Desktop), e grava o nome em `%LOCALAPPDATA%\TerminalHeroes\wsl-distro`, que o jogo lê. Sem nenhuma de uso geral, instala o Ubuntu.
 - `TH_WSL_DISTRO` escolhe a distribuição e `TH_LABD` troca o caminho (terminado em `.exe`, roda direto no Windows).
 
 ## Alternativas consideradas
