@@ -10,6 +10,7 @@ func executar(raiz: Window) -> int:
 	_testar_selecao()
 	_testar_modo_selecao()
 	_testar_busca()
+	_testar_conexao_compartilhada()
 	_testar_terminal_vivo(raiz)
 	return falhas
 
@@ -281,12 +282,37 @@ func _testar_terminal_vivo(raiz: Window) -> void:
 ## Cliente que guarda o que o terminal mandaria ao labd.
 class ClienteFalso extends ClienteLabd:
 	var enviados: Array = []
+	var iniciadas := 0
+
+	func iniciar(_caminho: String = "") -> bool:
+		iniciadas += 1
+		return true
 
 	func enviar(mensagem: Dictionary) -> void:
 		enviados.append(mensagem)
 
 	func conectado() -> bool:
 		return true
+
+
+func _testar_conexao_compartilhada() -> void:
+	var cliente := ClienteFalso.new()
+	for missao in ["who-am-i", "forgotten-manual"]:
+		var t := TerminalVivo.new()
+		t.missao = missao
+		t.cliente = cliente
+		var antes := cliente.enviados.size()
+		t.conectar()
+		t.conectar()
+		conferir(cliente.enviados.size() == antes + 1 and cliente.enviados.back().get("missao") == missao,
+			"um pedido por terminal enquanto a sessão abre")
+		t._ao_receber({"tipo": "sessao_aberta", "sessao": antes + 1})
+		t.liberar_sessao()
+		conferir(cliente.enviados.back() == ProtocoloLabd.simples("fechar", antes + 1),
+			"trocar de missão encerra apenas o PTY anterior")
+		t.free()
+	conferir(cliente.iniciadas == 0, "sessões de missões diferentes reaproveitam o daemon")
+	cliente.free()
 
 
 func _grade_falsa(total: int, deslocamento: int) -> Dictionary:

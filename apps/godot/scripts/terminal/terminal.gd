@@ -76,6 +76,7 @@ var _tamanho_enviado := Vector2i.ZERO
 var _aviso := ""
 ## A última tentativa falhou sem abrir sessão: reabrir o terminal tenta de novo.
 var _falhou := false
+var _abrindo := false
 ## Seleção em (coluna, linha no histórico): acompanha o texto quando a tela rola.
 var _sel_inicio := Vector2i.ZERO
 var _sel_fim := Vector2i.ZERO
@@ -106,21 +107,35 @@ func _ready() -> void:
 		cliente = ClienteLabd.new()
 		add_child(cliente)
 	cliente.mensagem_recebida.connect(_ao_receber)
-	cliente.desconectado.connect(func(motivo: String) -> void: falha.emit(motivo))
+	cliente.desconectado.connect(_ao_desconectar)
 	falha.connect(_ao_falhar)
 	grab_focus()
 	if conectar_ao_abrir:
 		conectar.call_deferred()
 
 
-## Inicia o labd e abre a sessão da missão.
+## Reaproveita a conexão da estação e abre somente a sessão desta missão.
 func conectar(caminho: String = ClienteLabd.caminho_padrao()) -> void:
+	if _abrindo or sessao > 0 or is_queued_for_deletion():
+		return
+	_abrindo = true
 	_falhou = false
-	_mostrar_aviso("")
-	if cliente.iniciar(caminho):
+	_mostrar_aviso("Abrindo terminal…")
+	if cliente.conectado() or cliente.iniciar(caminho):
 		var t := tamanho_em_celulas()
 		_tamanho_enviado = t
 		cliente.enviar(ProtocoloLabd.abrir_sessao(missao, t.x, t.y))
+
+
+## Solta o PTY e os sinais deste terminal. O cliente da estação continua pronto para outra missão.
+func liberar_sessao() -> void:
+	if cliente.mensagem_recebida.is_connected(_ao_receber):
+		cliente.mensagem_recebida.disconnect(_ao_receber)
+	if cliente.desconectado.is_connected(_ao_desconectar):
+		cliente.desconectado.disconnect(_ao_desconectar)
+	if sessao > 0 and cliente.conectado():
+		cliente.enviar(ProtocoloLabd.simples("fechar", sessao))
+	sessao = 0
 
 
 ## Pede ao labd que confira os objetivos da missão; a resposta chega pelo sinal `validacao`.
@@ -256,7 +271,12 @@ func _medir_celula() -> void:
 func _ao_receber(mensagem: Dictionary) -> void:
 	var tipo := str(mensagem.get("tipo", ""))
 	if tipo == "sessao_aberta":
+		_abrindo = false
+		_falhou = false
 		sessao = int(mensagem["sessao"])
+		_mostrar_aviso("")
+		if not visible:
+			cliente.enviar(ProtocoloLabd.simples("ocultar", sessao))
 		missao_aberta.emit(mensagem)
 	elif tipo == "validacao":
 		if str(mensagem.get("missao", "")) == missao:
@@ -282,6 +302,7 @@ func _mensagem_da_sessao(tipo: String, mensagem: Dictionary) -> void:
 				_copia_pendente = []
 				_para_area_de_transferencia(texto)
 		"sessao_encerrada":
+			sessao = 0
 			sessao_encerrada.emit(int(mensagem.get("codigo", 0)))
 
 
@@ -304,7 +325,12 @@ func _para_area_de_transferencia(texto: String) -> void:
 		DisplayServer.clipboard_set(texto)
 
 
+func _ao_desconectar(motivo: String) -> void:
+	falha.emit(motivo)
+
+
 func _ao_falhar(motivo: String) -> void:
+	_abrindo = false
 	if not cliente.conectado():
 		sessao = 0
 	_falhou = sessao == 0
