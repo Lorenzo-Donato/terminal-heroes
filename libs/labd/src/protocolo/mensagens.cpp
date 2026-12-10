@@ -1,4 +1,5 @@
 #include "protocolo/mensagens.hpp"
+#include "nucleo/identificadores.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -127,6 +128,14 @@ void lerBuscar(const json& j, Pedido& p) {
     }
 }
 
+std::string terminalDe(const json& j) {
+    const auto id = texto(j, "terminal", 63, false);
+    if (j.contains("terminal") && !nucleo::hostValido(id)) {
+        throw ErroProtocolo("identidade de terminal inválida");
+    }
+    return id;
+}
+
 void lerCampos(const json& j, Pedido& p) {
     switch (p.tipo) {
     case TipoPedido::Ola:
@@ -134,6 +143,7 @@ void lerCampos(const json& j, Pedido& p) {
         return;
     case TipoPedido::AbrirSessao:
         p.missao = texto(j, "missao", 64, true);
+        p.terminal = terminalDe(j);
         p.tamanho = tamanhoDe(j);
         return;
     case TipoPedido::Validar:
@@ -239,12 +249,21 @@ std::string mensagemOla(std::string_view versaoLabd) {
     return json{{"tipo", "ola"}, {"versao", versaoProtocolo}, {"labd", versaoLabd}}.dump();
 }
 
-std::string mensagemSessaoAberta(std::uint32_t sessao, const ContextoMissao& contexto, nucleo::TamanhoTerminal t) {
-    return json{{"tipo", "sessao_aberta"},     {"sessao", sessao},
-                {"host", contexto.host},       {"titulo", contexto.titulo},
-                {"objetivos", contexto.objetivos}, {"validavel", contexto.validavel}, {"dicas", contexto.dicas},
-                {"colunas", t.colunas},        {"linhas", t.linhas}}
-        .dump();
+std::string mensagemSessaoAberta(std::uint32_t sessao, const ContextoMissao& contexto, nucleo::TamanhoTerminal t,
+                                std::string_view missao) {
+    json resposta{{"tipo", "sessao_aberta"}, {"sessao", sessao},
+                  {"host", contexto.host}, {"titulo", contexto.titulo},
+                  {"objetivos", contexto.objetivos}, {"validavel", contexto.validavel}, {"dicas", contexto.dicas},
+                  {"colunas", t.colunas}, {"linhas", t.linhas}};
+    if (!missao.empty()) {
+        resposta["missao"] = missao;
+    }
+    if (!contexto.terminal.empty()) {
+        resposta["terminal"] = contexto.terminal;
+        resposta["usuario"] = contexto.usuario;
+        resposta["papel"] = contexto.papel;
+    }
+    return resposta.dump();
 }
 
 std::string mensagemSessaoEncerrada(std::uint32_t sessao, int codigo) {
@@ -263,8 +282,11 @@ std::string mensagemTrecho(std::uint32_t sessao, std::uint64_t de, const std::ve
                                                                                             json::error_handler_t::replace);
 }
 
-std::string mensagemErro(std::string_view motivo, std::uint32_t sessao) {
+std::string mensagemErro(std::string_view motivo, std::uint32_t sessao, std::string_view terminal) {
     json resposta{{"tipo", "erro"}, {"motivo", motivo}};
+    if (!terminal.empty()) {
+        resposta["terminal"] = terminal;
+    }
     if (sessao != 0) {
         resposta["sessao"] = sessao;
     }

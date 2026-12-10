@@ -33,6 +33,9 @@ struct ContextoMissao {
     std::vector<std::string> objetivos; // passos mostrados no painel
     bool validavel = false;             // o labd sabe conferir os objetivos (pedido validar)
     std::vector<std::string> dicas;     // da mais vaga à mais direta
+    std::string terminal{};            // identidade do terminal físico
+    std::string usuario{};
+    std::string papel{};
 };
 
 // Resultado de conferir os objetivos de uma missão no laboratório (ADR 0006).
@@ -46,6 +49,7 @@ struct Pedido {
     TipoPedido tipo = TipoPedido::Ola;
     int versao = 0;               // ola
     std::string missao;           // abrir_sessao, validar e reiniciar
+    std::string terminal;         // identidade opcional em abrir_sessao
     std::uint32_t sessao = 0;     // demais pedidos
     std::string texto;            // teclar (texto digitado) e colar
     std::string tecla;            // teclar (tecla especial)
@@ -64,9 +68,10 @@ inline constexpr std::size_t maximoBusca = 256; // bytes do termo de busca
 [[nodiscard]] Pedido interpretarPedido(std::string_view linha);
 
 [[nodiscard]] std::string mensagemOla(std::string_view versaoLabd);
-[[nodiscard]] std::string mensagemSessaoAberta(std::uint32_t sessao, const ContextoMissao& contexto, nucleo::TamanhoTerminal t);
+[[nodiscard]] std::string mensagemSessaoAberta(std::uint32_t sessao, const ContextoMissao& contexto, nucleo::TamanhoTerminal t,
+                                              std::string_view missao = {});
 [[nodiscard]] std::string mensagemSessaoEncerrada(std::uint32_t sessao, int codigo);
-[[nodiscard]] std::string mensagemErro(std::string_view motivo, std::uint32_t sessao = 0);
+[[nodiscard]] std::string mensagemErro(std::string_view motivo, std::uint32_t sessao = 0, std::string_view terminal = {});
 [[nodiscard]] std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estado, std::uint32_t sessao = 0);
 [[nodiscard]] std::string mensagemMissaoReiniciada(std::string_view missao);
 

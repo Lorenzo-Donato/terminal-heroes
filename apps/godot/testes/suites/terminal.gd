@@ -11,6 +11,7 @@ func executar(raiz: Window) -> int:
 	_testar_modo_selecao()
 	_testar_busca()
 	_testar_conexao_compartilhada()
+	_testar_identidade()
 	_testar_validacao_apos_reinicio()
 	_testar_terminal_vivo(raiz)
 	return falhas
@@ -340,3 +341,18 @@ func _testar_validacao_apos_reinicio() -> void:
 		"após o reinício, só a consulta sem sessão antiga tem resposta")
 	t.free()
 	cliente.free()
+
+
+func _testar_identidade() -> void:
+	var editor := TerminalVivo.new()
+	var revisor := TerminalVivo.new()
+	editor.identidade = "pc-edicao"
+	revisor.identidade = "pc-revisao"
+	for t in [editor, revisor]:
+		t._ao_receber({"tipo": "sessao_aberta", "sessao": 1})
+		conferir(t.sessao == 0, "um PC nomeado espera sua identidade na resposta de abertura")
+		t._ao_receber({"tipo": "sessao_aberta", "terminal": "pc-revisao", "sessao": 2})
+		t._ao_receber({"tipo": "sessao_aberta", "terminal": "pc-edicao", "sessao": 3})
+	conferir(editor.sessao == 3 and revisor.sessao == 2, "cada PC recebe apenas sua sessão")
+	editor.free()
+	revisor.free()

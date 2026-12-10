@@ -111,6 +111,9 @@ std::vector<std::string> argumentosSessao(const std::string& nome, const std::st
     std::vector<std::string> argumentos = argumentosExecutar(nome, usuario, {"bash", "--login"}, true);
     const auto posicaoDoNome = argumentos.end() - 3; // ..., nome, "bash", "--login"
     argumentos.insert(posicaoDoNome, {"--env=TERM=xterm-256color", "--env=LANG=C.UTF-8"});
+    if (usuario != "penguin") {
+        argumentos.insert(argumentos.end() - 3, "--workdir=/");
+    }
     return argumentos;
 }
 

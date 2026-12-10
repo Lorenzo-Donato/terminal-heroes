@@ -26,7 +26,8 @@ Pedido proximo(std::istream& entrada, TipoPedido tipo, const char* nome) {
 void conferirConexao(std::istream& entrada) {
     conferir(proximo(entrada, TipoPedido::Ola, "ola").versao == versaoProtocolo, "versão do protocolo");
     const auto abrir = proximo(entrada, TipoPedido::AbrirSessao, "abrir_sessao");
-    conferir(abrir.missao == missao && abrir.tamanho == nucleo::TamanhoTerminal{80, 24}, "missão e tamanho da sessão");
+    conferir(abrir.missao == missao && abrir.tamanho == nucleo::TamanhoTerminal{80, 24} &&
+                 abrir.terminal == "pc-edicao", "missão, tamanho e terminal da sessão");
     const auto validar = proximo(entrada, TipoPedido::Validar, "validar");
     conferir(validar.missao == missao && validar.sessao == sessao, "missão e sessão a validar");
     conferir(proximo(entrada, TipoPedido::Reiniciar, "reiniciar").missao == missao, "missão a reiniciar");
@@ -60,7 +61,8 @@ void conferirHistorico(std::istream& entrada) {
 void escreverRespostas(std::ostream& saida) {
     const nucleo::Grade grade{{2, 2}, {{{"é", 1, 0, {}, {}}, {}}, {{}, {}}}, {1, 0, true}, {2, 0, 2}};
     saida << mensagemOla("contrato") << '\n'
-          << mensagemSessaoAberta(sessao, {"radio", "O rádio", {"Conferir"}, true, {"Dica"}}, {80, 24}) << '\n'
+          << mensagemSessaoAberta(sessao, {"radio", "O rádio", {"Conferir"}, true, {"Dica"}, "pc-edicao", "penguin", "Edição"},
+                                  {80, 24}, missao) << '\n'
           << mensagemGrade(sessao, 3, grade) << '\n'
           << mensagemValidacao(missao, {{true, false}, false, {true, false}}, sessao) << '\n'
           << mensagemBusca(sessao, "ação", {4, 2, 4, 1, 2}) << '\n'

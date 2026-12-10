@@ -196,18 +196,18 @@ private:
 class AbridorFalso final : public th::protocolo::AbridorDeSessoes {
 public:
     explicit AbridorFalso(Mundo& m) : m_(m) {}
-    std::unique_ptr<th::sessao::SessaoTerminal> abrir(const std::string& missao, th::nucleo::TamanhoTerminal t) override {
+    std::unique_ptr<th::sessao::SessaoTerminal> abrir(const std::string& missao, th::nucleo::TamanhoTerminal t, std::string_view) override {
         if (missao != "treino" && missao != "porta") {
             throw std::invalid_argument("missão desconhecida");
         }
         return std::make_unique<th::sessao::SessaoTerminal>(std::make_unique<CanalFalso>(m_),
                                                             std::make_unique<EmuladorTexto>(), t);
     }
-    th::protocolo::ContextoMissao contexto(const std::string& missao) override {
+    th::protocolo::ContextoMissao contexto(const std::string& missao, std::string_view terminal) override {
         if (missao == "porta") {
             return {"oficina", "Porta", {"porta lê", "visitante não"}, true, {"olhe com ls -l"}};
         }
-        return {"antarctica", "Primeiro contato", {"whoami", "ls"}, false, {}};
+        return {"antarctica", "Primeiro contato", {"whoami", "ls"}, false, {}, std::string(terminal), "penguin", "Edição"};
     }
     th::protocolo::EstadoMissao validar(const std::string& missao) override {
         if (missao != "treino" && missao != "porta") {
@@ -323,6 +323,24 @@ void servidor() {
 
     conferir(contem(uma(s.receber(R"({"tipo":"fechar","sessao":1})")), "sessao_encerrada"), "fechar encerra");
     conferir(s.sessoes() == 0 && mundo.encerrado, "processo encerrado ao fechar");
+}
+
+void terminalIdentificado() {
+    Mundo mundo;
+    AbridorFalso abridor(mundo);
+    th::protocolo::Servidor s(abridor, "0.1.0");
+    s.receber(R"({"tipo":"ola","versao":1})");
+    const std::string abrir = R"({"tipo":"abrir_sessao","missao":"treino","terminal":"pc-edicao","colunas":20,"linhas":3})";
+    const auto aberta = s.receber(abrir);
+    conferir(aberta.size() == 2 && contem(aberta[0], R"("terminal":"pc-edicao")") &&
+                 contem(aberta[0], R"("missao":"treino")") && contem(aberta[0], R"("usuario":"penguin")"),
+             "contexto distingue a missão, o terminal físico e a conta");
+    const auto duplicada = uma(s.receber(abrir));
+    conferir(contem(duplicada, "já tem uma sessão") && contem(duplicada, R"("terminal":"pc-edicao")"),
+             "sessão duplicada é recusada com a identidade de destino");
+    const auto outra = s.receber(R"({"tipo":"abrir_sessao","missao":"treino","terminal":"pc-revisao","colunas":20,"linhas":3})");
+    conferir(outra.size() == 2 && contem(outra[0], R"("terminal":"pc-revisao")") && s.sessoes() == 2,
+             "dois PCs podem ter PTYs distintos dentro da mesma missão");
 }
 
 void validarEReiniciar() {
@@ -480,6 +498,7 @@ int main() {
     pedidos();
     grade();
     servidor();
+    terminalIdentificado();
     validarEReiniciar();
     validacaoEmSegundoPlano();
     validacaoRespeitaSessao();

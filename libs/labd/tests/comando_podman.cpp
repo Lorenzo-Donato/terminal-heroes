@@ -174,6 +174,11 @@ void sessao() {
                                             "--env=TERM=xterm-256color", "--env=LANG=C.UTF-8", "th-gate", "bash",
                                             "--login"};
     conferir(a == esperado, "sessão: shell de login com PTY, TERM e usuário");
+    auto revisor = esperado;
+    revisor[4] = "--user=visitante";
+    revisor.insert(revisor.begin() + 7, "--workdir=/");
+    conferir(th::laboratorio::argumentosSessao("th-gate", "visitante") == revisor,
+             "uma conta diferente começa fora do home do penguin");
     conferir(th::teste::lanca([] { (void)th::laboratorio::argumentosSessao("th-gate", "pen guin"); }),
              "sessão: usuário inválido");
     conferir(th::teste::lanca([] { (void)th::laboratorio::argumentosSessao("gate", "penguin"); }),

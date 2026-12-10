@@ -27,8 +27,9 @@ public:
                     FabricaDeEmuladores emuladores);
 
     // Cria e prepara o laboratório da missão se ele ainda não existir; se existir, continua de onde parou.
-    std::unique_ptr<sessao::SessaoTerminal> abrir(const std::string& missao, nucleo::TamanhoTerminal tamanho) override;
-    [[nodiscard]] protocolo::ContextoMissao contexto(const std::string& missao) override;
+    std::unique_ptr<sessao::SessaoTerminal> abrir(const std::string& missao, nucleo::TamanhoTerminal tamanho,
+                                                std::string_view terminal) override;
+    [[nodiscard]] protocolo::ContextoMissao contexto(const std::string& missao, std::string_view terminal) override;
     [[nodiscard]] protocolo::EstadoMissao validar(const std::string& missao) override;
     void reiniciar(const std::string& missao) override;
 
