@@ -12,6 +12,7 @@
 - Modelo de ameaças atualizado (privilégios, laboratórios esquecidos, validação e manifestos, distribuição).
 - Validador: verificações como root não seguem links do jogador. Antes, `ln -s` para o gabarito completava o Before the Storm sem copiar nada; agora um caminho desviado por link reprova a verificação (`"segue_links": true` libera quando a missão precisa olhar o link). Um só `realpath` por validação.
 - Protocolo testado com payloads hostis (JSON malformado, tipos trocados, UTF-8 inválido, 30 mil níveis de aninhamento, `../` na missão): cada um vira erro e o servidor segue atendendo.
+- `integracao_seguranca`: a fork bomb roda no bash com o xargs batendo no teto (o dash encerrava o shell no primeiro fork recusado e deixava os processos presos); o teste espera o laboratório voltar e mostra no log o que ele enxerga do cgroup.
 - `Instalar-Terminal-Heroes.cmd` explica quando não consegue baixar o instalador (sem internet ou sem versão publicada).
 
 ### Instalador e executável (0.2.0)
