@@ -67,11 +67,17 @@ std::vector<std::string> argumentosCriar(const EspecificacaoLaboratorio& especif
         "--security-opt=no-new-privileges",
         "--cap-drop=ALL",
         "--cap-add=CHOWN,DAC_OVERRIDE,FOWNER,SETUID,SETGID",
+        // Descritores abertos e core dumps com teto fixo (o jogador não sobe o limite rígido).
+        "--ulimit=nofile=" + std::to_string(descritoresAbertos) + ":" + std::to_string(descritoresAbertos),
+        "--ulimit=core=0:0",
         "--label=" + rotulo,
         "--read-only",
         "--read-only-tmpfs=false",
         "--tmpfs=/run:rw,nosuid,nodev,size=16m,mode=755",
     };
+    // Teto de bytes por área. Inodes: o Podman 4.9 não aceita nr_inodes no --tmpfs; cada inode de
+    // tmpfs é memória do kernel cobrada do cgroup do laboratório, então --memory também os limita
+    // (conferido em integracao_seguranca).
     for (std::string_view area : areasGravaveis) {
         const std::string modo = area.find("tmp") != std::string_view::npos ? "1777" : "755";
         argumentos.push_back("--tmpfs=" + std::string(area) + ":rw,nosuid,nodev,size=" +

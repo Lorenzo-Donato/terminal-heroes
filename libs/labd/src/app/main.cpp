@@ -57,6 +57,25 @@ int sessao(Adaptadores& a, const app::Comando& comando) {
     return processo::conectarTerminalLocal(*canal);
 }
 
+#ifdef TH_COM_GHOSTTY
+// Ao abrir o jogo: laboratórios do jogo que não pertencem a nenhuma missão atual (de versões antigas,
+// de testes interrompidos) são removidos. Os das missões ficam, com o que o jogador fez neles. Sem
+// Podman utilizável, só avisa: o erro aparece de novo, com contexto, quando a missão abrir.
+void limparLaboratoriosSemMissao(nucleo::ExecutorDeProcessos& executor) {
+    std::vector<std::string> daMissao;
+    for (const auto& [nome, manifesto] : app::missoesConhecidas()) {
+        daMissao.push_back(manifesto.laboratorio);
+    }
+    try {
+        for (const std::string& nome : laboratorio::limparOrfaos(executor, daMissao)) {
+            std::cerr << "labd: laboratório órfão removido: " << nome << '\n';
+        }
+    } catch (const std::exception& e) {
+        std::cerr << "labd: limpeza de órfãos não rodou: " << e.what() << '\n';
+    }
+}
+#endif
+
 // Protocolo local por stdin/stdout (a Godot inicia o labd como filho). stdout é só do protocolo;
 // diagnósticos vão para stderr. Termina quando o stdin fecha.
 int servir(Adaptadores& a) {
@@ -65,6 +84,7 @@ int servir(Adaptadores& a) {
     app::SessoesDeMissao missoes(a.executor, a.terminais, [](nucleo::TamanhoTerminal t) {
         return std::make_unique<vt::EmuladorGhostty>(t);
     });
+    limparLaboratoriosSemMissao(a.executor);
     protocolo::Servidor servidor(missoes, TH_VERSAO);
     processo::LeitorDeLinhas entrada(STDIN_FILENO, protocolo::maximoLinha);
     const auto emitir = [](const std::vector<std::string>& mensagens) {

@@ -244,6 +244,15 @@ void limpezaDeOrfaos() {
     const auto removidos = th::laboratorio::limparOrfaos(executor);
     conferir(removidos == std::vector<std::string>{"th-velho", "th-outro"}, "remove só nomes válidos do jogo");
     conferir(executor.pedidos.size() == 4, "nome inválido nunca vira argumento");
+
+    ExecutorRoteirizado comMissoes;
+    comMissoes.responder(0, rootless);
+    comMissoes.responder(0, "th-velho\nth-gate\nth-integracao-99\n");
+    comMissoes.responder(0);
+    comMissoes.responder(0);
+    const auto soOrfaos = th::laboratorio::limparOrfaos(comMissoes, {"th-gate", "th-radio"});
+    conferir(soOrfaos == std::vector<std::string>{"th-velho", "th-integracao-99"}, "mantém os laboratórios das missões atuais");
+    conferir(comMissoes.pedidos.size() == 4, "nenhum rm no laboratório mantido");
 }
 
 void validacaoNaConstrucao() {

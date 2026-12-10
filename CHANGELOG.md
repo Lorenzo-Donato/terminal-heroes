@@ -4,6 +4,13 @@
 
 - Licença MIT.
 
+### Antarctic Shield: segurança do laboratório (Ciclo A, primeira parte)
+
+- Laboratório com teto de 1024 descritores abertos (limite rígido) e sem core dump.
+- `integracao_seguranca`: testes de abuso com cargas finitas, só dentro do laboratório. Fork bomb para em 128 processos, um processo de 400 MiB morre num laboratório de 256 MiB e abrir 2000 arquivos para em 1024; o laboratório segue respondendo em todos. O teste também confere as capacidades (nenhuma para o penguin), o seccomp, que `mount` e o sysrq são recusados, que não há dispositivos nem processos do host, que inodes contam na memória do laboratório e que reiniciar recupera um laboratório cheio de processos.
+- Ao abrir o jogo, o labd remove os laboratórios do jogo que não pertencem a nenhuma missão atual; os das missões ficam.
+- Modelo de ameaças atualizado (privilégios, laboratórios esquecidos, validação e manifestos, distribuição).
+
 ### Instalador e executável (0.2.0)
 
 - Release automático no GitHub a cada tag `v*` (`.github/workflows/release.yml`): jogo exportado para Windows e Linux, labd portátil (só depende da libc), imagem do laboratório e `SHA256SUMS` ([ADR 0012](docs/adr/0012-distribuicao-por-release.md)).

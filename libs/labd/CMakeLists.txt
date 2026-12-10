@@ -157,6 +157,13 @@ if(BUILD_TESTING)
         set_tests_properties(integracao_podman PROPERTIES LABELS "integracao;podman" TIMEOUT 900
                              FIXTURES_REQUIRED imagem_lab)
 
+        # Testes de abuso (Ciclo A): cargas finitas dentro de um laboratório descartável.
+        th_teste(integracao_seguranca laboratorio processo)
+        target_compile_definitions(teste_integracao_seguranca PRIVATE
+            TH_CONTEXTO_IMAGEM="${PROJECT_SOURCE_DIR}/environments/lab-debian")
+        set_tests_properties(integracao_seguranca PROPERTIES LABELS "integracao;podman" TIMEOUT 600
+                             FIXTURES_REQUIRED imagem_lab)
+
         # Uma entrada por missão, cada uma no seu contêiner, para o ctest -j rodá-las em paralelo.
         # O executável sem argumento ainda roda todas (útil para depurar fora do CTest).
         # Uma missão validável sem casos no teste falha: toda missão nova chega com testes adversariais.

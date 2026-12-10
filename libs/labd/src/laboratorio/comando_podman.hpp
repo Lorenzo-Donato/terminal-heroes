@@ -17,6 +17,9 @@ struct Limites {
     int discoMiB = 128;        // teto de cada área gravável (tmpfs); a raiz é só leitura
 };
 
+// Teto fixo de descritores abertos por processo no laboratório, além dos Limites.
+inline constexpr int descritoresAbertos = 1024;
+
 // Rótulo que marca os contêineres criados pelo labd. Antes de reusar ou remover um contêiner pelo
 // nome, o labd confere que ele tem este rótulo.
 inline constexpr std::string_view chaveRotulo = "terminal-heroes";
