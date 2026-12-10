@@ -39,6 +39,7 @@ struct ContextoMissao {
 struct EstadoMissao {
     std::vector<bool> objetivos;
     bool completa = false;
+    std::vector<bool> observados{};
 };
 
 struct Pedido {

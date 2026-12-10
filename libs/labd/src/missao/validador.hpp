@@ -19,6 +19,7 @@ namespace th::missao {
 struct ResultadoValidacao {
     std::vector<bool> objetivos; // um por objetivo do manifesto
     bool completa = false;       // todos cumpridos (e a missão é validável)
+    std::vector<bool> observados; // falso quando não foi possível verificar o objetivo
 };
 
 // Roda os passos de preparação em ordem. Lança laboratorio::ErroLaboratorio se algum falhar.

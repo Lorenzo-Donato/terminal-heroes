@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <string_view>
@@ -58,9 +59,13 @@ std::vector<std::string> caminhosVigiados(const Manifesto& manifesto) {
     return caminhos;
 }
 
-// Caminhos que um link desvia, com uma só execução de realpath. Se ela falhar, todos contam como
-// desviados: na dúvida, a verificação não passa.
-std::set<std::string> caminhosDesviados(laboratorio::Laboratorio& lab, const Manifesto& manifesto) {
+struct Caminhos {
+    std::set<std::string> desviados;
+    bool confiavel = true;
+};
+
+// Uma única execução de realpath. Se falhar, interrompe as verificações que dependem dela.
+Caminhos caminhosDesviados(laboratorio::Laboratorio& lab, const Manifesto& manifesto) {
     const std::vector<std::string> caminhos = caminhosVigiados(manifesto);
     if (caminhos.empty()) {
         return {};
@@ -74,13 +79,13 @@ std::set<std::string> caminhosDesviados(laboratorio::Laboratorio& lab, const Man
         resolvidos.push_back(linha);
     }
     const bool confiavel = r.sucesso() && !r.estourouPrazo && !r.saidaTruncada && resolvidos.size() == caminhos.size();
-    std::set<std::string> desviados;
+    Caminhos resultado{{}, confiavel};
     for (std::size_t i = 0; i < caminhos.size(); ++i) {
         if (!confiavel || resolvidos[i] != normalizado(caminhos[i])) {
-            desviados.insert(caminhos[i]);
+            resultado.desviados.insert(caminhos[i]);
         }
     }
-    return desviados;
+    return resultado;
 }
 
 bool usaDesviado(const Verificacao& v, const std::set<std::string>& desviados) {
@@ -108,10 +113,12 @@ void preparar(laboratorio::Laboratorio& lab, const Manifesto& manifesto) {
     }
 }
 
-bool conferir(laboratorio::Laboratorio& lab, const Verificacao& verificacao) {
+namespace {
+
+std::optional<bool> observar(laboratorio::Laboratorio& lab, const Verificacao& verificacao) {
     const nucleo::ResultadoProcesso r = lab.executar(execucaoDe(verificacao.passo, prazoVerificacao));
     if (r.estourouPrazo || r.saidaTruncada || r.codigo >= primeiroCodigoOperacional || r.codigo < 0) {
-        return false; // na dúvida, não conta como cumprido (nem como "impedido")
+        return std::nullopt;
     }
     if (verificacao.espera == Espera::Falha) {
         return r.codigo != 0;
@@ -119,19 +126,34 @@ bool conferir(laboratorio::Laboratorio& lab, const Verificacao& verificacao) {
     return r.codigo == 0 && (!verificacao.saida || r.saida == *verificacao.saida);
 }
 
+std::optional<bool> observarObjetivo(laboratorio::Laboratorio& lab, const Objetivo& objetivo, const Caminhos& caminhos) {
+    for (const Verificacao& v : objetivo.verificacoes) {
+        if (usaDesviado(v, caminhos.desviados)) {
+            return caminhos.confiavel ? std::optional<bool>(false) : std::nullopt;
+        }
+        if (const auto aprovado = observar(lab, v); aprovado != true) {
+            return aprovado;
+        }
+    }
+    return objetivo.verificacoes.empty() ? std::nullopt : std::optional<bool>(true);
+}
+
+} // namespace
+
+bool conferir(laboratorio::Laboratorio& lab, const Verificacao& verificacao) {
+    return observar(lab, verificacao).value_or(false);
+}
+
 ResultadoValidacao validar(laboratorio::Laboratorio& lab, const Manifesto& manifesto) {
     ResultadoValidacao resultado;
-    bool todos = true;
-    const std::set<std::string> desviados = caminhosDesviados(lab, manifesto);
+    const Caminhos caminhos = caminhosDesviados(lab, manifesto);
     for (const Objetivo& objetivo : manifesto.objetivos) {
-        bool cumprido = !objetivo.verificacoes.empty();
-        for (const Verificacao& v : objetivo.verificacoes) {
-            cumprido = cumprido && !usaDesviado(v, desviados) && conferir(lab, v);
-        }
-        resultado.objetivos.push_back(cumprido);
-        todos = todos && cumprido;
+        const auto observado = observarObjetivo(lab, objetivo, caminhos);
+        resultado.objetivos.push_back(observado.value_or(false));
+        resultado.observados.push_back(observado.has_value());
     }
-    resultado.completa = todos && manifesto.validavel();
+    resultado.completa = manifesto.validavel() &&
+        std::all_of(resultado.objetivos.begin(), resultado.objetivos.end(), [](bool feito) { return feito; });
     return resultado;
 }
 

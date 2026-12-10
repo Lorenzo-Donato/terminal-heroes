@@ -264,8 +264,11 @@ std::string mensagemErro(std::string_view motivo) {
 }
 
 std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estado) {
-    return json{{"tipo", "validacao"}, {"missao", missao}, {"objetivos", estado.objetivos}, {"completa", estado.completa}}
-        .dump();
+    json resposta{{"tipo", "validacao"}, {"missao", missao}, {"objetivos", estado.objetivos}, {"completa", estado.completa}};
+    if (!estado.observados.empty()) {
+        resposta["observados"] = estado.observados;
+    }
+    return resposta.dump();
 }
 
 std::string mensagemMissaoReiniciada(std::string_view missao) {

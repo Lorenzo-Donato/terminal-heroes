@@ -61,7 +61,7 @@ void escreverRespostas(std::ostream& saida) {
     saida << mensagemOla("contrato") << '\n'
           << mensagemSessaoAberta(sessao, {"radio", "O rádio", {"Conferir"}, true, {"Dica"}}, {80, 24}) << '\n'
           << mensagemGrade(sessao, 3, grade) << '\n'
-          << mensagemValidacao(missao, {{true, false}, false}) << '\n'
+          << mensagemValidacao(missao, {{true, false}, false, {true, false}}) << '\n'
           << mensagemBusca(sessao, "ação", {4, 2, 4, 1, 2}) << '\n'
           << mensagemTrecho(sessao, 4, {"ação", "sinal ativo"}) << '\n'
           << mensagemSessaoEncerrada(sessao, 3) << '\n'
