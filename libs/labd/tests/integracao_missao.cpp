@@ -117,6 +117,18 @@ struct Caso {
     std::vector<std::vector<std::string>> solucoes; // cada uma, a partir do início, completa
 };
 
+void trocarFrequencia(LaboratorioPodman& lab, const char* expressao) {
+    conferir(jogador(lab, {"sed", "-i", expressao, "/home/penguin/radio/radio.conf"}) == 0,
+             "o jogador pode alterar a frequência");
+}
+
+void conferirRadio(LaboratorioPodman& lab, const th::missao::Manifesto& m, bool operacional, bool completa) {
+    const auto resultado = th::missao::validar(lab, m);
+    conferir(resultado.observados.at(3) && resultado.objetivos.at(3) == operacional &&
+                 resultado.completa == completa,
+             operacional ? "frequência válida observada no laboratório" : "frequência incorreta observada no laboratório");
+}
+
 void missaoDaCampanha(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais, const Caso& caso) {
     const th::missao::Manifesto m = manifesto(caso.nome);
     conferir(m.validavel() && m.dicas.size() >= 3, caso.nome + ": validável e com dicas");
@@ -126,6 +138,12 @@ void missaoDaCampanha(th::processo::ExecutorPosix& executor, th::processo::Abrid
     try {
         th::missao::preparar(lab, m);
         conferir(!completa(lab, m), caso.nome + ": começa aberta");
+        if (caso.nome == "silent-radio") {
+            conferirRadio(lab, m, false, false);
+            trocarFrequencia(lab, "s/142[.]80/147.30/");
+            conferirRadio(lab, m, true, false);
+            trocarFrequencia(lab, "s/147[.]30/142.80/");
+        }
         for (const std::string& errada : caso.erradas) {
             shell(lab, errada);
             conferir(!completa(lab, m), caso.nome + ": não passa com " + errada);
@@ -137,6 +155,12 @@ void missaoDaCampanha(th::processo::ExecutorPosix& executor, th::processo::Abrid
             }
             const auto r = th::missao::validar(lab, m);
             conferir(r.completa, caso.nome + ": completa com " + solucao.back());
+            if (caso.nome == "silent-radio" && solucao == caso.solucoes.back()) {
+                trocarFrequencia(lab, "s/147[.]30/142.80/");
+                conferirRadio(lab, m, false, false);
+                trocarFrequencia(lab, "s/142[.]80/147.30/");
+                conferirRadio(lab, m, true, true);
+            }
             recomecar(lab, m);
         }
     } catch (...) {
