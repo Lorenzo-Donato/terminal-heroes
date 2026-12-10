@@ -27,10 +27,11 @@ public:
 
     // Resolve a missão (laboratório, usuário, host) e abre a sessão. Lança std::invalid_argument
     // para missão desconhecida e std::runtime_error se o laboratório falhar.
-    virtual std::unique_ptr<sessao::SessaoTerminal> abrir(const std::string& missao, nucleo::TamanhoTerminal tamanho) = 0;
+    virtual std::unique_ptr<sessao::SessaoTerminal> abrir(const std::string& missao, nucleo::TamanhoTerminal tamanho,
+                                                        std::string_view terminal) = 0;
 
     // Host, título e objetivos da missão, para o jogo mostrar.
-    [[nodiscard]] virtual ContextoMissao contexto(const std::string& missao) = 0;
+    [[nodiscard]] virtual ContextoMissao contexto(const std::string& missao, std::string_view terminal) = 0;
 
     // Confere os objetivos no laboratório da missão, de fora da sessão do jogador. Roda numa
     // thread à parte (o servidor não espera por ela), então não pode mexer em estado compartilhado
@@ -70,12 +71,13 @@ private:
     struct Estado {
         std::unique_ptr<sessao::SessaoTerminal> sessao;
         std::string missao;
+        std::string terminal;
         std::uint64_t revisaoEnviada = 0;
         bool visivel = true;
     };
 
     std::vector<std::string> tratar(std::string_view linha);
-    std::vector<std::string> abrir(const std::string& missao, nucleo::TamanhoTerminal tamanho);
+    std::vector<std::string> abrir(const Pedido& p);
     std::vector<std::string> reiniciar(const std::string& missao);
     std::vector<std::string> tratarSessao(const Pedido& p);
     void validar(const std::string& missao, std::uint32_t sessao);

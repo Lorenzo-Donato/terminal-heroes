@@ -5,6 +5,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <utility>
 
 namespace th::missao {
 namespace {
@@ -81,6 +82,26 @@ Verificacao verificacaoDe(const json& j) {
     return v;
 }
 
+std::vector<TerminalMissao> terminaisDe(const json& j) {
+    std::vector<TerminalMissao> terminais;
+    const json& listaTerminais = lista(j, "terminais");
+    if (j.contains("terminais") && (listaTerminais.empty() || listaTerminais.size() > 4)) {
+        throw ErroManifesto("declare de um a quatro terminais por missão");
+    }
+    for (const json& item : listaTerminais) {
+        TerminalMissao terminal{texto(item, "id"), texto(item, "usuario"), texto(item, "papel")};
+        if (!nucleo::hostValido(terminal.id) || !nucleo::usuarioValido(terminal.usuario) ||
+            terminal.usuario == "root" || terminal.papel.empty()) {
+            throw ErroManifesto("terminal inválido no manifesto: " + terminal.id);
+        }
+        if (std::any_of(terminais.begin(), terminais.end(), [&terminal](const auto& outro) { return outro.id == terminal.id; })) {
+            throw ErroManifesto("dois terminais com a identidade " + terminal.id);
+        }
+        terminais.push_back(std::move(terminal));
+    }
+    return terminais;
+}
+
 Objetivo objetivoDe(const json& j) {
     if (j.is_string()) {
         return {j.get<std::string>(), {}};
@@ -100,6 +121,18 @@ Objetivo objetivoDe(const json& j) {
 bool Manifesto::validavel() const noexcept {
     return !objetivos.empty() &&
            std::all_of(objetivos.begin(), objetivos.end(), [](const Objetivo& o) { return !o.verificacoes.empty(); });
+}
+
+TerminalMissao perfilTerminal(const Manifesto& manifesto, std::string_view id) {
+    if (manifesto.terminais.empty() && (id.empty() || id == "crt")) {
+        return {"crt", manifesto.usuario, {}};
+    }
+    const auto terminal = std::find_if(manifesto.terminais.begin(), manifesto.terminais.end(),
+                                      [id](const auto& perfil) { return perfil.id == id; });
+    if (terminal == manifesto.terminais.end()) {
+        throw ErroManifesto("terminal indisponível para a missão " + manifesto.nome);
+    }
+    return *terminal;
 }
 
 Manifesto lerManifesto(std::string_view conteudo) {
@@ -125,6 +158,7 @@ Manifesto lerManifesto(std::string_view conteudo) {
         }
         m.dicas.push_back(dica.get<std::string>());
     }
+    m.terminais = terminaisDe(j);
     if (m.objetivos.empty()) {
         throw ErroManifesto("manifesto sem objetivos: " + m.nome);
     }

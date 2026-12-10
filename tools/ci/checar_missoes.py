@@ -20,8 +20,13 @@ def checar(arquivo, validador):
         f"{arquivo} {erro.json_path}: {erro.message}"
         for erro in sorted(validador.iter_errors(dados), key=lambda erro: erro.json_path)
     ]
-    if not erros and dados["nome"] != arquivo.stem:
+    if erros:
+        return erros
+    if dados["nome"] != arquivo.stem:
         erros.append(f"{arquivo}: nome deve ser {arquivo.stem!r}")
+    identidades = [terminal["id"] for terminal in dados.get("terminais", [])]
+    if len(identidades) != len(set(identidades)):
+        erros.append(f"{arquivo}: os terminais devem ter identidades distintas")
     return erros
 
 

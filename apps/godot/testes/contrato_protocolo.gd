@@ -34,7 +34,7 @@ func _emitir(caminho: String) -> void:
 	texto.unicode = "ç".unicode_at(0)
 	var pedidos := [
 		ProtocoloLabd.ola(),
-		ProtocoloLabd.abrir_sessao(MISSAO, 80, 24),
+		ProtocoloLabd.abrir_sessao(MISSAO, 80, 24, "pc-edicao"),
 		ProtocoloLabd.validar(MISSAO, SESSAO),
 		ProtocoloLabd.reiniciar(MISSAO),
 		ProtocoloLabd.teclar(SESSAO, tecla),
@@ -62,6 +62,7 @@ func _conferir_respostas(caminho: String) -> void:
 	var expectativas := {
 		"ola": {"versao": ProtocoloLabd.VERSAO, "labd": "contrato"},
 		"sessao_aberta": {"sessao": SESSAO, "host": "radio", "titulo": "O rádio", "colunas": 80,
+			"missao": MISSAO, "terminal": "pc-edicao", "usuario": "penguin", "papel": "Edição",
 			"linhas": 24, "objetivos": ["Conferir"], "validavel": true, "dicas": ["Dica"]},
 		"grade": {"sessao": SESSAO, "revisao": 3, "colunas": 2, "linhas": 2},
 		"validacao": {"missao": MISSAO, "sessao": SESSAO, "objetivos": [true, false], "completa": false, "observados": [true, false]},

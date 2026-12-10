@@ -28,8 +28,8 @@ O frontend envia **intenções** com identificadores do conteúdo (`missao`). O 
 | --- | --- | --- |
 | jogo → labd | `ola` | `versao` (1). Precisa ser a primeira. |
 | labd → jogo | `ola` | `versao`, `labd` (versão do labd) |
-| jogo → labd | `abrir_sessao` | `missao`, `colunas`, `linhas` |
-| labd → jogo | `sessao_aberta` | `sessao`, `host`, `titulo`, `objetivos` (lista de textos), `validavel` (o labd sabe conferir os objetivos), `colunas`, `linhas`. Título e objetivos vêm do manifesto da missão no labd; o jogo só os mostra |
+| jogo → labd | `abrir_sessao` | `missao`, `colunas`, `linhas` e `terminal` opcional. O manifesto do labd escolhe a conta Linux |
+| labd → jogo | `sessao_aberta` | `sessao`, `host`, `titulo`, `objetivos` (lista de textos), `validavel` (o labd sabe conferir os objetivos), `colunas`, `linhas`. Inclui `missao`, `terminal`, `usuario` e `papel` ao abrir um perfil da estação |
 | jogo → labd | `teclar` | `sessao` e **ou** `texto` (digitado) **ou** `tecla` (nome) com `modificadores` (`ctrl`, `alt`, `shift`) |
 | jogo → labd | `colar` | `sessao`, `texto` |
 | jogo → labd | `redimensionar` | `sessao`, `colunas`, `linhas` |

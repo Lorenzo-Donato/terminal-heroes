@@ -370,6 +370,7 @@ func abrir_terminal(missao: String) -> void:
 		_dica_objetivo.hide()
 		terminal = CENA_TERMINAL.instantiate()
 		terminal.missao = missao
+		terminal.identidade = "crt"
 		terminal.cliente = _cliente_labd
 		terminal.conectar_ao_abrir = conectar_terminal
 		terminal.missao_aberta.connect(_ao_abrir_missao)
@@ -399,6 +400,9 @@ func sair_do_terminal() -> void:
 ## O labd mandou o contexto da missão: o painel de objetivo mostra o que ele disse.
 func _ao_abrir_missao(contexto: Dictionary) -> void:
 	_titulo_objetivo.text = str(contexto.get("titulo", ""))
+	var papel := str(contexto.get("papel", ""))
+	if not papel.is_empty():
+		_titulo_objetivo.text += "\n%s · %s" % [papel, contexto.get("usuario", "")]
 	_objetivos = contexto.get("objetivos", [])
 	_cumpridos = []
 	_avisar_cumpridos = false

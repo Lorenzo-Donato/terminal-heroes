@@ -76,6 +76,33 @@ void testarLeitura() {
              "dica que não é texto");
 }
 
+void testarTerminais() {
+    const auto legado = lerManifesto(exemplo);
+    conferir(perfilTerminal(legado, "").id == "crt" && perfilTerminal(legado, "crt").usuario == "penguin",
+             "a missão existente preserva o CRT e a conta padrão");
+    conferir(lanca<ErroManifesto>([&] { (void)perfilTerminal(legado, "pc-revisao"); }),
+             "o CRT é o único terminal da missão existente");
+    const auto comTerminais = [](std::string_view terminais) {
+        std::string json(exemplo);
+        json.insert(json.find('{') + 1, std::string(R"("terminais":)") + std::string(terminais) + ',');
+        return lerManifesto(json);
+    };
+    const auto dupla = comTerminais(R"([
+        {"id":"pc-edicao","usuario":"penguin","papel":"Edição"},
+        {"id":"pc-revisao","usuario":"visitante","papel":"Revisão"}
+    ])");
+    conferir(perfilTerminal(dupla, "pc-edicao").usuario == "penguin" &&
+             perfilTerminal(dupla, "pc-revisao").usuario == "visitante", "cada PC tem sua própria conta");
+    conferir(lanca<ErroManifesto>([&] { (void)perfilTerminal(dupla, ""); }),
+             "a missão com papéis exige uma identidade explícita");
+    conferir(lanca<ErroManifesto>([&] { (void)comTerminais(R"([{"id":"pc","usuario":"root","papel":"Revisão"}])"); }),
+             "perfil de jogador como root é recusado");
+    conferir(lanca<ErroManifesto>([&] {
+                 (void)comTerminais(R"([{"id":"pc","usuario":"penguin","papel":"Edição"},
+                                        {"id":"pc","usuario":"visitante","papel":"Revisão"}])");
+             }), "terminais duplicados são recusados");
+}
+
 void testarRecusas() {
     const auto recusa = [](const std::string& json) { return lanca<ErroManifesto>([&] { (void)lerManifesto(json); }); };
     conferir(recusa("[]"), "não é objeto");
@@ -213,6 +240,7 @@ void testarManifestosDoJogo() {
 
 int main() {
     testarLeitura();
+    testarTerminais();
     testarRecusas();
     testarValidacao();
     testarLinks();

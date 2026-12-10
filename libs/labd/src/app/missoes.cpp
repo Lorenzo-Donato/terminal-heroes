@@ -43,8 +43,10 @@ laboratorio::LaboratorioPodman SessoesDeMissao::laboratorioDe(const missao::Mani
 }
 
 std::unique_ptr<sessao::SessaoTerminal> SessoesDeMissao::abrir(const std::string& missao,
-                                                               nucleo::TamanhoTerminal tamanho) {
+                                                               nucleo::TamanhoTerminal tamanho,
+                                                               std::string_view terminal) {
     const missao::Manifesto& m = missaoDe(missao);
+    const auto perfil = missao::perfilTerminal(m, terminal);
     auto lab = laboratorioDe(m);
     if (!lab.existe()) {
         lab.criar();
@@ -54,12 +56,13 @@ std::unique_ptr<sessao::SessaoTerminal> SessoesDeMissao::abrir(const std::string
         lab.reiniciar();
         missao::preparar(lab, m);
     }
-    return std::make_unique<sessao::SessaoTerminal>(lab.abrirSessao(m.usuario, tamanho), emuladores_(tamanho), tamanho);
+    return std::make_unique<sessao::SessaoTerminal>(lab.abrirSessao(perfil.usuario, tamanho), emuladores_(tamanho), tamanho);
 }
 
-protocolo::ContextoMissao SessoesDeMissao::contexto(const std::string& missao) {
+protocolo::ContextoMissao SessoesDeMissao::contexto(const std::string& missao, std::string_view terminal) {
     const missao::Manifesto& m = missaoDe(missao);
-    protocolo::ContextoMissao c{m.host, m.titulo, {}, m.validavel(), m.dicas};
+    const auto perfil = missao::perfilTerminal(m, terminal);
+    protocolo::ContextoMissao c{m.host, m.titulo, {}, m.validavel(), m.dicas, perfil.id, perfil.usuario, perfil.papel};
     for (const auto& objetivo : m.objetivos) {
         c.objetivos.push_back(objetivo.texto);
     }

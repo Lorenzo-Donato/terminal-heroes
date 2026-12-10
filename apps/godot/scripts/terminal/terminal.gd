@@ -49,6 +49,7 @@ static var alto_contraste := false
 static var purista := false
 
 @export var missao := "treino"
+@export var identidade := ""
 @export var tamanho_fonte := 0  ## 0: o escolhido pelo jogador (fonte_escolhida)
 ## Inicia o labd e abre a sessão assim que entra na árvore (desligado nos testes).
 @export var conectar_ao_abrir := true
@@ -126,7 +127,7 @@ func conectar(caminho: String = ClienteLabd.caminho_padrao()) -> void:
 	if cliente.conectado() or cliente.iniciar(caminho):
 		var t := tamanho_em_celulas()
 		_tamanho_enviado = t
-		cliente.enviar(ProtocoloLabd.abrir_sessao(missao, t.x, t.y))
+		cliente.enviar(ProtocoloLabd.abrir_sessao(missao, t.x, t.y, identidade))
 
 
 ## Solta o PTY e os sinais deste terminal. O cliente da estação continua pronto para outra missão.
@@ -275,6 +276,8 @@ func _medir_celula() -> void:
 func _ao_receber(mensagem: Dictionary) -> void:
 	var tipo := str(mensagem.get("tipo", ""))
 	if tipo == "sessao_aberta":
+		if not _resposta_do_terminal(mensagem) or str(mensagem.get("missao", missao)) != missao:
+			return
 		_abrindo = false
 		_reiniciando = false
 		_falhou = false
@@ -288,10 +291,16 @@ func _ao_receber(mensagem: Dictionary) -> void:
 		if not _reiniciando and sessao_validada == sessao and str(mensagem.get("missao", "")) == missao:
 			validacao.emit(mensagem)
 	elif tipo == "erro":
-		if int(mensagem.get("sessao", sessao)) == sessao:
+		if (not mensagem.has("terminal") or _resposta_do_terminal(mensagem)) and int(mensagem.get("sessao", sessao)) == sessao:
 			falha.emit(str(mensagem.get("motivo", "erro do labd")))
 	elif int(mensagem.get("sessao", sessao)) == sessao:
 		_mensagem_da_sessao(tipo, mensagem)
+
+
+func _resposta_do_terminal(mensagem: Dictionary) -> bool:
+	if identidade.is_empty():
+		return true
+	return str(mensagem.get("terminal", "crt")) == identidade
 
 
 func _mensagem_da_sessao(tipo: String, mensagem: Dictionary) -> void:

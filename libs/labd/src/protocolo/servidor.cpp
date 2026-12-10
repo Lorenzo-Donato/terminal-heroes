@@ -2,6 +2,7 @@
 #include "protocolo/mensagens.hpp"
 #include "protocolo/teclas.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 #include <utility>
 
@@ -37,17 +38,29 @@ Servidor::Estado& Servidor::estado(std::uint32_t id) {
     return it->second;
 }
 
-std::vector<std::string> Servidor::abrir(const std::string& missao, nucleo::TamanhoTerminal tamanho) {
-    if (sessoes_.size() >= maximoSessoes) {
-        throw ErroProtocolo("sessões demais abertas");
+std::vector<std::string> Servidor::abrir(const Pedido& p) {
+    try {
+        if (sessoes_.size() >= maximoSessoes) {
+            throw ErroProtocolo("sessões demais abertas");
+        }
+        if (!p.terminal.empty() && std::any_of(sessoes_.begin(), sessoes_.end(),
+                [&p](const auto& aberta) { return aberta.second.terminal == p.terminal; })) {
+            throw ErroProtocolo("terminal já tem uma sessão");
+        }
+        const auto contexto = abridor_.contexto(p.missao, p.terminal);
+        auto nova = abridor_.abrir(p.missao, p.tamanho, p.terminal);
+        const std::uint32_t id = proximoId_++;
+        Estado& e = sessoes_[id];
+        e.sessao = std::move(nova);
+        e.missao = p.missao;
+        e.terminal = p.terminal;
+        e.revisaoEnviada = e.sessao->revisao();
+        return {mensagemSessaoAberta(id, contexto, p.tamanho, p.missao), gradeDe(id, *e.sessao)};
+    } catch (const std::invalid_argument& erro) {
+        return {mensagemErro(erro.what(), 0, p.terminal)};
+    } catch (const std::exception& erro) {
+        return {mensagemErro(std::string("falha no labd: ") + erro.what(), 0, p.terminal)};
     }
-    auto nova = abridor_.abrir(missao, tamanho);
-    const std::uint32_t id = proximoId_++;
-    Estado& e = sessoes_[id];
-    e.sessao = std::move(nova);
-    e.missao = missao;
-    e.revisaoEnviada = e.sessao->revisao();
-    return {mensagemSessaoAberta(id, abridor_.contexto(missao), tamanho), gradeDe(id, *e.sessao)};
 }
 
 void Servidor::validar(const std::string& missao, std::uint32_t sessao) {
@@ -124,7 +137,7 @@ std::vector<std::string> Servidor::tratar(std::string_view linha) {
     }
     switch (p.tipo) {
     case TipoPedido::AbrirSessao:
-        return abrir(p.missao, p.tamanho);
+        return abrir(p);
     case TipoPedido::Validar:
         if (p.sessao != 0 && estado(p.sessao).missao != p.missao) {
             throw ErroProtocolo("a sessão não pertence à missão solicitada");
