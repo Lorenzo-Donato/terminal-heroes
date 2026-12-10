@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Manifesto de missão do Terminal Heroes",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["nome", "laboratorio", "usuario", "host", "titulo", "objetivos"],
+  "properties": {
+    "nome": {"type": "string", "minLength": 1, "maxLength": 64},
+    "laboratorio": {"type": "string", "pattern": "^th-[a-z0-9][a-z0-9-]{0,39}$"},
+    "usuario": {"$ref": "#/$defs/usuario"},
+    "host": {"type": "string", "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"},
+    "titulo": {"$ref": "#/$defs/texto"},
+    "preparacao": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/passo"}},
+    "objetivos": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"$ref": "#/$defs/objetivo"}},
+    "dicas": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/texto"}}
+  },
+  "$defs": {
+    "texto": {"type": "string", "maxLength": 4096},
+    "texto_processo": {"type": "string", "maxLength": 65536},
+    "usuario": {"type": "string", "pattern": "^[a-z_][a-z0-9_-]{0,31}$"},
+    "comando": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "prefixItems": [{"type": "string", "pattern": "^[^-]"}],
+      "items": {"type": "string"}
+    },
+    "passo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["como", "comando"],
+      "properties": {
+        "como": {"$ref": "#/$defs/usuario"},
+        "comando": {"$ref": "#/$defs/comando"},
+        "entrada": {"$ref": "#/$defs/texto_processo"}
+      }
+    },
+    "verificacao": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["como", "comando", "espera"],
+      "properties": {
+        "como": {"$ref": "#/$defs/usuario"},
+        "comando": {"$ref": "#/$defs/comando"},
+        "entrada": {"$ref": "#/$defs/texto_processo"},
+        "espera": {"enum": ["sucesso", "falha"]},
+        "saida": {"$ref": "#/$defs/texto_processo"},
+        "segue_links": {"type": "boolean"}
+      }
+    },
+    "objetivo": {
+      "oneOf": [
+        {"type": "string"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["texto"],
+          "properties": {
+            "texto": {"$ref": "#/$defs/texto"},
+            "verificacoes": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/verificacao"}}
+          }
+        }
+      ]
+    }
+  }
+}

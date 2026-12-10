@@ -139,7 +139,7 @@ def coletar_modulos(analise: dict[Path, tuple[int, list[Funcao]]]) -> dict[str, 
         modulo.funcoes += funcoes
         modulo.classes += len(CLASSE.findall(texto))
         modulo.abstratas += 1 if ABSTRATA.search(texto) and arquivo.suffix == ".hpp" else 0
-        for incluido in INCLUDE_LOCAL.findall(texto):
+        for incluido in INCLUDE_LOCAL.findall(texto) + INCLUDE_SISTEMA.findall(texto):
             alvo = incluido.split("/")[0]
             if alvo != modulo.nome and (SRC / incluido).exists():
                 modulo.depende.add(alvo)
@@ -236,7 +236,10 @@ def checar_nucleo_puro() -> Checagem:
     violacoes = []
     for arquivo in fontes(SRC / "nucleo", (".cpp", ".hpp")):
         texto = arquivo.read_text(encoding="utf-8")
-        violacoes += [f"{rel(arquivo)}: <{h}>" for h in INCLUDE_SISTEMA.findall(texto) if h.endswith(".h")]
+        violacoes += [
+            f"{rel(arquivo)}: <{h}>" for h in INCLUDE_SISTEMA.findall(texto)
+            if ("/" in h or h.endswith((".h", ".hpp"))) and not h.startswith("nucleo/")
+        ]
         violacoes += [f"{rel(arquivo)}: \"{h}\"" for h in INCLUDE_LOCAL.findall(texto) if not h.startswith("nucleo/")]
     return Checagem("Núcleo puro", "nucleo inclui só a biblioteca padrão C++ e a si mesmo", violacoes)
 

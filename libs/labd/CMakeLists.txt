@@ -64,6 +64,7 @@ target_link_libraries(missao PUBLIC nucleo laboratorio PRIVATE nlohmann_json::nl
 # execução (o labd roda no Linux, no WSL ou num contêiner, cada um com seus caminhos).
 file(GLOB TH_MANIFESTOS CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/content/missions/*.json")
 list(SORT TH_MANIFESTOS)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${TH_MANIFESTOS})
 set(TH_EMBUTIDOS "")
 foreach(manifesto IN LISTS TH_MANIFESTOS)
     file(READ "${manifesto}" conteudo)
