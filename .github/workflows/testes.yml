@@ -111,6 +111,14 @@ jobs:
           mv "Godot_v${GODOT_VERSAO}-stable_linux.x86_64" godot
           ./godot --headless --path apps/godot --import
 
+      - name: Contrato JSON Lines entre Godot e labd
+        shell: bash
+        run: |
+          pasta=$(mktemp -d)
+          ./godot --headless --path apps/godot --script res://testes/contrato_protocolo.gd -- emitir "$pasta/pedidos.jsonl"
+          build/libs/labd/teste_contrato_protocolo "$pasta/pedidos.jsonl" "$pasta/respostas.jsonl"
+          ./godot --headless --path apps/godot --script res://testes/contrato_protocolo.gd -- conferir "$pasta/respostas.jsonl"
+
       - name: Ponta a ponta (Godot → labd → Podman → libghostty-vt)
         env:
           TH_LABD: ${{ github.workspace }}/build/libs/labd/labd
