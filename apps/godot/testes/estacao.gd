@@ -16,12 +16,15 @@ var _passo := Vector2i.ZERO
 
 
 const PROGRESSO := "user://teste-estacao-progresso.json"
+const CONFIGURACOES := "user://teste-estacao-configuracoes.cfg"
 
 
 func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PROGRESSO))
 	_estacao = load("res://cenas/estacao.tscn").instantiate()
 	_estacao.arquivo_progresso = PROGRESSO
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(CONFIGURACOES))
+	_estacao.arquivo_configuracoes = CONFIGURACOES
 	_estacao.conectar_terminal = false
 	_estacao.teclado_move_jogador = false
 	root.add_child(_estacao)
@@ -195,6 +198,18 @@ func _etapa_9(j: Pinguim, _mapa: Mapa) -> void:
 	_apertar(KEY_F11)
 	conferir(_estacao.objetivo.visible and _estacao.objetivo_livre_do_terminal(), "em tela cheia também, numa coluna à direita")
 	_apertar(KEY_F11)
+	var largura_com_painel := t.size.x
+	t.pediu_purista.emit()
+	conferir(TerminalVivo.purista and not _estacao.objetivo.visible and t.size.x > largura_com_painel,
+		"modo purista: o terminal fica com a largura toda, sem painel")
+	conferir(Configuracoes.carregar(CONFIGURACOES).purista, "o modo purista fica salvo")
+	conferir(r.atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO and t.visible, "o modo purista não tira do terminal")
+	t.fonte_mudou.emit(16)
+	conferir(Configuracoes.carregar(CONFIGURACOES).tamanho_fonte == 16, "a letra mudada pelo teclado fica salva")
+	t.pediu_purista.emit()
+	conferir(not TerminalVivo.purista and _estacao.objetivo.visible and _estacao.objetivo_livre_do_terminal(),
+		"de volta, o painel volta à coluna dele")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(CONFIGURACOES))
 	t.sessao_encerrada.emit(0)
 	conferir(r.atual == RoteadorEntrada.Contexto.EXPLORACAO and _estacao.terminal == null, "exit fecha o terminal")
 	conferir(_estacao.objetivo.visible, "o objetivo continua na exploração")

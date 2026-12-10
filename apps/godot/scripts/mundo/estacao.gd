@@ -26,7 +26,9 @@ const TELA := Vector2(640, 360) # tamanho mínimo; numa janela de outra proporç
 const ACOPLADO := 0.58
 ## Largura do painel de objetivos; no terminal ele vira uma coluna à direita, fora do texto.
 const LARGURA_OBJETIVO := 190.0
-const DICA_TERMINAL := "F1: dica   F10: voltar à estação   F11: tela cheia   F12: pausa   Ctrl+C/V: copiar/colar   Ctrl+=/-: letra"
+const DICA_TERMINAL := "F1: dica   F10: estação   F11: tela cheia   F12: pausa   Ctrl+Shift+H: atalhos   Ctrl+Shift+F: procurar   Ctrl+Shift+P: só o terminal"
+## No modo purista, F1 mostra o painel (com a dica) por este tempo, por cima do terminal.
+const ESPIAR_SEGUNDOS := 10.0
 const DICA_PAUSA := "PAUSA\n\nEsc ou F12 para voltar\nR para reiniciar a missão\nM para o menu principal (o progresso já está salvo)"
 ## Espera depois de um Enter antes de conferir os objetivos (o comando precisa terminar).
 const ESPERA_VALIDAR := 0.7
@@ -55,6 +57,8 @@ const DICAS := {
 @export var teclado_move_jogador := true
 ## Onde o progresso fica salvo (os testes usam um arquivo próprio).
 @export var arquivo_progresso := Progresso.ARQUIVO_PADRAO
+## Onde as preferências ficam (o modo purista e a letra mudam pelo teclado, dentro do jogo).
+@export var arquivo_configuracoes := Configuracoes.ARQUIVO_PADRAO
 
 var mapa: Mapa
 var tiles: GerenciadorTiles
@@ -86,6 +90,8 @@ var _fala_pendente := ""
 var _dicas: Array = []
 var _proxima_dica := 0
 var _objetivos: Array = []
+## Modo purista: F1 mostrou o painel por cima do terminal por alguns segundos.
+var _espiando := false
 var _cumpridos: Array = []
 var _validar_em := -1.0
 var _reiniciar_ao_abrir := false
@@ -238,7 +244,9 @@ func _ao_mudar_contexto(_anterior: RoteadorEntrada.Contexto, atual: RoteadorEntr
 	var acoplado := atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO or (
 		atual == RoteadorEntrada.Contexto.PAUSA and terminal != null and terminal.visible and _moldura.position.y > 0)
 	camera.offset = Vector2(0, roundf(tela().y * ACOPLADO / 2.0)) if acoplado else Vector2.ZERO
-	objetivo.visible = tem_objetivo() and (atual == RoteadorEntrada.Contexto.EXPLORACAO or no_terminal)
+	var painel_no_terminal := no_terminal and (not TerminalVivo.purista or _espiando)
+	objetivo.visible = tem_objetivo() and (atual == RoteadorEntrada.Contexto.EXPLORACAO or painel_no_terminal)
+	_dica_terminal.visible = not TerminalVivo.purista
 
 
 ## O interativo mais perto dos pés do jogador, dentro do alcance, ou {}.
@@ -317,7 +325,25 @@ func mostrar_dica() -> void:
 		return
 	_dica_objetivo.text = dica
 	_dica_objetivo.show()
+	if TerminalVivo.purista:
+		_espiar()
 	_ao_mudar_contexto(roteador.atual, roteador.atual)
+
+
+## Ctrl+Shift+P no terminal: só o terminal, sem painel nem linha de atalhos (ou de volta). Os
+## objetivos continuam a um F1 de distância. A escolha fica salva.
+func alternar_purista() -> void:
+	TerminalVivo.purista = not TerminalVivo.purista
+	_espiando = false
+	Configuracoes.guardar_purista(TerminalVivo.purista, arquivo_configuracoes)
+	_ao_mudar_contexto(roteador.atual, roteador.atual)
+
+
+func _espiar() -> void:
+	_espiando = true
+	get_tree().create_timer(ESPIAR_SEGUNDOS, false).timeout.connect(func() -> void:
+		_espiando = false
+		_ao_mudar_contexto(roteador.atual, roteador.atual))
 
 
 func fechar_fala() -> void:
@@ -344,6 +370,8 @@ func abrir_terminal(missao: String) -> void:
 		terminal.sessao_encerrada.connect(_ao_encerrar_sessao)
 		terminal.validacao.connect(_ao_validar)
 		terminal.comando_enviado.connect(func() -> void: _validar_em = ESPERA_VALIDAR)
+		terminal.pediu_purista.connect(alternar_purista)
+		terminal.fonte_mudou.connect(func(tamanho: int) -> void: Configuracoes.guardar_fonte(tamanho, arquivo_configuracoes))
 		terminal.hide()
 		_moldura.add_child(terminal)
 	roteador.ir(RoteadorEntrada.Contexto.TERMINAL_ACOPLADO)
@@ -612,11 +640,13 @@ func _posicionar_terminal(tela_cheia: bool) -> void:
 	_dica_terminal.position = Vector2(0, _moldura.size.y - 11)
 	_dica_terminal.size = Vector2(t.x - 4, 10)
 	# Com objetivos, o terminal cede uma coluna à direita e o painel mora nela: um não cobre o outro.
-	var coluna := LARGURA_OBJETIVO + 6.0 if tem_objetivo() and _moldura.visible else 0.0
+	# No modo purista o terminal fica com a largura toda (o painel só aparece com F1, por cima).
+	var purista := TerminalVivo.purista
+	var coluna := LARGURA_OBJETIVO + 6.0 if tem_objetivo() and _moldura.visible and not purista else 0.0
 	objetivo.position = Vector2(t.x - LARGURA_OBJETIVO - 6, topo + 4 if coluna > 0.0 else 6)
 	if terminal != null:
 		terminal.position = Vector2(2, 2)
-		terminal.size = _moldura.size - Vector2(4 + coluna, 14)
+		terminal.size = _moldura.size - Vector2(4 + coluna, 4.0 if purista else 14.0)
 
 
 func tem_objetivo() -> bool:
