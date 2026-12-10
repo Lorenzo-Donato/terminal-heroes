@@ -44,6 +44,7 @@ const DICAS := {
 	"npc": "E: conversar",
 	"porta": "E: abrir a porta",
 	"painel": "E: ler o painel",
+	"radio": "E: consultar o rádio",
 }
 
 ## Semente do mapa: a mesma semente, a mesma estação.
@@ -68,6 +69,7 @@ var roteador := RoteadorEntrada.new()
 ## O terminal da missão do CRT: criado no primeiro uso e mantido (escondido) até a sessão acabar.
 var terminal: TerminalVivo
 var _cliente_labd: ClienteLabd
+var _radio := RadioEstacao.new()
 var objetivo: PanelContainer
 var _dica: Label
 var _caixa: PanelContainer
@@ -105,10 +107,14 @@ func _ready() -> void:
 	tiles = GerenciadorTiles.carregar()
 	mapa = GeradorMapa.gerar(semente)
 	_desenhar_terreno()
+	_radio.evento.connect(executar)
+	add_child(_radio)
 	for info in mapa.objetos:
 		var o := Objeto.criar(info)
 		o.process_mode = Node.PROCESS_MODE_PAUSABLE
 		add_child(o)
+		if info["interacao"] == "radio":
+			_radio.instalar(o)
 	npc = _criar_pinguim("peng-npc", centro(mapa.npc), 0)
 	jogador = _criar_pinguim("peng-000", centro(mapa.inicio), 4)
 	jogador.controlado = teclado_move_jogador
@@ -288,6 +294,8 @@ func interagir() -> String:
 		if nome == "npc":
 			npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
 			_fala.text = fala_do_npc()
+		elif nome == "radio":
+			_fala.text = _radio.consultar()
 		else:
 			_fala.text = (FALAS_ABERTA if porta_aberta else FALAS)[nome]
 		_caixa.show()
@@ -371,6 +379,7 @@ func abrir_terminal(missao: String) -> void:
 		terminal.pediu_purista.connect(alternar_purista)
 		terminal.fonte_mudou.connect(func(tamanho: int) -> void: Configuracoes.guardar_fonte(tamanho, arquivo_configuracoes))
 		terminal.hide()
+		_radio.acompanhar(terminal)
 		_moldura.add_child(terminal)
 	roteador.ir(RoteadorEntrada.Contexto.TERMINAL_ACOPLADO)
 
@@ -466,6 +475,10 @@ func executar(acoes: Array) -> void:
 				_comemorar.avisar(str(acao["texto"]))
 			"fala":
 				_fala_pendente = str(acao["texto"])
+			"aviso_radio", "fala_radio":
+				_radio.avisar(str(acao["texto"]))
+				if acao["tipo"] == "fala_radio":
+					npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
 
 
 ## Volta a missão do terminal (ou a atual) ao início: laboratório (pelo labd), progresso e o que
@@ -506,6 +519,7 @@ func _ao_encerrar_sessao(_codigo: int) -> void:
 func _descartar_terminal() -> void:
 	if terminal == null:
 		return
+	_radio.acompanhar(null)
 	terminal.liberar_sessao()
 	terminal.queue_free()
 	terminal = null
@@ -579,6 +593,7 @@ func _criar_camada_terminal() -> void:
 	_dica_objetivo = objetivo.get_node("Coluna/Dica")
 	_pausa = interface.get_node("Pausa/Fundo")
 	_tempo_dica = interface.get_node("TempoDica")
+	_radio.aviso = interface.get_node("Radio/Aviso")
 	add_child(interface)
 	objetivo.minimum_size_changed.connect(func() -> void:
 		objetivo.reset_size()

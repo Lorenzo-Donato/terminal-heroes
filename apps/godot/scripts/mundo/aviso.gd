@@ -38,6 +38,11 @@ func avisar(texto: String, destaque := false) -> void:
 		_proximo()
 
 
+func limpar() -> void:
+	_fila.clear()
+	_proximo()
+
+
 func ocupado() -> bool:
 	return _restante > 0.0 or not _fila.is_empty()
 

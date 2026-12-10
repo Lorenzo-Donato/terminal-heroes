@@ -93,6 +93,9 @@ func _testar_gerador() -> void:
 		conferir(m.andavel(m.inicio), "semente %d: o início é chão" % semente)
 		conferir(m.objetos_da("crt").size() == 1, "semente %d: um CRT" % semente)
 		var alcance := m.alcancaveis(m.inicio)
+		var radios := m.objetos_da("radio")
+		conferir(radios.size() == 1 and radios[0]["interacao"] == "radio" and
+			alcance.has(radios[0]["celula"] + Vector2i.DOWN), "semente %d: rádio único e alcançável" % semente)
 		var crt: Vector2i = m.objetos_da("crt")[0]["celula"]
 		conferir(alcance.has(crt + Vector2i.DOWN), "semente %d: dá para chegar na frente do CRT" % semente)
 		conferir(alcance.has(m.npc), "semente %d: dá para chegar no NPC" % semente)

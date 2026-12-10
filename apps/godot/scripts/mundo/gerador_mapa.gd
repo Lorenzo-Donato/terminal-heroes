@@ -335,7 +335,9 @@ func _mobiliar(mapa: Mapa) -> void:
 	if not laboratorio.is_empty():
 		for _i in 3:
 			_encostar(mapa, laboratorio, "terminal")
-		_encostar(mapa, laboratorio, "radio")
+		_encostar(mapa, laboratorio, "radio", "radio")
+	if mapa.objetos_da("radio").is_empty():
+		_encostar(mapa, entrada, "radio", "radio")
 	var arquivo := mapa.sala("arquivo")
 	if not arquivo.is_empty():
 		for _i in 3:

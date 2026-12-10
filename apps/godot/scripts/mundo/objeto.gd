@@ -63,11 +63,18 @@ func _ready() -> void:
 		"porta":
 			_colisao(Vector2(GerenciadorTiles.PECA, GerenciadorTiles.PECA), Vector2(0, -GerenciadorTiles.PECA / 2.0))
 	if dados["categoria"] == "painel":
+		indicar(LUZ_TRANCADO)
+
+
+## Indicador de um equipamento, acima do sprite.
+func indicar(cor: Color) -> void:
+	if luz == null:
 		luz = ColorRect.new()
 		luz.size = Vector2(4, 4)
 		luz.position = Vector2(-2, sprite.offset.y - 6)
-		luz.color = LUZ_TRANCADO
+		luz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(luz)
+	luz.color = cor
 
 
 ## Portão: abre (com a animação do PixelLab quando visto de frente) e deixa passar. Painel: luz verde.

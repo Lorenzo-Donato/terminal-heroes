@@ -30,8 +30,14 @@ const EVENTOS := {
 		]},
 		{"quando": "missao_concluida", "acoes": [
 			{"tipo": "clima", "valor": "limpo"},
-			{"tipo": "aviso", "texto": "O rádio voltou a falar em 147.30 MHz.\nA tempestade passou."},
-			{"tipo": "fala", "texto": "Ouviu? A base respondeu! E a tempestade passou. Agora só falta a porta do servidor, que travou com essa confusão toda."},
+			{"tipo": "aviso", "texto": "A tempestade passou."},
+			{"tipo": "fala", "texto": "Relatório conferido. Agora só falta a porta do servidor, que travou com essa confusão toda."},
+		]},
+		{"quando": "radio_restaurado", "acoes": [
+			{"tipo": "fala_radio", "texto": "Técnico: ouvi a base! O rádio voltou em 147.30 MHz."},
+		]},
+		{"quando": "radio_indisponivel", "acoes": [
+			{"tipo": "aviso_radio", "texto": "Rádio sem sinal. Confira a frequência."},
 		]},
 	],
 	"permission-gate": [

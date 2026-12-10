@@ -317,13 +317,17 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		for missao in ["forgotten-manual", "home-for-everything", "before-the-storm", "silent-radio", Campanha.PORTA]:
 			_estacao.abrir_terminal(_estacao.missao_atual())
 			conferir(_estacao.terminal.missao == missao, "o CRT abre %s" % missao)
-			_estacao.terminal.validacao.emit({"missao": missao, "objetivos": [true], "completa": true})
+			if missao == ObservadorRadio.MISSAO:
+				_conferir_radio(j)
+			else:
+				_estacao.terminal.validacao.emit({"missao": missao, "objetivos": [true], "completa": true})
 			if missao == "before-the-storm":
 				conferir(_estacao.clima.atual == Clima.TEMPESTADE, "Before the Storm concluída: a nevasca começa")
 				conferir(_estacao.fala_do_npc().contains("rádio caiu"), "e o pinguim da estação comenta na próxima conversa")
 			elif missao == "silent-radio":
 				conferir(_estacao.clima.atual == Clima.LIMPO, "The Silent Radio concluída: a tempestade passa")
 		_apertar(KEY_F10)
+		conferir(_estacao._radio.consultar().contains("desconhecido"), "sair da missão invalida a leitura do rádio")
 		conferir(_estacao.porta_aberta and _portao(porta).aberto, "Permission Gate concluída: o portão abre")
 		conferir(_painel().luz.color == Objeto.LUZ_LIBERADO, "a luz do painel fica verde")
 		conferir(Campanha.concluidas(Progresso.carregar(PROGRESSO)) == Campanha.MISSOES.size(), "o progresso de todas as missões fica salvo")
@@ -347,6 +351,45 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		print("estacao: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 		quit(0 if _falhas == 0 else 1)
 		_etapa = -1
+
+
+func _conferir_radio(j: Pinguim) -> void:
+	var t := _estacao.terminal
+	var radio := _estacao._radio
+	conferir(radio.objeto != null and radio.consultar().contains("desconhecido"), "rádio interativo começa desconhecido")
+	_estacao.sair_do_terminal()
+	_estacao.abrir_terminal(t.missao)
+	_apertar(KEY_F11)
+	t._ao_receber({"tipo": "sessao_aberta", "sessao": 7, "titulo": "The Silent Radio",
+		"objetivos": ["Extrair", "Contar", "Identificar", "Corrigir frequência"]})
+	_validar_radio(t, false)
+	conferir(radio.objeto.luz.color == Objeto.LUZ_TRANCADO, "indicador vermelho quando o rádio está sem sinal")
+	_validar_radio(t, true)
+	conferir(radio.objeto.luz.color == Objeto.LUZ_LIBERADO and not _estacao.progresso.completa(t.missao),
+		"a frequência restaura o rádio antes que o relatório esteja pronto")
+	var camada := radio.aviso.get_parent() as CanvasLayer
+	conferir(radio.aviso.is_visible_in_tree() and radio.aviso.text.contains("Técnico: ouvi a base") and
+		camada.layer > _estacao._camada_terminal.layer, "técnico reage imediatamente acima do terminal")
+	_validar_radio(t, true, true)
+	_apertar(KEY_F10)
+	_validar_radio(t, false)
+	conferir(radio.objeto.luz.color == Objeto.LUZ_TRANCADO and radio.aviso.text.contains("Rádio sem sinal"),
+		"corromper a configuração derruba o rádio mesmo com o terminal escondido")
+	conferir(Progresso.carregar(PROGRESSO).completa(t.missao), "a queda mantém a conquista no save")
+	var antes := j.position
+	j.position = Estacao.centro(radio.objeto.dados["celula"] + Vector2i.DOWN)
+	conferir(_estacao.interagir() == "radio" and _estacao.fala_visivel().contains("sem sinal"),
+		"interagir com o rádio mostra o estado atual")
+	_estacao.fechar_fala()
+	j.position = antes
+	_validar_radio(t, true)
+	conferir(radio.objeto.luz.color == Objeto.LUZ_LIBERADO, "restaurar a frequência volta a ligar o rádio")
+
+
+func _validar_radio(terminal: TerminalVivo, funciona: bool, completa := false) -> void:
+	terminal._ao_receber({"tipo": "validacao", "missao": terminal.missao, "sessao": terminal.sessao,
+		"objetivos": [completa, completa, completa, funciona], "observados": [true, true, true, true],
+		"completa": completa})
 
 
 func _portao(celula: Vector2i) -> Objeto:
