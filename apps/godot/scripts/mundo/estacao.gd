@@ -20,16 +20,12 @@ const ALCANCE := 40.0 # dos pés do jogador até o centro da célula do objeto
 
 const COR_TELA := Color("#0c1612")
 const COR_FOSFORO := Color("#85c78a")
-const COR_TEXTO := Color("#d5e9c2")
 const TELA := Vector2(640, 360) # tamanho mínimo; numa janela de outra proporção sobra mais estação
 ## Fração de baixo da tela que o terminal acoplado ocupa.
 const ACOPLADO := 0.58
-## Largura do painel de objetivos; no terminal ele vira uma coluna à direita, fora do texto.
-const LARGURA_OBJETIVO := 190.0
-const DICA_TERMINAL := "F1: dica   F10: estação   F11: tela cheia   F12: pausa   Ctrl+Shift+H: atalhos   Ctrl+Shift+F: procurar   Ctrl+Shift+P: só o terminal"
+const INTERFACE_TERMINAL := preload("res://cenas/estacao/interface_terminal.tscn")
 ## No modo purista, F1 mostra o painel (com a dica) por este tempo, por cima do terminal.
 const ESPIAR_SEGUNDOS := 10.0
-const DICA_PAUSA := "PAUSA\n\nEsc ou F12 para voltar\nR para reiniciar a missão\nM para o menu principal (o progresso já está salvo)"
 ## Espera depois de um Enter antes de conferir os objetivos (o comando precisa terminar).
 const ESPERA_VALIDAR := 0.7
 
@@ -142,7 +138,6 @@ func _ao_redimensionar_tela() -> void:
 	_caixa.size = Vector2(_caixa.custom_minimum_size.x, 0)
 	_caixa.position = Vector2(roundf((t.x - _caixa.custom_minimum_size.x) / 2.0), t.y - 80)
 	_pausa.size = t
-	_pausa.get_child(0).size = t
 	_comemorar.position = Vector2(40, 40)
 	_comemorar.size = Vector2(t.x - 80, 48)
 	clima.ajustar(t)
@@ -557,83 +552,21 @@ func _criar_interface() -> void:
 
 
 func _criar_camada_terminal() -> void:
-	_camada_terminal = CanvasLayer.new()
-	_camada_terminal.layer = 10
-	add_child(_camada_terminal)
-	_moldura = Panel.new()
-	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = COR_TELA
-	estilo.border_color = COR_FOSFORO
-	estilo.border_width_top = 1
-	_moldura.add_theme_stylebox_override("panel", estilo)
-	_camada_terminal.add_child(_moldura)
-	_dica_terminal = Label.new()
-	_dica_terminal.text = DICA_TERMINAL
-	_dica_terminal.add_theme_font_size_override("font_size", 8)
-	_dica_terminal.add_theme_color_override("font_color", Color(COR_FOSFORO, 0.8))
-	_dica_terminal.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_moldura.add_child(_dica_terminal)
-	_criar_objetivo()
-	_pausa = ColorRect.new()
-	(_pausa as ColorRect).color = Color(0, 0, 0, 0.6)
-	_pausa.size = TELA
-	var aviso := Label.new()
-	aviso.text = DICA_PAUSA
-	aviso.size = TELA
-	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	aviso.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	aviso.add_theme_color_override("font_color", COR_FOSFORO)
-	aviso.add_theme_font_size_override("font_size", 14)
-	_pausa.add_child(aviso)
-	var camada_pausa := CanvasLayer.new()
-	camada_pausa.layer = 20
-	add_child(camada_pausa)
-	camada_pausa.add_child(_pausa)
-
-
-func _criar_objetivo() -> void:
-	objetivo = PanelContainer.new()
-	objetivo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color(COR_TELA, 0.85)
-	estilo.border_color = COR_FOSFORO
-	estilo.set_border_width_all(1)
-	estilo.set_content_margin_all(6)
-	objetivo.add_theme_stylebox_override("panel", estilo)
-	objetivo.position = Vector2(TELA.x - LARGURA_OBJETIVO - 6, 6)
-	objetivo.custom_minimum_size = Vector2(LARGURA_OBJETIVO, 0)
-	var coluna := VBoxContainer.new()
-	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	objetivo.add_child(coluna)
-	_titulo_objetivo = Label.new()
-	_titulo_objetivo.add_theme_font_size_override("font_size", 10)
-	_titulo_objetivo.add_theme_color_override("font_color", COR_FOSFORO)
-	coluna.add_child(_titulo_objetivo)
-	_lista_objetivo = Label.new()
-	_lista_objetivo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_lista_objetivo.add_theme_font_size_override("font_size", 8)
-	_lista_objetivo.add_theme_color_override("font_color", COR_TEXTO)
-	coluna.add_child(_lista_objetivo)
-	_dica_objetivo = Label.new()
-	_dica_objetivo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_dica_objetivo.add_theme_font_size_override("font_size", 8)
-	_dica_objetivo.add_theme_color_override("font_color", Color("#f2d16b"))
-	_dica_objetivo.hide()
-	coluna.add_child(_dica_objetivo)
-	objetivo.hide()
-	var camada := CanvasLayer.new()
-	# A moldura ocupa toda a largura, inclusive na coluna reservada para o painel.
-	camada.layer = _camada_terminal.layer + 1
-	add_child(camada)
-	camada.add_child(objetivo)
+	var interface := INTERFACE_TERMINAL.instantiate()
+	_camada_terminal = interface.get_node("Terminal")
+	_moldura = interface.get_node("Terminal/Moldura")
+	_dica_terminal = interface.get_node("Terminal/Moldura/Atalhos")
+	objetivo = interface.get_node("Objetivos/Painel")
+	_titulo_objetivo = objetivo.get_node("Coluna/Titulo")
+	_lista_objetivo = objetivo.get_node("Coluna/Lista")
+	_dica_objetivo = objetivo.get_node("Coluna/Dica")
+	_pausa = interface.get_node("Pausa/Fundo")
+	_tempo_dica = interface.get_node("TempoDica")
+	add_child(interface)
 	objetivo.minimum_size_changed.connect(func() -> void:
 		objetivo.reset_size()
 		_posicionar_objetivo())
-	_tempo_dica = Timer.new()
-	_tempo_dica.one_shot = true
-	_tempo_dica.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_tempo_dica.timeout.connect(func() -> void: _ao_mudar_contexto(roteador.atual, roteador.atual))
-	add_child(_tempo_dica)
 
 
 ## Acoplado: a parte de baixo da tela, com a estação visível em cima. Tela cheia: tudo.
@@ -647,7 +580,7 @@ func _posicionar_terminal(tela_cheia: bool) -> void:
 	# Com objetivos, o terminal cede uma coluna à direita e o painel mora nela: um não cobre o outro.
 	# No modo purista o terminal fica com a largura toda (o painel só aparece com F1, por cima).
 	var purista := TerminalVivo.purista
-	var coluna := LARGURA_OBJETIVO + 6.0 if tem_objetivo() and _moldura.visible and not purista else 0.0
+	var coluna := objetivo.custom_minimum_size.x + 6.0 if tem_objetivo() and _moldura.visible and not purista else 0.0
 	_posicionar_objetivo()
 	if terminal != null:
 		terminal.position = Vector2(2, 2)
@@ -659,7 +592,7 @@ func _posicionar_objetivo() -> void:
 	var t := tela()
 	var topo := _moldura.position.y + 4.0 if _moldura.visible and not TerminalVivo.purista else 6.0
 	var limite := maxf(0.0, t.y - objetivo.size.y - 4.0)
-	objetivo.position = Vector2(t.x - LARGURA_OBJETIVO - 6, minf(topo, limite))
+	objetivo.position = Vector2(t.x - objetivo.custom_minimum_size.x - 6, minf(topo, limite))
 
 
 func tem_objetivo() -> bool:
