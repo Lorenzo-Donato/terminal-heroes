@@ -284,7 +284,8 @@ func _ao_receber(mensagem: Dictionary) -> void:
 			cliente.enviar(ProtocoloLabd.simples("ocultar", sessao))
 		missao_aberta.emit(mensagem)
 	elif tipo == "validacao":
-		if not _reiniciando and sessao > 0 and int(mensagem.get("sessao", sessao)) == sessao and str(mensagem.get("missao", "")) == missao:
+		var sessao_validada := int(mensagem.get("sessao", sessao))
+		if not _reiniciando and sessao_validada == sessao and str(mensagem.get("missao", "")) == missao:
 			validacao.emit(mensagem)
 	elif tipo == "erro":
 		if int(mensagem.get("sessao", sessao)) == sessao:
@@ -309,6 +310,7 @@ func _mensagem_da_sessao(tipo: String, mensagem: Dictionary) -> void:
 				_para_area_de_transferencia(texto)
 		"sessao_encerrada":
 			sessao = 0
+			_reiniciando = false
 			sessao_encerrada.emit(int(mensagem.get("codigo", 0)))
 
 
