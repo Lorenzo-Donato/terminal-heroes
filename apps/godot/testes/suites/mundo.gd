@@ -9,6 +9,7 @@ func executar(raiz: Window) -> int:
 	_testar_aviso(raiz)
 	_testar_progresso()
 	_testar_eventos()
+	_testar_observador_radio()
 	return falhas
 
 
@@ -208,3 +209,57 @@ func _testar_eventos() -> void:
 	conferir(EventosMissao.acoes("silent-radio", "objetivo_concluido", 2).is_empty(), "eventos: só o objetivo declarado reage")
 	for missao in EventosMissao.EVENTOS:
 		conferir(missao in Campanha.MISSOES, "eventos: %s é uma missão da campanha" % missao)
+
+
+class ClienteRadioFalso extends ClienteLabd:
+	var pedidos: Array[Dictionary] = []
+
+	func enviar(mensagem: Dictionary) -> void:
+		pedidos.append(mensagem)
+
+
+func _testar_observador_radio() -> void:
+	const ESTADO := EstadoEquipamento.Estado
+	var radio := ObservadorRadio.new()
+	var outro := EstadoEquipamento.new(&"outra-antena")
+	conferir(radio.equipamento.identidade != outro.identidade, "cada equipamento tem identidade própria")
+	var terminal := TerminalVivo.new()
+	var cliente := ClienteRadioFalso.new()
+	terminal.cliente = cliente
+	terminal.missao = ObservadorRadio.MISSAO
+	terminal.sessao = 7
+	var transicoes: Array[int] = []
+	radio.equipamento.mudou.connect(func(_anterior: int, atual: int) -> void: transicoes.append(atual))
+	radio.acompanhar(terminal)
+	conferir(radio.equipamento.estado == ESTADO.DESCONHECIDO, "rádio começa sem observação")
+	radio._process(ObservadorRadio.INTERVALO)
+	conferir(cliente.pedidos == [ProtocoloLabd.validar(terminal.missao, terminal.sessao)],
+		"observador pede validação mesmo sem Enter")
+	_resultado_radio(terminal, 7, false)
+	_resultado_radio(terminal, 7, false)
+	_resultado_radio(terminal, 7, true)
+	_resultado_radio(terminal, 6, false)
+	conferir(transicoes == [ESTADO.INDISPONIVEL, ESTADO.OPERACIONAL],
+		"confirmação repetida e sessão antiga não mudam o rádio")
+	_resultado_radio(terminal, 7, false)
+	_resultado_radio(terminal, 7, true)
+	_resultado_radio(terminal, 7, false, false)
+	conferir(transicoes.slice(2) == [ESTADO.INDISPONIVEL, ESTADO.OPERACIONAL, ESTADO.DESCONHECIDO],
+		"rádio cai, volta e fica desconhecido se a leitura falhar")
+	_resultado_radio(terminal, 7, true)
+	terminal.falha.emit("conexão perdida")
+	conferir(radio.equipamento.estado == ESTADO.DESCONHECIDO, "perder a conexão invalida o rádio")
+	_resultado_radio(terminal, 7, true)
+	terminal.reiniciar_missao()
+	_resultado_radio(terminal, 7, true)
+	conferir(radio.equipamento.estado == ESTADO.DESCONHECIDO, "reinício invalida e ignora resposta em trânsito")
+	conferir(outro.estado == ESTADO.DESCONHECIDO, "as transições pertencem só ao equipamento observado")
+	radio.acompanhar(null)
+	terminal.free()
+	cliente.free()
+	radio.free()
+
+
+func _resultado_radio(terminal: TerminalVivo, sessao: int, funciona: bool, observado := true) -> void:
+	terminal._ao_receber({"tipo": "validacao", "missao": ObservadorRadio.MISSAO, "sessao": sessao,
+		"objetivos": [false, false, false, funciona], "observados": [true, true, true, observado]})
