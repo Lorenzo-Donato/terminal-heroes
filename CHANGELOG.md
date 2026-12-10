@@ -2,6 +2,8 @@
 
 ## [Não lançado]
 
+## [0.3.0] - 2026-12-10
+
 - Licença MIT.
 
 ### Instaladores
