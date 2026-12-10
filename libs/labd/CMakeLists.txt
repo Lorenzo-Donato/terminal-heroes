@@ -122,6 +122,11 @@ if(BUILD_TESTING)
     th_teste(cli app_cli)
     th_teste(sessao_terminal sessao)
     th_teste(protocolo protocolo)
+
+    # Exercitado em conjunto com a Godot pelo workflow de testes.
+    add_executable(teste_contrato_protocolo tests/contrato_protocolo.cpp)
+    target_link_libraries(teste_contrato_protocolo PRIVATE protocolo)
+
     th_teste(missao missao)
     target_compile_definitions(teste_missao PRIVATE TH_PASTA_MISSOES="${PROJECT_SOURCE_DIR}/content/missions")
 
