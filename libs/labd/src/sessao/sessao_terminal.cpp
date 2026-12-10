@@ -101,12 +101,12 @@ void SessaoTerminal::mostrarLinha(std::uint64_t linha) {
     }
 }
 
-Ocorrencia SessaoTerminal::buscar(std::string_view termo, std::int64_t aPartirDe, bool paraCima) {
-    if (aPartirDe < 0) {
+Ocorrencia SessaoTerminal::buscar(std::string_view termo, PontoDeBusca de, bool paraCima) {
+    if (de.linha < 0) {
         const nucleo::Rolagem r = emulador_->rolagem();
-        aPartirDe = paraCima ? static_cast<std::int64_t>(r.deslocamento + r.visivel) : static_cast<std::int64_t>(r.deslocamento) - 1;
+        de = {paraCima ? static_cast<std::int64_t>(r.deslocamento + r.visivel) : static_cast<std::int64_t>(r.deslocamento) - 1, -1};
     }
-    const Ocorrencia achada = procurar(historico(), termo, aPartirDe, paraCima);
+    const Ocorrencia achada = procurar(historico(), termo, de, paraCima);
     if (achada.linha >= 0) {
         mostrarLinha(static_cast<std::uint64_t>(achada.linha));
     }

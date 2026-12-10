@@ -22,14 +22,22 @@ struct Ocorrencia {
     std::int64_t linha = -1;      // linha no histórico (0 = topo); -1 = nenhuma
     std::uint16_t coluna = 0;     // primeira coluna
     std::uint16_t comprimento = 0; // em colunas
+    std::size_t indice = 0;       // posição desta ocorrência, de 1 a total, em ordem de leitura
     std::size_t total = 0;        // ocorrências no histórico inteiro
+};
+
+// Ponto do histórico de onde a busca segue: a ocorrência seguinte começa depois dele (antes dele
+// com paraCima). coluna < 0: a linha inteira conta como o ponto (pula a linha toda).
+struct PontoDeBusca {
+    std::int64_t linha = -1;
+    std::int32_t coluna = -1;
 };
 
 [[nodiscard]] LinhaDeTexto linhaDeTexto(const std::vector<nucleo::Celula>& celulas);
 
-// Próxima ocorrência de `termo` (maiúsculas e minúsculas ASCII iguais) depois da linha `aPartirDe`,
-// ou antes dela com `paraCima`; dá a volta no histórico quando chega ao fim. Termo vazio: nenhuma.
-[[nodiscard]] Ocorrencia procurar(const std::vector<LinhaDeTexto>& linhas, std::string_view termo, std::int64_t aPartirDe,
+// Próxima ocorrência de `termo` (maiúsculas e minúsculas ASCII iguais) depois do ponto `de`, ou
+// antes dele com `paraCima`; dá a volta no histórico quando chega ao fim. Termo vazio: nenhuma.
+[[nodiscard]] Ocorrencia procurar(const std::vector<LinhaDeTexto>& linhas, std::string_view termo, PontoDeBusca de,
                                   bool paraCima);
 
 } // namespace th::sessao

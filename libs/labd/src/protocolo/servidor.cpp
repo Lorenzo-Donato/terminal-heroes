@@ -162,8 +162,8 @@ std::vector<std::string> Servidor::tratarSessao(const Pedido& p) {
         return {gradeDe(p.sessao, *e.sessao)};
     case TipoPedido::Buscar: {
         // A vista vai até a ocorrência; a grade nova sai na próxima bombeada.
-        const sessao::Ocorrencia o = e.sessao->buscar(p.texto, p.aPartirDe, p.paraCima);
-        return {mensagemBusca(p.sessao, p.texto, o.linha, o.coluna, o.comprimento, o.total)};
+        const sessao::Ocorrencia o = e.sessao->buscar(p.texto, {p.aPartirDe, p.colunaBusca}, p.paraCima);
+        return {mensagemBusca(p.sessao, p.texto, o)};
     }
     case TipoPedido::Trecho:
         return {mensagemTrecho(p.sessao, p.de, e.sessao->trecho(p.de, p.ate))};

@@ -223,24 +223,35 @@ void buscaNoHistorico() {
     auto* e = emulador.get();
     th::sessao::SessaoTerminal s(std::make_unique<CanalFalso>(r), std::move(emulador), {20, 4});
     const auto fim = e->rolagem().deslocamento;
-    auto achada = s.buscar("erro", -1, true);
+    auto achada = s.buscar("erro", {-1, -1}, true);
     conferir(achada.linha == 38 && achada.coluna == 9 && achada.comprimento == 4, "acha a ocorrência mais recente, sem diferenciar maiúsculas");
-    conferir(achada.total == 6, "conta todas as ocorrências (" + std::to_string(achada.total) + ")");
+    conferir(achada.total == 6 && achada.indice == 6, "conta todas as ocorrências (" + std::to_string(achada.total) + ")");
     conferir(e->rolagem().deslocamento == fim, "ocorrência visível: a vista não se mexe");
-    achada = s.buscar("erro", achada.linha, true);
+    achada = s.buscar("erro", {achada.linha, -1}, true);
     conferir(achada.linha == 31, "anterior");
     conferir(e->rolagem().deslocamento <= 31 && 31 < e->rolagem().deslocamento + 4, "a vista vai até a ocorrência");
-    achada = s.buscar("ERRO", 3, true);
+    achada = s.buscar("ERRO", {3, -1}, true);
     conferir(achada.linha == 38, "dá a volta pelo fim");
-    achada = s.buscar("erro", 38, false);
+    achada = s.buscar("erro", {38, -1}, false);
     conferir(achada.linha == 3, "para baixo, dá a volta pelo topo");
-    conferir(s.buscar("pinguim", -1, true).linha == -1 && s.buscar("", -1, true).linha == -1, "sem ocorrência ou sem termo");
+    conferir(s.buscar("pinguim", {-1, -1}, true).linha == -1 && s.buscar("", {-1, -1}, true).linha == -1, "sem ocorrência ou sem termo");
     const int grades = e->grades;
-    (void)s.buscar("erro", -1, false);
+    (void)s.buscar("erro", {-1, -1}, false);
     conferir(e->grades == grades, "histórico guardado enquanto a tela não muda");
     r.saidas.push_back("mais ERRO\n");
     s.bombear(0ms);
-    conferir(s.buscar("erro", -1, true).total == 7, "saída nova entra na busca");
+    conferir(s.buscar("erro", {-1, -1}, true).total == 7, "saída nova entra na busca");
+}
+
+void buscaNaMesmaLinha() {
+    using th::sessao::LinhaDeTexto;
+    const std::vector<LinhaDeTexto> linhas{{"ab ab", {0, 1, 2, 3, 4}}, {"x ab", {0, 1, 2, 3}}};
+    auto o = th::sessao::procurar(linhas, "ab", {1, 2}, true);
+    conferir(o.linha == 0 && o.coluna == 3 && o.indice == 2, "para cima, a ocorrência anterior na ordem de leitura");
+    o = th::sessao::procurar(linhas, "ab", {0, 3}, true);
+    conferir(o.linha == 0 && o.coluna == 0 && o.indice == 1, "duas ocorrências na mesma linha não se pulam");
+    o = th::sessao::procurar(linhas, "ab", {0, 0}, false);
+    conferir(o.coluna == 3 && o.indice == 2, "para baixo, a seguinte na mesma linha");
 }
 
 void trechoDoHistorico() {
@@ -261,6 +272,7 @@ int main() {
     rolar();
     vistaSeguraComSaidaNova();
     buscaNoHistorico();
+    buscaNaMesmaLinha();
     trechoDoHistorico();
     return th::teste::encerrar("sessao_terminal");
 }

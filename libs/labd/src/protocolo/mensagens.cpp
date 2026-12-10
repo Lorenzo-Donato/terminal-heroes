@@ -125,6 +125,9 @@ void lerBuscar(const json& j, Pedido& p) {
     if (j.contains("a_partir_de")) {
         p.aPartirDe = inteiroComSinal(j, "a_partir_de", 1 << 24);
     }
+    if (j.contains("coluna")) {
+        p.colunaBusca = static_cast<std::int32_t>(inteiro(j, "coluna", 65535));
+    }
     if (const auto it = j.find("para_cima"); it != j.end()) {
         p.paraCima = !it->is_boolean() || it->get<bool>();
     }
@@ -250,10 +253,10 @@ std::string mensagemSessaoEncerrada(std::uint32_t sessao, int codigo) {
     return json{{"tipo", "sessao_encerrada"}, {"sessao", sessao}, {"codigo", codigo}}.dump();
 }
 
-std::string mensagemBusca(std::uint32_t sessao, std::string_view termo, std::int64_t linha, std::uint16_t coluna,
-                          std::uint16_t comprimento, std::size_t total) {
-    return json{{"tipo", "busca"},       {"sessao", sessao}, {"texto", termo},  {"linha", linha},
-                {"coluna", coluna},      {"comprimento", comprimento},            {"total", total}}
+std::string mensagemBusca(std::uint32_t sessao, std::string_view termo, const sessao::Ocorrencia& o) {
+    return json{{"tipo", "busca"},        {"sessao", sessao}, {"texto", termo},        {"linha", o.linha},
+                {"coluna", o.coluna},     {"comprimento", o.comprimento},              {"indice", o.indice},
+                {"total", o.total}}
         .dump(-1, ' ', false, json::error_handler_t::replace);
 }
 

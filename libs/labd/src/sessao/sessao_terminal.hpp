@@ -35,8 +35,8 @@ public:
     bool rolarParaFim();
 
     // Procura no histórico inteiro (ver procurar) e traz a linha achada para a vista, sem mexer
-    // nela se já estiver visível. aPartirDe < 0: a partir da vista atual.
-    Ocorrencia buscar(std::string_view termo, std::int64_t aPartirDe, bool paraCima);
+    // nela se já estiver visível. de.linha < 0: a partir da vista atual.
+    Ocorrencia buscar(std::string_view termo, PontoDeBusca de, bool paraCima);
 
     // Texto das linhas [de, ate] do histórico (0 = topo), sem espaços à direita. No máximo
     // maximoLinhasTrecho linhas e maximoBytesTrecho bytes: o resto fica de fora.

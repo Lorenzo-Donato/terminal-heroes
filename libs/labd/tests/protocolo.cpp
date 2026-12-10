@@ -34,6 +34,12 @@ void teclas() {
     conferir(bytesDaTecla("Backspace", {}) == "\x7f", "Backspace");
     conferir(bytesDaTecla("Up", {}) == "\x1b[A", "seta para cima");
     conferir(bytesDaTecla("c", {true, false, false}) == "\x03", "Ctrl+C");
+    conferir(bytesDaTecla("_", {true, false, false}) == "\x1f" && bytesDaTecla("/", {true, false, false}) == "\x1f",
+             "Ctrl+_ e Ctrl+/: desfazer do Readline");
+    conferir(bytesDaTecla("Space", {true, false, false}) == std::string(1, '\0'), "Ctrl+Espaço: NUL (marca)");
+    conferir(bytesDaTecla("\\", {true, false, false}) == "\x1c" && bytesDaTecla("]", {true, false, false}) == "\x1d",
+             "Ctrl+\\ e Ctrl+]");
+    conferir(!bytesDaTecla("_", {}).has_value(), "símbolo sem Ctrl vai como texto, não como tecla");
     conferir(bytesDaTecla("d", {true, false, false}) == "\x04", "Ctrl+D");
     conferir(bytesDaTecla("z", {true, false, false}) == "\x1a", "Ctrl+Z");
     conferir(bytesDaTecla("Right", {true, false, false}) == "\x1b[1;5C", "Ctrl+seta");

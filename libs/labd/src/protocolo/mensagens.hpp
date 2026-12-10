@@ -3,6 +3,7 @@
 #include "nucleo/emulador.hpp"
 #include "nucleo/terminal.hpp"
 #include "protocolo/teclas.hpp"
+#include "sessao/historico.hpp"
 
 #include <cstdint>
 #include <stdexcept>
@@ -53,6 +54,7 @@ struct Pedido {
     std::int32_t linhas = 0;      // rolar: < 0 sobe no histórico, > 0 desce
     bool fim = false;             // rolar: volta ao fim do histórico
     std::int32_t aPartirDe = -1;  // buscar: linha do histórico de onde seguir (-1 = da vista)
+    std::int32_t colunaBusca = -1; // buscar: coluna de onde seguir naquela linha (-1 = a linha toda)
     bool paraCima = true;         // buscar: direção
     std::uint32_t de = 0;         // trecho: primeira linha do histórico
     std::uint32_t ate = 0;        // trecho: última linha (inclusive)
@@ -70,9 +72,8 @@ inline constexpr std::size_t maximoBusca = 256; // bytes do termo de busca
 [[nodiscard]] std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estado);
 [[nodiscard]] std::string mensagemMissaoReiniciada(std::string_view missao);
 
-// Resultado de uma busca no histórico: linha (-1 = nada), coluna, comprimento e total de ocorrências.
-[[nodiscard]] std::string mensagemBusca(std::uint32_t sessao, std::string_view termo, std::int64_t linha, std::uint16_t coluna,
-                                        std::uint16_t comprimento, std::size_t total);
+// Resultado de uma busca no histórico: linha (-1 = nada), coluna, comprimento, índice e total.
+[[nodiscard]] std::string mensagemBusca(std::uint32_t sessao, std::string_view termo, const sessao::Ocorrencia& o);
 // Texto de linhas do histórico, a partir da linha `de` (para copiar além da tela).
 [[nodiscard]] std::string mensagemTrecho(std::uint32_t sessao, std::uint64_t de, const std::vector<std::string>& linhas);
 
