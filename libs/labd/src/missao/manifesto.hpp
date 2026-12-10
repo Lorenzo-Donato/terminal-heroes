@@ -31,6 +31,9 @@ struct Verificacao {
     Passo passo;
     Espera espera = Espera::Sucesso;
     std::optional<std::string> saida; // se presente, o stdout precisa ser exatamente este
+    // Verificação como root que pode seguir links do jogador ("segue_links": true no manifesto). Sem
+    // isso, um caminho desviado por link reprova a verificação (ver validador.hpp).
+    bool segueLinks = false;
 };
 
 struct Objetivo {

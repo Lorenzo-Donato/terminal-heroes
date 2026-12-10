@@ -10,6 +10,9 @@
 - `integracao_seguranca`: testes de abuso com cargas finitas, só dentro do laboratório. Fork bomb para em 128 processos, um processo de 400 MiB morre num laboratório de 256 MiB e abrir 2000 arquivos para em 1024; o laboratório segue respondendo em todos. O teste também confere as capacidades (nenhuma para o penguin), o seccomp, que `mount` e o sysrq são recusados, que não há dispositivos nem processos do host, que inodes contam na memória do laboratório e que reiniciar recupera um laboratório cheio de processos.
 - Ao abrir o jogo, o labd remove os laboratórios do jogo que não pertencem a nenhuma missão atual; os das missões ficam.
 - Modelo de ameaças atualizado (privilégios, laboratórios esquecidos, validação e manifestos, distribuição).
+- Validador: verificações como root não seguem links do jogador. Antes, `ln -s` para o gabarito completava o Before the Storm sem copiar nada; agora um caminho desviado por link reprova a verificação (`"segue_links": true` libera quando a missão precisa olhar o link). Um só `realpath` por validação.
+- Protocolo testado com payloads hostis (JSON malformado, tipos trocados, UTF-8 inválido, 30 mil níveis de aninhamento, `../` na missão): cada um vira erro e o servidor segue atendendo.
+- `Instalar-Terminal-Heroes.cmd` explica quando não consegue baixar o instalador (sem internet ou sem versão publicada).
 
 ### Instalador e executável (0.2.0)
 
