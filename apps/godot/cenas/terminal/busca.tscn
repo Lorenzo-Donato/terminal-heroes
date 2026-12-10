@@ -1,0 +1,49 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/terminal/busca_terminal.gd" id="1_busca"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_busca"]
+content_margin_left = 3.0
+content_margin_top = 3.0
+content_margin_right = 3.0
+content_margin_bottom = 3.0
+bg_color = Color(0.08627451, 0.14901961, 0.11764706, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.52156863, 0.78039216, 0.54117647, 1)
+
+[node name="Busca" type="PanelContainer" node_paths=PackedStringArray("campo", "contador")]
+visible = false
+theme_override_styles/panel = SubResource("StyleBoxFlat_busca")
+script = ExtResource("1_busca")
+campo = NodePath("Linha/Campo")
+contador = NodePath("Linha/Contador")
+
+[node name="Linha" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Rotulo" type="Label" parent="Linha"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.90196078, 0.95686275, 0.84705882, 1)
+theme_override_font_sizes/font_size = 10
+text = "Procurar:"
+
+[node name="Campo" type="LineEdit" parent="Linha"]
+layout_mode = 2
+custom_minimum_size = Vector2(130, 0)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+placeholder_text = "Enter ↑  Shift+Enter ↓  Esc"
+context_menu_enabled = false
+
+[node name="Contador" type="Label" parent="Linha"]
+layout_mode = 2
+custom_minimum_size = Vector2(52, 0)
+theme_override_colors/font_color = Color(0.90196078, 0.95686275, 0.84705882, 1)
+theme_override_font_sizes/font_size = 10
+horizontal_alignment = 2
+
+[connection signal="gui_input" from="Linha/Campo" to="." method="_ao_teclar"]
+[connection signal="text_changed" from="Linha/Campo" to="." method="_ao_mudar_texto"]

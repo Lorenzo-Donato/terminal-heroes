@@ -24,6 +24,7 @@ const TELA := Vector2(640, 360) # tamanho mínimo; numa janela de outra proporç
 ## Fração de baixo da tela que o terminal acoplado ocupa.
 const ACOPLADO := 0.58
 const INTERFACE_TERMINAL := preload("res://cenas/estacao/interface_terminal.tscn")
+const CENA_TERMINAL := preload("res://cenas/terminal.tscn")
 ## No modo purista, F1 mostra o painel (com a dica) por este tempo, por cima do terminal.
 const ESPIAR_SEGUNDOS := 10.0
 ## Espera depois de um Enter antes de conferir os objetivos (o comando precisa terminar).
@@ -351,7 +352,7 @@ func abrir_terminal(missao: String) -> void:
 		_dicas = []
 		_proxima_dica = 0
 		_dica_objetivo.hide()
-		terminal = TerminalVivo.new()
+		terminal = CENA_TERMINAL.instantiate()
 		terminal.missao = missao
 		terminal.conectar_ao_abrir = conectar_terminal
 		terminal.missao_aberta.connect(_ao_abrir_missao)
