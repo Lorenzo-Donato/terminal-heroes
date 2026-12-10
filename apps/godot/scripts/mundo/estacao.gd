@@ -67,6 +67,7 @@ var interativos: Array[Dictionary] = []
 var roteador := RoteadorEntrada.new()
 ## O terminal da missão do CRT: criado no primeiro uso e mantido (escondido) até a sessão acabar.
 var terminal: TerminalVivo
+var _cliente_labd: ClienteLabd
 var objetivo: PanelContainer
 var _dica: Label
 var _caixa: PanelContainer
@@ -125,6 +126,15 @@ func _ready() -> void:
 	roteador.mudou.connect(_ao_mudar_contexto)
 	get_viewport().size_changed.connect(_ao_redimensionar_tela)
 	_ao_redimensionar_tela()
+	if conectar_terminal:
+		_cliente_labd = ClienteLabd.new()
+		add_child(_cliente_labd)
+		_aquecer_labd.call_deferred()
+
+
+func _aquecer_labd() -> void:
+	if not _cliente_labd.conectado():
+		_cliente_labd.iniciar()
 
 
 ## A área visível em pixels do jogo: 640x360 em 16:9, mais larga ou mais alta em outras janelas.
@@ -345,15 +355,14 @@ func fechar_fala() -> void:
 ## ao labd; depois só o mostra, com a sessão como estava.
 func abrir_terminal(missao: String) -> void:
 	if terminal != null and terminal.missao != missao:
-		# A missão anterior acabou: o terminal dela sai e o da nova missão abre no lugar.
-		terminal.queue_free()
-		terminal = null
+		_descartar_terminal()
 	if terminal == null:
 		_dicas = []
 		_proxima_dica = 0
 		_dica_objetivo.hide()
 		terminal = CENA_TERMINAL.instantiate()
 		terminal.missao = missao
+		terminal.cliente = _cliente_labd
 		terminal.conectar_ao_abrir = conectar_terminal
 		terminal.missao_aberta.connect(_ao_abrir_missao)
 		terminal.sessao_encerrada.connect(_ao_encerrar_sessao)
@@ -490,10 +499,17 @@ func _objetos_da_missao() -> Array[Objeto]:
 ## O shell terminou (exit): volta à exploração e o próximo uso do CRT abre uma sessão nova.
 func _ao_encerrar_sessao(_codigo: int) -> void:
 	sair_do_terminal()
-	if terminal != null:
-		terminal.queue_free()
-		terminal = null
+	_descartar_terminal()
 	_ao_mudar_contexto(roteador.atual, roteador.atual)
+
+
+func _descartar_terminal() -> void:
+	if terminal == null:
+		return
+	terminal.liberar_sessao()
+	terminal.queue_free()
+	terminal = null
+	_validar_em = -1.0
 
 
 func fala_visivel() -> String:
