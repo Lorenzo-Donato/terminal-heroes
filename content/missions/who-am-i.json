@@ -11,7 +11,7 @@
         "tee",
         "/home/penguin/bem-vindo.txt"
       ],
-      "entrada": "Bem-vindo à estação Antarctica, recruta.\n\nO rádio da base só fala com quem se identifica. São três passos:\n  1. grave a palavra-código de hoje em resposta.txt\n  2. grave o seu nome de usuário em identidade.txt\n  3. grave o seu número de usuário (uid) em uid.txt\n\nPalavra-código de hoje: aurora\n\nPara gravar um texto num arquivo, use echo e o sinal >\n    echo bom-dia > teste.txt\nDepois confira com cat teste.txt. Os arquivos ficam aqui, na sua pasta (~).\n"
+      "entrada": "Bem-vindo à estação Antarctica, recruta.\n\nO rádio da base só fala com quem se\nidentifica. São três passos:\n  1. grave a palavra-código de hoje em\n     resposta.txt\n  2. grave o seu nome de usuário em\n     identidade.txt\n  3. grave o seu número de usuário (uid) em\n     uid.txt\n\nPalavra-código de hoje: aurora\n\nPara gravar um texto num arquivo, use echo e\no sinal >\n    echo bom-dia > teste.txt\nDepois confira com cat teste.txt. Os\narquivos ficam aqui, na sua pasta (~).\n"
     },
     {
       "como": "penguin",
@@ -19,7 +19,7 @@
         "tee",
         "/home/penguin/.bash_aliases"
       ],
-      "entrada": "# Recado da estação, mostrado quando o terminal abre.\nprintf '\\n\\033[1;32m  Terminal da estação Antarctica\\033[0m\\n'\nprintf '  Aqui você fala com o computador digitando comandos.\\n'\nprintf '  Escreva um comando e aperte Enter. Para começar, leia a mensagem:\\n\\n'\nprintf '      \\033[1mcat bem-vindo.txt\\033[0m\\n\\n'\nprintf '  Os objetivos ficam no painel à direita. Travou? Aperte F1 para uma dica.\\n\\n'\n"
+      "entrada": "# Recado da estação, mostrado quando o terminal abre.\nprintf '\\n\\033[1;32m  Terminal da estação Antarctica\\033[0m\\n'\nprintf '  Aqui você fala com o computador\\n'\nprintf '  digitando comandos. Escreva um comando\\n'\nprintf '  e aperte Enter. Para começar, leia a\\n'\nprintf '  mensagem:\\n\\n'\nprintf '      \\033[1mcat bem-vindo.txt\\033[0m\\n\\n'\nprintf '  Os objetivos ficam no painel à direita.\\n'\nprintf '  Travou? Aperte F1 para uma dica.\\n\\n'\n"
     }
   ],
   "objetivos": [

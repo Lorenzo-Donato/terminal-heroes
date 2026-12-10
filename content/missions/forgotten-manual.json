@@ -35,7 +35,7 @@
         "tee",
         "/home/penguin/arquivo/LEIA-ME.txt"
       ],
-      "entrada": "O bibliotecário escondeu um código nesta pasta, num arquivo que o ls normal não mostra.\nNinguém aqui decora tudo: o manual do ls (man ls) explica como ver todos os arquivos.\n"
+      "entrada": "O bibliotecário escondeu um código nesta\npasta, num arquivo que o ls normal não\nmostra.\nNinguém aqui decora tudo: o manual do ls\n(man ls) explica como ver todos os arquivos.\n"
     },
     {
       "como": "root",
