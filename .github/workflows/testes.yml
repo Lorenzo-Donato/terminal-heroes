@@ -21,6 +21,9 @@ jobs:
           pip install --user jsonschema==4.25.1
           python3 tools/ci/checar_missoes.py
 
+      - name: Verifica referências e imports dos assets
+        run: python3 tools/ci/checar_assets.py
+
   labd:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
