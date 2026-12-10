@@ -113,6 +113,9 @@ public:
     // Fotografia da tela visível (a parte do histórico onde a vista está).
     [[nodiscard]] virtual Grade grade() = 0;
 
+    // Só a posição da vista no histórico, sem montar a grade (barato: vale chamar a cada leitura).
+    [[nodiscard]] virtual Rolagem rolagem() = 0;
+
     // Bytes que o terminal precisa devolver ao programa (respostas a consultas como a posição do
     // cursor). Esvazia a fila a cada chamada.
     [[nodiscard]] virtual std::string respostas() = 0;

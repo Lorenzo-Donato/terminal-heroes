@@ -12,7 +12,7 @@ namespace {
 
 using json = nlohmann::json;
 
-constexpr std::array<std::pair<std::string_view, TipoPedido>, 11> tipos{{
+constexpr std::array<std::pair<std::string_view, TipoPedido>, 13> tipos{{
     {"ola", TipoPedido::Ola},
     {"abrir_sessao", TipoPedido::AbrirSessao},
     {"teclar", TipoPedido::Teclar},
@@ -24,6 +24,8 @@ constexpr std::array<std::pair<std::string_view, TipoPedido>, 11> tipos{{
     {"fechar", TipoPedido::Fechar},
     {"validar", TipoPedido::Validar},
     {"reiniciar", TipoPedido::Reiniciar},
+    {"buscar", TipoPedido::Buscar},
+    {"trecho", TipoPedido::Trecho},
 }};
 
 TipoPedido tipoDe(const json& j) {
@@ -97,6 +99,37 @@ Modificadores modificadoresDe(const json& j) {
     return m;
 }
 
+void lerTeclar(const json& j, Pedido& p) {
+    p.texto = texto(j, "texto", maximoTexto, false);
+    p.tecla = texto(j, "tecla", 32, false);
+    p.modificadores = modificadoresDe(j);
+    if (p.texto.empty() == p.tecla.empty()) {
+        throw ErroProtocolo("teclar precisa de texto ou de tecla, não dos dois");
+    }
+}
+
+void lerRolar(const json& j, Pedido& p) {
+    if (const auto it = j.find("fim"); it != j.end()) {
+        p.fim = it->is_boolean() && it->get<bool>();
+    }
+    if (p.fim == j.contains("linhas")) {
+        throw ErroProtocolo("rolar precisa de linhas ou de fim, não dos dois");
+    }
+    if (!p.fim) {
+        p.linhas = inteiroComSinal(j, "linhas", maximoRolagem);
+    }
+}
+
+void lerBuscar(const json& j, Pedido& p) {
+    p.texto = texto(j, "texto", maximoBusca, true);
+    if (j.contains("a_partir_de")) {
+        p.aPartirDe = inteiroComSinal(j, "a_partir_de", 1 << 24);
+    }
+    if (const auto it = j.find("para_cima"); it != j.end()) {
+        p.paraCima = !it->is_boolean() || it->get<bool>();
+    }
+}
+
 void lerCampos(const json& j, Pedido& p) {
     switch (p.tipo) {
     case TipoPedido::Ola:
@@ -111,12 +144,7 @@ void lerCampos(const json& j, Pedido& p) {
         p.missao = texto(j, "missao", 64, true);
         return;
     case TipoPedido::Teclar:
-        p.texto = texto(j, "texto", maximoTexto, false);
-        p.tecla = texto(j, "tecla", 32, false);
-        p.modificadores = modificadoresDe(j);
-        if (p.texto.empty() == p.tecla.empty()) {
-            throw ErroProtocolo("teclar precisa de texto ou de tecla, não dos dois");
-        }
+        lerTeclar(j, p);
         break;
     case TipoPedido::Colar:
         p.texto = texto(j, "texto", maximoLinha, true);
@@ -125,15 +153,14 @@ void lerCampos(const json& j, Pedido& p) {
         p.tamanho = tamanhoDe(j);
         break;
     case TipoPedido::Rolar:
-        if (const auto it = j.find("fim"); it != j.end()) {
-            p.fim = it->is_boolean() && it->get<bool>();
-        }
-        if (p.fim == j.contains("linhas")) {
-            throw ErroProtocolo("rolar precisa de linhas ou de fim, não dos dois");
-        }
-        if (!p.fim) {
-            p.linhas = inteiroComSinal(j, "linhas", maximoRolagem);
-        }
+        lerRolar(j, p);
+        break;
+    case TipoPedido::Buscar:
+        lerBuscar(j, p);
+        break;
+    case TipoPedido::Trecho:
+        p.de = inteiro(j, "de", 1 << 24);
+        p.ate = inteiro(j, "ate", 1 << 24);
         break;
     default:
         break;
@@ -221,6 +248,18 @@ std::string mensagemSessaoAberta(std::uint32_t sessao, const ContextoMissao& con
 
 std::string mensagemSessaoEncerrada(std::uint32_t sessao, int codigo) {
     return json{{"tipo", "sessao_encerrada"}, {"sessao", sessao}, {"codigo", codigo}}.dump();
+}
+
+std::string mensagemBusca(std::uint32_t sessao, std::string_view termo, std::int64_t linha, std::uint16_t coluna,
+                          std::uint16_t comprimento, std::size_t total) {
+    return json{{"tipo", "busca"},       {"sessao", sessao}, {"texto", termo},  {"linha", linha},
+                {"coluna", coluna},      {"comprimento", comprimento},            {"total", total}}
+        .dump(-1, ' ', false, json::error_handler_t::replace);
+}
+
+std::string mensagemTrecho(std::uint32_t sessao, std::uint64_t de, const std::vector<std::string>& linhas) {
+    return json{{"tipo", "trecho"}, {"sessao", sessao}, {"de", de}, {"linhas", linhas}}.dump(-1, ' ', false,
+                                                                                            json::error_handler_t::replace);
 }
 
 std::string mensagemErro(std::string_view motivo) {

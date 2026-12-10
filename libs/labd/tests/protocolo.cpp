@@ -159,10 +159,13 @@ public:
         return std::exchange(acima_, nova) != nova;
     }
     bool rolarParaFim() override { return std::exchange(acima_, 0) != 0; }
+    th::nucleo::Rolagem rolagem() override {
+        return {100u + t_.linhas, static_cast<std::uint64_t>(100 - acima_), t_.linhas};
+    }
     th::nucleo::Grade grade() override {
         th::nucleo::Grade g;
         g.tamanho = t_;
-        g.rolagem = {100u + t_.linhas, static_cast<std::uint64_t>(100 - acima_), t_.linhas};
+        g.rolagem = rolagem();
         g.linhas.assign(t_.linhas, std::vector<th::nucleo::Celula>(t_.colunas));
         for (std::size_t i = 0; i < texto_.size() && i < t_.colunas; ++i) {
             g.linhas[0][i].texto = std::string(1, texto_[i]);
@@ -289,6 +292,21 @@ void servidor() {
     mundo.saida.push_back("oculto");
     conferir(s.bombear(0ms).empty(), "sessão oculta não manda grade");
     conferir(contem(uma(s.receber(R"({"tipo":"mostrar","sessao":1})")), "oculto"), "mostrar manda a grade atual");
+
+    mundo.saida.push_back("ERRO no radio");
+    s.bombear(0ms);
+    const std::string busca = uma(s.receber(R"({"tipo":"buscar","sessao":1,"texto":"erro"})"));
+    conferir(contem(busca, R"("tipo":"busca")") && !contem(busca, R"("linha":-1)") && contem(busca, R"("texto":"erro")"),
+             "buscar acha no histórico: " + busca);
+    conferir(contem(uma(s.receber(R"({"tipo":"buscar","sessao":1,"texto":"pinguim","para_cima":false,"a_partir_de":3})")),
+                    R"("linha":-1)"),
+             "buscar sem ocorrência devolve linha -1");
+    const std::string trecho = uma(s.receber(R"({"tipo":"trecho","sessao":1,"de":0,"ate":2})"));
+    conferir(contem(trecho, R"("tipo":"trecho")") && contem(trecho, R"("de":0)") && contem(trecho, "ERRO no radi"),
+             "trecho manda o texto do histórico: " + trecho.substr(0, 120));
+    conferir(contem(uma(s.receber(R"({"tipo":"buscar","sessao":1,"texto":")" + std::string(300, 'a') + R"("})")), "erro"),
+             "termo de busca grande demais é recusado");
+    s.bombear(0ms);
 
     conferir(contem(uma(s.receber(R"({"tipo":"fechar","sessao":1})")), "sessao_encerrada"), "fechar encerra");
     conferir(s.sessoes() == 0 && mundo.encerrado, "processo encerrado ao fechar");

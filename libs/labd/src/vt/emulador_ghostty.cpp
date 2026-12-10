@@ -177,6 +177,10 @@ nucleo::Grade EmuladorGhostty::grade() {
     return grade;
 }
 
+nucleo::Rolagem EmuladorGhostty::rolagem() {
+    return rolagemDe(estado_->terminal);
+}
+
 bool EmuladorGhostty::rolar(std::int32_t linhas) {
     if (linhas == 0) {
         return false;

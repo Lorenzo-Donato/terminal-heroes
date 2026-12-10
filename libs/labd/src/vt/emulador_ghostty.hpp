@@ -24,6 +24,7 @@ public:
     bool rolar(std::int32_t linhas) override;
     bool rolarParaFim() override;
     [[nodiscard]] nucleo::Grade grade() override;
+    [[nodiscard]] nucleo::Rolagem rolagem() override;
     [[nodiscard]] std::string respostas() override;
 
     // Usada pelo callback de write_pty da biblioteca; não chame diretamente.

@@ -68,6 +68,7 @@ public:
     }
     bool rolarParaFim() override { return std::exchange(r_.vista, 0) != 0; }
     th::nucleo::Grade grade() override { return {}; }
+    th::nucleo::Rolagem rolagem() override { return {80, static_cast<std::uint64_t>(50 - r_.vista), 30}; }
     std::string respostas() override { return std::exchange(pendente_, {}); }
 
 private:
@@ -136,6 +137,121 @@ void rolar() {
     conferir(!s.rolarParaFim(), "já no fim");
 }
 
+// Emulador com histórico de verdade: linhas de texto, vista de `visivel` linhas e a opção de pular
+// para o fim a cada saída (como um terminal que não segura a vista).
+class EmuladorDeLinhas final : public th::nucleo::EmuladorTerminal {
+public:
+    EmuladorDeLinhas(std::vector<std::string> linhas, bool pulaParaOFim) : linhas_(std::move(linhas)), pula_(pulaParaOFim) {
+        deslocamento_ = maximo();
+    }
+    void alimentar(std::string_view bytes) override {
+        std::string atual;
+        for (const char c : bytes) {
+            if (c == '\n') {
+                linhas_.push_back(std::exchange(atual, {}));
+            } else {
+                atual += c;
+            }
+        }
+        if (pula_) {
+            deslocamento_ = maximo();
+        }
+    }
+    void redimensionar(TamanhoTerminal) override {}
+    bool rolar(std::int32_t linhas) override {
+        const auto novo = static_cast<std::uint64_t>(std::clamp<std::int64_t>(static_cast<std::int64_t>(deslocamento_) + linhas, 0,
+                                                                               static_cast<std::int64_t>(maximo())));
+        ++rolagens;
+        return std::exchange(deslocamento_, novo) != novo;
+    }
+    bool rolarParaFim() override { return std::exchange(deslocamento_, maximo()) != maximo(); }
+    th::nucleo::Grade grade() override {
+        ++grades;
+        th::nucleo::Grade g;
+        g.tamanho = {20, static_cast<std::uint16_t>(visivel)};
+        g.rolagem = rolagem();
+        for (std::uint64_t i = deslocamento_; i < deslocamento_ + visivel && i < linhas_.size(); ++i) {
+            auto& linha = g.linhas.emplace_back(20);
+            for (std::size_t c = 0; c < linhas_[i].size() && c < 20; ++c) {
+                linha[c].texto = std::string(1, linhas_[i][c]);
+            }
+        }
+        return g;
+    }
+    th::nucleo::Rolagem rolagem() override { return {linhas_.size(), deslocamento_, visivel}; }
+    std::string respostas() override { return {}; }
+
+    static constexpr std::uint64_t visivel = 4;
+    int grades = 0;
+    int rolagens = 0;
+
+private:
+    std::uint64_t maximo() const { return linhas_.size() > visivel ? linhas_.size() - visivel : 0; }
+    std::vector<std::string> linhas_;
+    bool pula_;
+    std::uint64_t deslocamento_ = 0;
+};
+
+std::vector<std::string> numeradas(int quantas) {
+    std::vector<std::string> linhas;
+    for (int i = 0; i < quantas; ++i) {
+        linhas.push_back("linha " + std::to_string(i) + (i % 7 == 3 ? " ERRO disco" : ""));
+    }
+    return linhas;
+}
+
+// Saída nova não arrasta para o fim quem está lendo o histórico.
+void vistaSeguraComSaidaNova() {
+    Registro r;
+    auto emulador = std::make_unique<EmuladorDeLinhas>(numeradas(30), true);
+    auto* e = emulador.get();
+    th::sessao::SessaoTerminal s(std::make_unique<CanalFalso>(r), std::move(emulador), {20, 4});
+    conferir(s.rolar(-10), "sobe no histórico");
+    const auto lendo = e->rolagem().deslocamento;
+    r.saidas.push_back("nova 1\nnova 2\n");
+    conferir(s.bombear(0ms), "saída nova chega");
+    conferir(e->rolagem().deslocamento == lendo && !e->rolagem().noFim(), "a vista fica onde o jogador lia");
+    s.rolarParaFim();
+    r.saidas.push_back("nova 3\n");
+    s.bombear(0ms);
+    conferir(e->rolagem().noFim(), "no fim, a vista acompanha a saída");
+}
+
+void buscaNoHistorico() {
+    Registro r;
+    auto emulador = std::make_unique<EmuladorDeLinhas>(numeradas(40), false);
+    auto* e = emulador.get();
+    th::sessao::SessaoTerminal s(std::make_unique<CanalFalso>(r), std::move(emulador), {20, 4});
+    const auto fim = e->rolagem().deslocamento;
+    auto achada = s.buscar("erro", -1, true);
+    conferir(achada.linha == 38 && achada.coluna == 9 && achada.comprimento == 4, "acha a ocorrência mais recente, sem diferenciar maiúsculas");
+    conferir(achada.total == 6, "conta todas as ocorrências (" + std::to_string(achada.total) + ")");
+    conferir(e->rolagem().deslocamento == fim, "ocorrência visível: a vista não se mexe");
+    achada = s.buscar("erro", achada.linha, true);
+    conferir(achada.linha == 31, "anterior");
+    conferir(e->rolagem().deslocamento <= 31 && 31 < e->rolagem().deslocamento + 4, "a vista vai até a ocorrência");
+    achada = s.buscar("ERRO", 3, true);
+    conferir(achada.linha == 38, "dá a volta pelo fim");
+    achada = s.buscar("erro", 38, false);
+    conferir(achada.linha == 3, "para baixo, dá a volta pelo topo");
+    conferir(s.buscar("pinguim", -1, true).linha == -1 && s.buscar("", -1, true).linha == -1, "sem ocorrência ou sem termo");
+    const int grades = e->grades;
+    (void)s.buscar("erro", -1, false);
+    conferir(e->grades == grades, "histórico guardado enquanto a tela não muda");
+    r.saidas.push_back("mais ERRO\n");
+    s.bombear(0ms);
+    conferir(s.buscar("erro", -1, true).total == 7, "saída nova entra na busca");
+}
+
+void trechoDoHistorico() {
+    Registro r;
+    th::sessao::SessaoTerminal s(std::make_unique<CanalFalso>(r), std::make_unique<EmuladorDeLinhas>(numeradas(40), false), {20, 4});
+    const auto linhas = s.trecho(2, 4);
+    conferir(linhas == std::vector<std::string>{"linha 2", "linha 3 ERRO disco", "linha 4"}, "texto das linhas pedidas, além da tela");
+    conferir(s.trecho(38, 1000).size() == 2, "para no fim do histórico");
+    conferir(s.trecho(5, 2).empty(), "intervalo invertido: nada");
+}
+
 } // namespace
 
 int main() {
@@ -143,5 +259,8 @@ int main() {
     bombear();
     teclarERedimensionar();
     rolar();
+    vistaSeguraComSaidaNova();
+    buscaNoHistorico();
+    trechoDoHistorico();
     return th::teste::encerrar("sessao_terminal");
 }
