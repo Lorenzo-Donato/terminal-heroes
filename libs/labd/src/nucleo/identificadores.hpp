@@ -8,6 +8,7 @@ namespace th::nucleo {
 
 // Nome de laboratório: "th-" seguido de 1 a 40 caracteres [a-z0-9-], sem hífen no início.
 bool nomeLaboratorioValido(std::string_view nome) noexcept;
+bool campanhaValida(std::string_view campanha) noexcept;
 
 // Usuário Linux dentro do laboratório: [a-z_][a-z0-9_-]{0,31}.
 bool usuarioValido(std::string_view usuario) noexcept;

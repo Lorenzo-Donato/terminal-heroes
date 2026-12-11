@@ -85,13 +85,13 @@ add_library(missoes_embutidas INTERFACE)
 target_include_directories(missoes_embutidas INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/gerado")
 
 add_library(app_cli STATIC src/app/cli.cpp src/app/diagnostico.cpp)
-target_link_libraries(app_cli PUBLIC labd_cpp)
+target_link_libraries(app_cli PUBLIC nucleo)
 
 set(TH_POSIX OFF)
 if(UNIX)
     set(TH_POSIX ON)
     add_library(processo STATIC src/processo/posix_comum.cpp src/processo/executor_posix.cpp
-        src/processo/pty_posix.cpp src/processo/terminal_local.cpp src/processo/linhas_stdio.cpp)
+        src/processo/pty_posix.cpp src/processo/terminal_local.cpp src/processo/linhas_stdio.cpp src/processo/trava_campanha.cpp)
     target_link_libraries(processo PUBLIC nucleo)
 
     add_executable(labd src/app/main.cpp src/app/missoes.cpp)

@@ -247,7 +247,7 @@ void limpezaDeOrfaos() {
 
     ExecutorRoteirizado comMissoes;
     comMissoes.responder(0, rootless);
-    comMissoes.responder(0, "th-velho\nth-gate\nth-integracao-99\n");
+    comMissoes.responder(0, "th-velho\nth-gate\nth-integracao-99\nth-c-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-gate\n");
     comMissoes.responder(0);
     comMissoes.responder(0);
     const auto soOrfaos = th::laboratorio::limparOrfaos(comMissoes, {"th-gate", "th-radio"});

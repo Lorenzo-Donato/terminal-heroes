@@ -1,6 +1,7 @@
 #include "app/missoes.hpp"
 
 #include "missao/validador.hpp"
+#include "nucleo/identificadores.hpp"
 #include "missoes_embutidas.hpp" // gerado pelo CMake a partir de content/missions/*.json
 
 #include <stdexcept>
@@ -35,11 +36,16 @@ const std::map<std::string, missao::Manifesto>& missoesConhecidas() {
 }
 
 SessoesDeMissao::SessoesDeMissao(nucleo::ExecutorDeProcessos& executor, nucleo::AbridorDeTerminais& terminais,
-                                 FabricaDeEmuladores emuladores)
-    : executor_(executor), terminais_(terminais), emuladores_(std::move(emuladores)) {}
+                                 FabricaDeEmuladores emuladores, std::string campanha)
+    : executor_(executor), terminais_(terminais), emuladores_(std::move(emuladores)), campanha_(std::move(campanha)) {
+    if (!campanha_.empty() && !nucleo::campanhaValida(campanha_)) {
+        throw std::invalid_argument("campanha inválida / invalid campaign ID");
+    }
+}
 
 laboratorio::LaboratorioPodman SessoesDeMissao::laboratorioDe(const missao::Manifesto& m) {
-    return {executor_, terminais_, {m.laboratorio, std::string(laboratorio::imagemPadrao), {}, m.host}};
+    const auto nome = campanha_.empty() ? m.laboratorio : "th-c-" + campanha_ + "-" + m.laboratorio.substr(3);
+    return {executor_, terminais_, {nome, std::string(laboratorio::imagemPadrao), {}, m.host}};
 }
 
 std::unique_ptr<sessao::SessaoTerminal> SessoesDeMissao::abrir(const std::string& missao,
@@ -52,6 +58,10 @@ std::unique_ptr<sessao::SessaoTerminal> SessoesDeMissao::abrir(const std::string
         lab.criar();
         missao::preparar(lab, m);
     } else if (!lab.rodando()) {
+        if (!campanha_.empty()) {
+            throw std::runtime_error("laboratório parado: não foi restaurado; reinicie explicitamente a missão / "
+                                     "lab stopped: restoration unavailable; explicitly reset the mission");
+        }
         // O computador (ou o WSL) desligou: o que havia nas áreas em memória se perdeu.
         lab.reiniciar();
         missao::preparar(lab, m);

@@ -6,6 +6,7 @@
 #include "processo/linhas_stdio.hpp"
 #include "processo/pty_posix.hpp"
 #include "processo/terminal_local.hpp"
+#include "processo/trava_campanha.hpp"
 #include "protocolo/mensagens.hpp"
 #include "protocolo/servidor.hpp"
 #ifdef TH_COM_GHOSTTY
@@ -79,12 +80,13 @@ void limparLaboratoriosSemMissao(nucleo::ExecutorDeProcessos& executor) {
 
 // Protocolo local por stdin/stdout (a Godot inicia o labd como filho). stdout é só do protocolo;
 // diagnósticos vão para stderr. Termina quando o stdin fecha.
-int servir(Adaptadores& a, std::size_t historico) {
+int servir(Adaptadores& a, const app::Comando& comando) {
 #ifdef TH_COM_GHOSTTY
     using namespace std::chrono_literals;
-    app::SessoesDeMissao missoes(a.executor, a.terminais, [historico](nucleo::TamanhoTerminal t) {
-        return std::make_unique<vt::EmuladorGhostty>(t, historico);
-    });
+    processo::TravaCampanha trava(comando.campanha);
+    app::SessoesDeMissao missoes(a.executor, a.terminais, [&comando](nucleo::TamanhoTerminal t) {
+        return std::make_unique<vt::EmuladorGhostty>(t, comando.historico);
+    }, comando.campanha);
     // A manutenção só toca laboratórios fora da campanha. O handshake e a sessão podem abrir em paralelo.
     const std::jthread limpeza([&a] { limparLaboratoriosSemMissao(a.executor); });
     protocolo::Servidor servidor(missoes, TH_VERSAO);
@@ -106,7 +108,7 @@ int servir(Adaptadores& a, std::size_t historico) {
     }
 #else
     (void)a;
-    (void)historico;
+    (void)comando;
     std::cerr << "labd: compilado sem o emulador de terminal (TH_GHOSTTY=OFF); servir indisponível\n";
     return EXIT_FAILURE;
 #endif
@@ -136,7 +138,7 @@ int executarLab(Adaptadores& a, const app::Comando& comando) {
     case Acao::LabSessao:
         return sessao(a, comando);
     case Acao::Servir:
-        return servir(a, comando.historico);
+        return servir(a, comando);
     case Acao::LabLimpar:
         return limpar(a.executor);
     case Acao::LabCriar:

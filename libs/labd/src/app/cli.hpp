@@ -28,6 +28,7 @@ struct Comando {
     std::vector<std::string> comando; // lab executar, depois de "--"
     std::string contexto;             // imagem construir
     std::size_t historico = 10000;    // servir: linhas de scrollback por terminal
+    std::string campanha{};          // identidade imutável durante a conexão
 };
 
 // Limites de --historico: o bastante para ler uma sessão longa, pouco o bastante para a memória.

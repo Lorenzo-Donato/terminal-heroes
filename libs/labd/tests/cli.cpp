@@ -61,6 +61,14 @@ void servir() {
     conferir(lanca([] { interpretar({"servir", "--historico", "999999999"}); }), "histórico grande demais lança");
     conferir(lanca([] { interpretar({"servir", "--historico", "5000x"}); }), "histórico com lixo lança");
     conferir(lanca([] { interpretar({"servir", "extra"}); }), "servir com argumento estranho lança");
+    const std::string campanha(32, 'a');
+    const auto isolado = interpretar({"servir", "--campanha", campanha, "--historico", "5000"});
+    conferir(isolado.campanha == campanha && isolado.historico == 5000, "campanha e histórico");
+    for (const auto& invalida : {"../save", "abc", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "--root"}) {
+        conferir(lanca([&] { interpretar({"servir", "--campanha", invalida}); }), "campanha inválida recusada");
+    }
+    conferir(lanca([&] { interpretar({"servir", "--campanha", campanha, "--campanha", campanha}); }),
+             "não muda campanha durante uma conexão");
 }
 
 int main() {

@@ -24,7 +24,7 @@ public:
     using FabricaDeEmuladores = std::function<std::unique_ptr<nucleo::EmuladorTerminal>(nucleo::TamanhoTerminal)>;
 
     SessoesDeMissao(nucleo::ExecutorDeProcessos& executor, nucleo::AbridorDeTerminais& terminais,
-                    FabricaDeEmuladores emuladores);
+                    FabricaDeEmuladores emuladores, std::string campanha = {});
 
     // Cria e prepara o laboratório da missão se ele ainda não existir; se existir, continua de onde parou.
     std::unique_ptr<sessao::SessaoTerminal> abrir(const std::string& missao, nucleo::TamanhoTerminal tamanho,
@@ -39,6 +39,7 @@ private:
     nucleo::ExecutorDeProcessos& executor_;
     nucleo::AbridorDeTerminais& terminais_;
     FabricaDeEmuladores emuladores_;
+    std::string campanha_;
 };
 
 } // namespace th::app

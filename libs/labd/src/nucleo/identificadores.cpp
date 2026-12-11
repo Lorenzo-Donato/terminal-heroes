@@ -16,7 +16,16 @@ bool todosPermitidos(std::string_view texto, Permitido permitido) noexcept {
 
 } // namespace
 
+bool campanhaValida(std::string_view campanha) noexcept {
+    return campanha.size() == 32 && campanha.find_first_not_of("0123456789abcdef") == std::string_view::npos;
+}
+
 bool nomeLaboratorioValido(std::string_view nome) noexcept {
+    if (nome.starts_with("th-c-") && nome.size() > 38 && nome[37] == '-' && campanhaValida(nome.substr(5, 32))) {
+        nome.remove_prefix(38);
+        return !nome.empty() && nome.size() <= 40 && nome.front() != '-' &&
+               todosPermitidos(nome, [](char c) { return minusculaOuDigito(c) || c == '-'; });
+    }
     constexpr std::string_view prefixo = "th-";
     if (!nome.starts_with(prefixo)) {
         return false;

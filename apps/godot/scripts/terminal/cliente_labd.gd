@@ -24,6 +24,7 @@ var _pendente := PackedByteArray()
 var _no_wsl := false
 var _respondeu := false
 var _ultima_revisao_validacao := 0
+var campanha := ""
 
 
 ## Caminho do labd: variável TH_LABD, ou o padrão de cada sistema. No Windows o labd roda dentro do
@@ -68,9 +69,11 @@ static func pelo_wsl(sistema: String, caminho: String) -> bool:
 
 
 ## Programa e argumentos que iniciam o labd, sempre como vetor, sem shell no meio.
-static func comando(sistema: String, caminho: String, distro := "", linhas := HISTORICO_PADRAO) -> PackedStringArray:
+static func comando(sistema: String, caminho: String, distro := "", linhas := HISTORICO_PADRAO, identidade := "") -> PackedStringArray:
 	# Só manda --historico fora do padrão: um labd antigo, que não conhece a opção, continua abrindo.
 	var servir := PackedStringArray(["servir"])
+	if not identidade.is_empty():
+		servir.append_array(["--campanha", identidade])
 	if linhas != HISTORICO_PADRAO:
 		servir.append_array(["--historico", str(linhas)])
 	if not pelo_wsl(sistema, caminho):
@@ -93,7 +96,7 @@ func iniciar(caminho: String = caminho_padrao()) -> bool:
 		return false
 	if _no_wsl:
 		OS.set_environment("WSL_UTF8", "1") # os erros do wsl.exe vêm em UTF-16 sem isto
-	var partes := comando(OS.get_name(), caminho, distro_do_wsl(), historico)
+	var partes := comando(OS.get_name(), caminho, distro_do_wsl(), historico, campanha)
 	var processo := OS.execute_with_pipe(partes[0], partes.slice(1), false)
 	if processo.is_empty():
 		desconectado.emit((Configuracoes.texto(PREPARAR_WSL, PREPARAR_WSL_EN) if _no_wsl else

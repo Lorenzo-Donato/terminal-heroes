@@ -25,20 +25,38 @@ func _testar_saves() -> void:
 		Saves.apagar(espaco, pasta)
 	conferir(not Saves.algum(pasta) and Saves.texto(2, pasta) == "Espaço 2 — vazio", "saves: começa sem jogos")
 	var antigo := "user://teste-saves-antigo.json"
-	var velho := Progresso.carregar(antigo)
-	velho.marcar("who-am-i", true)
+	var legado := FileAccess.open(antigo, FileAccess.WRITE)
+	legado.store_string('{"versao":1,"completas":["who-am-i"]}')
+	legado.close()
 	conferir(Saves.migrar(antigo, pasta) and Saves.resumo(1, pasta)["concluidas"] == 1, "saves: o progresso antigo vira o espaço 1")
 	conferir(not Saves.migrar(antigo, pasta), "saves: migrar de novo não apaga o espaço 1")
 	var caminho := Saves.novo(1, pasta)
 	conferir(Saves.resumo(1, pasta)["concluidas"] == 0 and caminho == Saves.caminho(1, pasta), "saves: jogo novo zera o espaço")
 	var p := Progresso.carregar(caminho)
+	var identidade := p.campanha
+	conferir(identidade.length() == 32, "save tem identidade de campanha")
+	Saves.novo(2, pasta)
+	var segundo := Progresso.carregar(Saves.caminho(2, pasta))
+	conferir(segundo.campanha != identidade, "slots usam identidades diferentes")
 	p.marcar("who-am-i", true)
 	p.marcar("forgotten-manual", true)
 	var r := Saves.resumo(1, pasta)
 	conferir(r["concluidas"] == 2 and not str(r["atualizado"]).is_empty(), "saves: o resumo traz missões e quando salvou")
 	conferir(Saves.texto(1, pasta).begins_with("Espaço 1 — 2 de %d missões" % Campanha.MISSOES.size()), "saves: texto do espaço")
+	conferir(Progresso.carregar(caminho).campanha == identidade, "reabrir preserva a identidade Linux")
+	p.campanha = "../invalido"
+	conferir(not p.salvar() and Progresso.carregar(caminho).campanha == identidade,
+		"falha de gravação não substitui o save válido")
+	Saves.novo(1, pasta)
+	conferir(Progresso.carregar(caminho).campanha != identidade, "sobrescrever slot cria outra campanha")
+	conferir(Progresso.carregar(Saves.caminho(2, pasta)).campanha == segundo.campanha, "sobrescrever não afeta outro slot")
+	Saves.apagar(2, pasta)
 	Saves.apagar(1, pasta)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(antigo))
+	_testar_configuracoes(pasta, identidade)
+
+
+func _testar_configuracoes(pasta: String, identidade: String) -> void:
 	var arquivo := "user://teste-configuracoes.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
 	var c := Configuracoes.carregar(arquivo)
@@ -83,6 +101,8 @@ func _testar_saves() -> void:
 		and ClienteLabd.historico == 50000, "configurações do terminal: aplicadas")
 	conferir(ClienteLabd.comando("Linux", "/x/labd", "", 50000) == PackedStringArray(["/x/labd", "servir", "--historico", "50000"]),
 		"histórico fora do padrão vai ao labd")
+	conferir(ClienteLabd.comando("Linux", "/x/labd", "", 10000, identidade) ==
+		PackedStringArray(["/x/labd", "servir", "--campanha", identidade]), "campanha é imutável por processo labd")
 	Configuracoes.carregar("user://nao-existe.cfg").aplicar() # volta tudo ao padrão para os outros testes
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
 	var r2 := RoteadorEntrada.new()

@@ -1,5 +1,6 @@
 // Testes do adaptador POSIX contra processos reais do sistema operacional.
 #include "processo/executor_posix.hpp"
+#include "processo/trava_campanha.hpp"
 #include "verificacao.hpp"
 
 #include <chrono>
@@ -69,6 +70,15 @@ void pedidoInvalido() {
 } // namespace
 
 int main() {
+    const std::string campanha(32, 'e');
+    {
+        th::processo::TravaCampanha primeira(campanha);
+        conferir(th::teste::lanca<std::runtime_error>([&] { th::processo::TravaCampanha segunda(campanha); }),
+                 "duas instâncias não operam a mesma campanha");
+        th::processo::TravaCampanha outra(std::string(32, 'f'));
+    }
+    th::processo::TravaCampanha reaberta(campanha);
+    conferir(th::teste::lanca([] { th::processo::TravaCampanha ruim("../save"); }), "trava recusa caminhos");
     saidaECodigo();
     semShell();
     entrada();

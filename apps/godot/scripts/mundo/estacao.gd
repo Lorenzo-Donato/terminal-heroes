@@ -145,11 +145,15 @@ func _ready() -> void:
 	clima = Clima.new()
 	add_child(clima)
 	progresso = Progresso.carregar(arquivo_progresso)
+	if not progresso.salvar(): # fixa a identidade antes de qualquer contato com o Linux
+		conectar_terminal = false
+		_comemorar.avisar(Configuracoes.texto("Não foi possível gravar o save. Laboratório indisponível.", "Could not write save. Laboratory unavailable."))
 	aplicar_mundo(false)
 	roteador.mudou.connect(_ao_mudar_contexto)
 	get_viewport().size_changed.connect(_ao_redimensionar_tela)
 	_ao_redimensionar_tela()
 	_cliente_labd = ClienteLabd.new()
+	_cliente_labd.campanha = progresso.campanha
 	_cliente_labd.mensagem_recebida.connect(_ao_receber_labd)
 	_cliente_labd.desconectado.connect(func(_motivo: String) -> void: _finalizar_reinicio())
 	add_child(_cliente_labd)

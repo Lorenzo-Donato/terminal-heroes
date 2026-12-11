@@ -122,7 +122,9 @@ func escolher_espaco(espaco: int) -> void:
 		mostrar_espacos(true)
 		_menu.get_child(espaco).grab_focus()
 		return
-	Saves.novo(espaco, pasta_saves)
+	if Saves.novo(espaco, pasta_saves).is_empty():
+		_rotulo(Configuracoes.texto("Não foi possível gravar o novo jogo.", "Could not save the new game."))
+		return
 	jogar(espaco)
 
 
