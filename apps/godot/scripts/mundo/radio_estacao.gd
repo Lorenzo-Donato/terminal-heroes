@@ -69,12 +69,15 @@ func acompanhar(terminal: TerminalVivo) -> void:
 
 
 func avisar(texto: String) -> void:
-	aviso.avisar(texto)
+	if _vinheta == null or not _vinheta.visible:
+		aviso.avisar(texto)
 
 
 func _ao_mudar(_anterior: int, atual: int) -> void:
 	if objeto != null:
 		objeto.indicar(CORES[atual])
+	if atual != ESTADO.OPERACIONAL and _vinheta != null and _vinheta.visible:
+		_vinheta.hide()
 	if aviso != null:
 		aviso.limpar()
 	if atual == ESTADO.DESCONHECIDO:
@@ -84,7 +87,7 @@ func _ao_mudar(_anterior: int, atual: int) -> void:
 	if anterior == ESTADO.DESCONHECIDO or anterior == atual:
 		return
 	sons.tocar(EFEITOS[atual])
-	evento.emit(EventosMissao.Evento.new(ObservadorRadio.MISSAO, GATILHOS[atual]))
 	if atual == ESTADO.OPERACIONAL and not _mostrou_reparo and _vinheta != null:
 		_mostrou_reparo = true
 		_vinheta.mostrar()
+	evento.emit(EventosMissao.Evento.new(ObservadorRadio.MISSAO, GATILHOS[atual]))

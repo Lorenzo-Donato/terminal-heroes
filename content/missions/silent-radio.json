@@ -166,9 +166,9 @@
     }
   ],
   "dicas": [
-    "Comece pelo pedido do técnico: cat ~/radio/LEIA-ME.txt. Depois espie o começo do registro com head.",
-    "grep PALAVRA arquivo mostra só as linhas que têm a palavra. Maiúsculas importam: ERRO não é erro. E > grava o resultado num arquivo.",
-    "grep -c conta as linhas em vez de mostrar. O | encadeia comandos: grep ERRO registro | grep norte | wc -l conta só os erros da antena norte. Compare as antenas.",
-    "grep ERRO /srv/radio/registro.log > ~/erros.log, grep -c ERRO /srv/radio/registro.log > ~/total.txt, echo norte > ~/antena.txt e sed -i 's/142.80/147.30/' ~/radio/radio.conf"
+    "Leia ~/radio/LEIA-ME.txt. Veja as primeiras linhas do registro com head.",
+    "Descubra como o registro identifica erros. grep seleciona linhas, e > grava o resultado em um arquivo.",
+    "Use grep -c ou wc -l para contar. O pipe faz o próximo comando ler a saída do primeiro.",
+    "Encontre a entrada de calibração. Altere só a frequência com nano ou sed e confira a luz do rádio."
   ]
 }

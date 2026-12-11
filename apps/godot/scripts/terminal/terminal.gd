@@ -131,7 +131,7 @@ func conectar(caminho: String = ClienteLabd.caminho_padrao()) -> void:
 		return
 	_abrindo = true
 	_falhou = false
-	_mostrar_aviso("Abrindo terminal…")
+	_mostrar_aviso(Configuracoes.texto("Abrindo terminal…", "Opening terminal…"))
 	if cliente.conectado() or cliente.iniciar(caminho):
 		var t := tamanho_em_celulas()
 		_tamanho_enviado = t
@@ -701,11 +701,14 @@ func _desenhar_barra(cores: Dictionary) -> void:
 func _desenhar_avisos(cores: Dictionary) -> void:
 	var etiqueta := ""
 	if modo.ativo:
-		etiqueta = "SELEÇÃO  setas/hjkl movem · v marca · y copia · Esc sai"
+		etiqueta = Configuracoes.texto("SELEÇÃO  setas/hjkl movem · v marca · y copia · Esc sai",
+			"SELECTION  arrows/hjkl move · v marks · y copies · Esc exits")
 	elif nova_saida:
-		etiqueta = "↓ nova saída abaixo · Shift+End volta ao fim"
+		etiqueta = Configuracoes.texto("↓ nova saída abaixo · Shift+End volta ao fim",
+			"↓ new output below · Shift+End jumps to the end")
 	elif not GradeTerminal.no_fim(grade):
-		etiqueta = "histórico · Shift+End volta ao fim"
+		etiqueta = Configuracoes.texto("histórico · Shift+End volta ao fim",
+			"scrollback · Shift+End jumps to the end")
 	if not etiqueta.is_empty():
 		_etiqueta(etiqueta, cores)
 	if not _aviso.is_empty():

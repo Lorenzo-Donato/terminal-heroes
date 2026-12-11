@@ -132,14 +132,14 @@ func _ready() -> void:
 	npc = _criar_pinguim("peng-npc", centro(mapa.npc), 0)
 	if mapa.aurora != Vector2i.ZERO:
 		aurora = _criar_pinguim("peng-002", centro(mapa.aurora), 0)
-		interativos.append({"nome": "aurora", "ponto": aurora.position, "dica": DICAS["aurora"]})
+		interativos.append({"nome": "aurora", "ponto": aurora.position, "dica": _dica_interacao("aurora")})
 	jogador = _criar_pinguim("peng-000", centro(mapa.inicio), 4)
 	jogador.controlado = teclado_move_jogador
 	_criar_camera()
-	interativos.append({"nome": "npc", "ponto": npc.position, "dica": DICAS["npc"]})
+	interativos.append({"nome": "npc", "ponto": npc.position, "dica": _dica_interacao("npc")})
 	for info in mapa.objetos:
 		if not str(info["interacao"]).is_empty():
-			interativos.append({"nome": info["interacao"], "ponto": centro(info["celula"]), "dica": DICAS[info["interacao"]]})
+			interativos.append({"nome": info["interacao"], "ponto": centro(info["celula"]), "dica": _dica_interacao(info["interacao"])})
 	_criar_interface()
 	_criar_camada_terminal()
 	clima = Clima.new()
@@ -161,6 +161,10 @@ func _ready() -> void:
 func _aquecer_labd() -> void:
 	if not _cliente_labd.conectado():
 		_cliente_labd.iniciar()
+
+
+static func _dica_interacao(nome: String) -> String:
+	return TraducoesEstacao.dica(nome) if Configuracoes.idioma_ativo == "en" else str(DICAS.get(nome, ""))
 
 
 ## A área visível em pixels do jogo: 640x360 em 16:9, mais larga ou mais alta em outras janelas.
@@ -324,7 +328,7 @@ func interagir() -> String:
 			_fala.text = fala_do_npc()
 		"aurora":
 			aurora.direcao = Pinguins.direcao_de(jogador.position - aurora.position)
-			_fala.text = FALA_AURORA_ENTREGUE if progresso.completa(REVISAO) else FALA_AURORA
+			_fala.text = TraducoesEstacao.fala_aurora(progresso.completa(REVISAO)) if Configuracoes.idioma_ativo == "en" else (FALA_AURORA_ENTREGUE if progresso.completa(REVISAO) else FALA_AURORA)
 		"radio":
 			_fala.text = _radio.consultar()
 			if progresso.completa(ObservadorRadio.MISSAO):
@@ -332,7 +336,7 @@ func interagir() -> String:
 			elif missao_atual() == ObservadorRadio.MISSAO:
 				_fala.text += "\n" + GuiaRadio.briefing()
 		_:
-			_fala.text = (FALAS_ABERTA if porta_aberta else FALAS)[nome]
+			_fala.text = TraducoesEstacao.fala(nome, porta_aberta) if Configuracoes.idioma_ativo == "en" else (FALAS_ABERTA if porta_aberta else FALAS)[nome]
 	_caixa.show()
 	roteador.ir(RoteadorEntrada.Contexto.DIALOGO)
 	return nome
@@ -350,14 +354,14 @@ func fala_do_npc() -> String:
 		_fala_pendente = ""
 		return fala
 	if Campanha.concluidas(progresso) == Campanha.MISSOES.size():
-		return FALA_FIM
+		return Configuracoes.texto(FALA_FIM, TraducoesEstacao.FIM)
 	var missao := missao_atual()
 	var crt: Bancada = _bancadas.get("crt")
 	if crt != null and crt.terminal.missao == missao:
 		var dica := proxima_dica(crt)
 		if not dica.is_empty():
 			return dica
-	return GuiaRadio.briefing() if missao == ObservadorRadio.MISSAO else Campanha.APRESENTACAO[missao]
+	return GuiaRadio.briefing() if missao == ObservadorRadio.MISSAO else Campanha.apresentacao(missao)
 
 
 ## A lista de dicas do CRT é compartilhada com o pinguim da entrada.
@@ -456,11 +460,8 @@ func sair_do_terminal() -> void:
 
 ## Cada resposta carrega o contexto ou a validação da bancada que a pediu.
 func _ao_abrir_missao(contexto: Dictionary, bancada: Bancada) -> void:
-	bancada.contexto = contexto.duplicate()
+	bancada.contexto = TraducoesMissao.aplicar(bancada.terminal.missao, contexto)
 	bancada.contexto["missao"] = bancada.terminal.missao
-	if bancada.terminal.missao == ObservadorRadio.MISSAO:
-		bancada.contexto["objetivos"] = GuiaRadio.objetivos(contexto.get("objetivos", []))
-		bancada.contexto["dicas"] = GuiaRadio.dicas()
 	bancada.objetivos.limpar()
 	bancada.proxima_dica = 0
 	bancada.dica = ""
@@ -481,17 +482,22 @@ func _desenhar_painel() -> void:
 	var missao := str(contexto.get("missao", ""))
 	var titulo := str(contexto.get("titulo", ""))
 	var papel := str(contexto.get("papel", ""))
+	if Configuracoes.idioma_ativo == "en":
+		papel = {"Edição": "Editing", "Revisão": "Review"}.get(papel, papel)
 	if not papel.is_empty():
 		titulo += "\n%s · %s" % [papel, contexto.get("usuario", "")]
 	elif titulo.is_empty() and terminal != null and BANCADAS_REVISAO.has(terminal.identidade):
-		titulo = TITULO_REVISAO + "\n" + BANCADAS_REVISAO[terminal.identidade]
+		titulo = Configuracoes.texto(TITULO_REVISAO, "Two-Penguin Review") + "\n" + (
+			TraducoesEstacao.BANCADAS if Configuracoes.idioma_ativo == "en" else BANCADAS_REVISAO)[terminal.identidade]
 	_titulo_objetivo.text = titulo
 	var objetivos: Array = contexto.get("objetivos", [])
 	var linhas := PackedStringArray()
 	for i in objetivos.size():
 		linhas.append(("✓ " if _bancada.objetivos.cumprido(i) else "• ") + str(objetivos[i]))
 	if not missao.is_empty() and progresso.completa(missao):
-		var parabens := GuiaRadio.conclusao() if missao == ObservadorRadio.MISSAO else str(Campanha.PARABENS.get(missao, "Relatório entregue a Aurora."))
+		var parabens := GuiaRadio.conclusao() if missao == ObservadorRadio.MISSAO else (
+			Configuracoes.texto("Relatório entregue a Aurora.", "Report delivered to Aurora.") if missao == REVISAO
+			else Campanha.parabens(missao))
 		linhas.append("\n" + parabens)
 	_lista_objetivo.text = "\n".join(linhas)
 	_dica_objetivo.text = _bancada.dica
@@ -542,7 +548,7 @@ static func _lista_booleana(valores: Variant, quantidade: int) -> bool:
 ## Guarda a conquista e aplica os eventos da campanha quando for uma missão do CRT.
 func concluir_missao(missao: String) -> void:
 	progresso.marcar(missao, true)
-	var titulo := str(Campanha.TITULOS.get(missao, TITULO_REVISAO))
+	var titulo := str(Campanha.TITULOS.get(missao, Configuracoes.texto(TITULO_REVISAO, "Two-Penguin Review")))
 	_comemorar.avisar(Configuracoes.texto("★ Missão concluída: %s ★", "★ Mission complete: %s ★") % titulo, true)
 	if missao == REVISAO:
 		return
@@ -578,6 +584,7 @@ func _ao_evento(evento: EventosMissao.Evento) -> void:
 			EventosMissao.TipoAcao.AVISO_RADIO, EventosMissao.TipoAcao.FALA_RADIO:
 				_radio.avisar(acao.mensagem())
 				if acao.tipo == EventosMissao.TipoAcao.FALA_RADIO:
+					_fala_pendente = acao.mensagem()
 					npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
 
 
@@ -724,6 +731,10 @@ func _criar_camada_terminal() -> void:
 	_lista_objetivo = objetivo.get_node("Coluna/Lista")
 	_dica_objetivo = objetivo.get_node("Coluna/Dica")
 	_pausa = interface.get_node("Pausa/Fundo")
+	_pausa.get_node("Aviso").text = Configuracoes.texto(
+		"PAUSA\n\nEsc ou %s para voltar\nR para reiniciar a missão\nM para o menu principal (o progresso já está salvo)",
+		"PAUSED\n\nEsc or %s to return\nR to restart the mission\nM for the main menu (progress is saved)") % (
+		"Ctrl+Shift+F12" if Controles.funcoes_com_modificador else "F12")
 	_tempo_dica = interface.get_node("TempoDica")
 	_radio.instalar_interface(interface.get_node("Radio/Aviso"))
 	add_child(interface)

@@ -70,8 +70,15 @@ func _testar_saves() -> void:
 	terminal_lido.aplicar()
 	conferir(Controles.funcoes_com_modificador and not Configuracoes.sons_ativos and Configuracoes.idioma_ativo == "en",
 		"perfil de atalhos, áudio e idioma são guardados")
-	conferir(GuiaRadio.dicas()[0].contains("README-en") and GuiaRadio.conclusao().begins_with("The calibration"),
-		"o briefing e a explicação do rádio respeitam o idioma")
+	var radio_en := TraducoesMissao.aplicar("silent-radio", {
+		"titulo": "The Silent Radio", "objetivos": ["", "", "", ""], "dicas": ["", "", "", ""]})
+	conferir(radio_en["dicas"][0].contains("README-en") and GuiaRadio.conclusao().begins_with("The calibration"),
+		"as dicas e a explicação do rádio respeitam o idioma")
+	conferir(Saves.texto(2, pasta) == "Slot 2 — empty" and Campanha.apresentacao("who-am-i").begins_with("Welcome"),
+		"jogos salvos e apresentação da campanha em inglês")
+	conferir(TraducoesMissao.aplicar("forgotten-manual", {
+		"titulo": "x", "objetivos": ["", "", ""], "dicas": ["", "", "", ""]})["objetivos"][0].begins_with("Find the hidden"),
+		"objetivos legados traduzidos sem alterar a validação")
 	conferir(TerminalVivo.estilo_cursor == "barra" and TerminalVivo.purista and not AtalhosTerminal.ctrl_c_copia
 		and ClienteLabd.historico == 50000, "configurações do terminal: aplicadas")
 	conferir(ClienteLabd.comando("Linux", "/x/labd", "", 50000) == PackedStringArray(["/x/labd", "servir", "--historico", "50000"]),
