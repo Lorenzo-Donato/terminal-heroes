@@ -2,6 +2,13 @@
 
 ## [Não lançado]
 
+### The Station Never Sleeps — isolamento inicial
+
+- Saves recebem identidade de campanha e abrem laboratórios Linux distintos; novo jogo, reset e sobrescrita não reutilizam o laboratório de outro slot.
+- Trava por campanha evita duas instâncias concorrentes. A limpeza genérica preserva campanhas e o save JSON usa substituição atômica.
+- Laboratórios parados não são mais recriados silenciosamente para campanhas identificadas. Restauração durável após reinício e descarte dos recursos de campanhas apagadas ainda estão pendentes.
+- Regressão real de isolamento no CI e [plano de continuidade](docs/station-never-sleeps.md).
+
 ### A Living Station
 
 - The Silent Radio mostra falha, sinal fraco, recuperação e operação a partir do Linux, com indicadores, áudio, diálogo e uma vinheta. A observação continua sem PTY e a conquista fica registrada mesmo após uma recaída.
