@@ -37,25 +37,13 @@ const FALAS_ABERTA := {
 	"porta": "Aberta. Dá para passar.",
 	"painel": "ACESSO LIBERADO. A luz está verde.",
 }
-const FALAS_EN := {
-	"porta": "Locked. A sign reads: Server room. Authorized access only.",
-	"painel": "The panel flashes ACCESS DENIED. The controller cannot read its configuration.",
-}
-const FALAS_ABERTA_EN := {
-	"porta": "Open. You can go through.",
-	"painel": "ACCESS GRANTED. The light is green.",
-}
 const REVISAO := "two-penguin-review"
 const TITULO_REVISAO := "Revisão em Dupla"
 const FALA_AURORA := "Aurora · Engenharia de operações\nDeixei um script em /srv/antenas/listar.sh. Na bancada de Edição, copie-o para entrega/ e corrija o filtro para listar as antenas ativas. Na bancada de Revisão, execute a cópia e grave a saída em revisao/relatorio.txt. O roteiro está em /srv/antenas/LEIA-ME.txt."
 const FALA_AURORA_ENTREGUE := "Aurora · Engenharia de operações\nRecebi o relatório. A lista das antenas ativas está conferida e as duas contas assinaram a entrega."
 const BANCADAS_REVISAO := {"pc-edicao": "Edição", "pc-revisao": "Revisão"}
-const FALA_AURORA_EN := "Aurora · Operations engineering\nI left a script in /srv/antenas/listar.sh. At Editing, copy it to entrega/ and correct the filter to list active antennas. At Review, run the copy and save its output to revisao/relatorio.txt. Read /srv/antenas/README-en.txt for the full brief."
-const FALA_AURORA_ENTREGUE_EN := "Aurora · Operations engineering\nI received the report. The active antennas are confirmed, and both accounts have signed the delivery."
-const BANCADAS_REVISAO_EN := {"pc-edicao": "Editing", "pc-revisao": "Review"}
 
 const FALA_FIM := "Você terminou tudo o que a estação precisava! Quer treinar de novo? O CRT abre a Permission Gate, e R na pausa reinicia a missão."
-const FALA_FIM_EN := "You fixed everything the station needed! Want to practice again? The CRT opens The Permission Gate, and R in the pause menu resets the mission."
 const DICAS := {
 	"crt": "E: usar o terminal",
 	"npc": "E: conversar",
@@ -65,16 +53,6 @@ const DICAS := {
 	"porta": "E: abrir a porta",
 	"painel": "E: ler o painel",
 	"radio": "E: consultar o rádio",
-}
-const DICAS_EN := {
-	"crt": "E: use the terminal",
-	"npc": "E: talk",
-	"aurora": "E: talk to Aurora",
-	"pc-edicao": "E: use the Editing bench",
-	"pc-revisao": "E: use the Review bench",
-	"porta": "E: open the door",
-	"painel": "E: read the panel",
-	"radio": "E: check the radio",
 }
 
 ## Semente do mapa: a mesma semente, a mesma estação.
@@ -186,7 +164,7 @@ func _aquecer_labd() -> void:
 
 
 static func _dica_interacao(nome: String) -> String:
-	return str((DICAS_EN if Configuracoes.idioma_ativo == "en" else DICAS).get(nome, ""))
+	return TraducoesEstacao.dica(nome) if Configuracoes.idioma_ativo == "en" else str(DICAS.get(nome, ""))
 
 
 ## A área visível em pixels do jogo: 640x360 em 16:9, mais larga ou mais alta em outras janelas.
@@ -350,10 +328,7 @@ func interagir() -> String:
 			_fala.text = fala_do_npc()
 		"aurora":
 			aurora.direcao = Pinguins.direcao_de(jogador.position - aurora.position)
-			if Configuracoes.idioma_ativo == "en":
-				_fala.text = FALA_AURORA_ENTREGUE_EN if progresso.completa(REVISAO) else FALA_AURORA_EN
-			else:
-				_fala.text = FALA_AURORA_ENTREGUE if progresso.completa(REVISAO) else FALA_AURORA
+			_fala.text = TraducoesEstacao.fala_aurora(progresso.completa(REVISAO)) if Configuracoes.idioma_ativo == "en" else (FALA_AURORA_ENTREGUE if progresso.completa(REVISAO) else FALA_AURORA)
 		"radio":
 			_fala.text = _radio.consultar()
 			if progresso.completa(ObservadorRadio.MISSAO):
@@ -361,8 +336,7 @@ func interagir() -> String:
 			elif missao_atual() == ObservadorRadio.MISSAO:
 				_fala.text += "\n" + GuiaRadio.briefing()
 		_:
-			_fala.text = ((FALAS_ABERTA_EN if porta_aberta else FALAS_EN) if Configuracoes.idioma_ativo == "en"
-				else (FALAS_ABERTA if porta_aberta else FALAS))[nome]
+			_fala.text = TraducoesEstacao.fala(nome, porta_aberta) if Configuracoes.idioma_ativo == "en" else (FALAS_ABERTA if porta_aberta else FALAS)[nome]
 	_caixa.show()
 	roteador.ir(RoteadorEntrada.Contexto.DIALOGO)
 	return nome
@@ -380,7 +354,7 @@ func fala_do_npc() -> String:
 		_fala_pendente = ""
 		return fala
 	if Campanha.concluidas(progresso) == Campanha.MISSOES.size():
-		return Configuracoes.texto(FALA_FIM, FALA_FIM_EN)
+		return Configuracoes.texto(FALA_FIM, TraducoesEstacao.FIM)
 	var missao := missao_atual()
 	var crt: Bancada = _bancadas.get("crt")
 	if crt != null and crt.terminal.missao == missao:
@@ -514,7 +488,7 @@ func _desenhar_painel() -> void:
 		titulo += "\n%s · %s" % [papel, contexto.get("usuario", "")]
 	elif titulo.is_empty() and terminal != null and BANCADAS_REVISAO.has(terminal.identidade):
 		titulo = Configuracoes.texto(TITULO_REVISAO, "Two-Penguin Review") + "\n" + (
-			BANCADAS_REVISAO_EN if Configuracoes.idioma_ativo == "en" else BANCADAS_REVISAO)[terminal.identidade]
+			TraducoesEstacao.BANCADAS if Configuracoes.idioma_ativo == "en" else BANCADAS_REVISAO)[terminal.identidade]
 	_titulo_objetivo.text = titulo
 	var objetivos: Array = contexto.get("objetivos", [])
 	var linhas := PackedStringArray()

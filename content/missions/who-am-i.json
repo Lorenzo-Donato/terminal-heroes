@@ -20,7 +20,7 @@
         "tee",
         "/home/penguin/.bash_aliases"
       ],
-      "entrada": "# Station startup message. Portuguese and English.\nprintf '\\\\n\\\\033[1;32m  Antarctica Station Terminal\\\\033[0m\\\\n'\nprintf '  Leia a mensagem de boas-vindas / Read\\\\n'\nprintf '  the welcome message: cat bem-vindo.txt\\\\n'\nprintf '  Read the English version: cat welcome-en.txt\\\\n'\nprintf '  Objetivos no painel / Objectives on panel\\\\n'\nprintf '  Dica / hint: F1\\\\n\\\\n'\n"
+      "entrada": "# Station startup message. Portuguese and English.\nprintf '\\\\n\\\\033[1;32m  Antarctica Station Terminal\\\\033[0m\\\\n'\nprintf '  Leia a mensagem de boas-vindas / Read\\\\n'\nprintf '  the welcome message: cat bem-vindo.txt\\\\n'\nprintf '  English: cat welcome-en.txt\\\\n'\nprintf '  Objetivos no painel / Objectives on panel\\\\n'\nprintf '  Dica / hint: F1\\\\n\\\\n'\n"
     },
     {
       "como": "penguin",
