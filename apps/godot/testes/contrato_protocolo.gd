@@ -66,7 +66,7 @@ func _conferir_respostas(caminho: String) -> void:
 			"linhas": 24, "objetivos": ["Conferir"], "validavel": true, "dicas": ["Dica"]},
 		"grade": {"sessao": SESSAO, "revisao": 3, "colunas": 2, "linhas": 2},
 		"validacao": {"missao": MISSAO, "sessao": SESSAO, "revisao": 11, "objetivos": [true, false],
-			"completa": false, "observados": [true, false]},
+			"completa": false, "observados": [true, false], "sondas": {"portadora": true}},
 		"busca": {"sessao": SESSAO, "texto": "ação", "linha": 4, "coluna": 2, "comprimento": 4, "indice": 1, "total": 2},
 		"trecho": {"sessao": SESSAO, "de": 4, "linhas": ["ação", "sinal ativo"]},
 		"sessao_encerrada": {"sessao": SESSAO, "codigo": 3},

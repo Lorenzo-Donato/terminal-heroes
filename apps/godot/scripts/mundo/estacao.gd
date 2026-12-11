@@ -151,8 +151,9 @@ func _ready() -> void:
 	_ao_redimensionar_tela()
 	_cliente_labd = ClienteLabd.new()
 	_cliente_labd.mensagem_recebida.connect(_ao_receber_labd)
-	_cliente_labd.desconectado.connect(func(_motivo: String) -> void: _reiniciando = "")
+	_cliente_labd.desconectado.connect(func(_motivo: String) -> void: _finalizar_reinicio())
 	add_child(_cliente_labd)
+	_radio.observador.conectar(_cliente_labd, progresso.completa(ObservadorRadio.MISSAO))
 	if conectar_terminal:
 		_aquecer_labd.call_deferred()
 
@@ -279,6 +280,9 @@ func _ao_mudar_contexto(_anterior: RoteadorEntrada.Contexto, atual: RoteadorEntr
 	var painel_no_terminal := no_terminal and (not TerminalVivo.purista or not _tempo_dica.is_stopped())
 	objetivo.visible = tem_objetivo() and (atual == RoteadorEntrada.Contexto.EXPLORACAO or painel_no_terminal)
 	_dica_terminal.visible = not TerminalVivo.purista
+	_dica_terminal.text = Controles.rotulo_funcoes() + Configuracoes.texto(
+		"  dica · estação · tela cheia · pausa  |  Ctrl+Shift+H atalhos",
+		"  hint · station · full screen · pause  |  Ctrl+Shift+H shortcuts")
 
 
 ## O interativo mais perto dos pés do jogador, dentro do alcance, ou {}.
@@ -323,6 +327,10 @@ func interagir() -> String:
 			_fala.text = FALA_AURORA_ENTREGUE if progresso.completa(REVISAO) else FALA_AURORA
 		"radio":
 			_fala.text = _radio.consultar()
+			if progresso.completa(ObservadorRadio.MISSAO):
+				_fala.text += "\n" + GuiaRadio.conclusao()
+			elif missao_atual() == ObservadorRadio.MISSAO:
+				_fala.text += "\n" + GuiaRadio.briefing()
 		_:
 			_fala.text = (FALAS_ABERTA if porta_aberta else FALAS)[nome]
 	_caixa.show()
@@ -349,7 +357,7 @@ func fala_do_npc() -> String:
 		var dica := proxima_dica(crt)
 		if not dica.is_empty():
 			return dica
-	return Campanha.APRESENTACAO[missao]
+	return GuiaRadio.briefing() if missao == ObservadorRadio.MISSAO else Campanha.APRESENTACAO[missao]
 
 
 ## A lista de dicas do CRT é compartilhada com o pinguim da entrada.
@@ -359,7 +367,7 @@ func proxima_dica(bancada: Bancada) -> String:
 		return ""
 	var indice := bancada.proxima_dica
 	bancada.proxima_dica = (indice + 1) % dicas.size()
-	return "Dica %d de %d: %s" % [indice + 1, dicas.size(), dicas[indice]]
+	return Configuracoes.texto("Dica %d de %d: %s", "Hint %d of %d: %s") % [indice + 1, dicas.size(), dicas[indice]]
 
 
 ## F1 mostra a próxima dica da bancada em uso.
@@ -450,6 +458,9 @@ func sair_do_terminal() -> void:
 func _ao_abrir_missao(contexto: Dictionary, bancada: Bancada) -> void:
 	bancada.contexto = contexto.duplicate()
 	bancada.contexto["missao"] = bancada.terminal.missao
+	if bancada.terminal.missao == ObservadorRadio.MISSAO:
+		bancada.contexto["objetivos"] = GuiaRadio.objetivos(contexto.get("objetivos", []))
+		bancada.contexto["dicas"] = GuiaRadio.dicas()
 	bancada.objetivos.limpar()
 	bancada.proxima_dica = 0
 	bancada.dica = ""
@@ -480,7 +491,7 @@ func _desenhar_painel() -> void:
 	for i in objetivos.size():
 		linhas.append(("✓ " if _bancada.objetivos.cumprido(i) else "• ") + str(objetivos[i]))
 	if not missao.is_empty() and progresso.completa(missao):
-		var parabens := str(Campanha.PARABENS.get(missao, "Relatório entregue a Aurora."))
+		var parabens := GuiaRadio.conclusao() if missao == ObservadorRadio.MISSAO else str(Campanha.PARABENS.get(missao, "Relatório entregue a Aurora."))
 		linhas.append("\n" + parabens)
 	_lista_objetivo.text = "\n".join(linhas)
 	_dica_objetivo.text = _bancada.dica
@@ -498,6 +509,8 @@ func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
 		return
 	var novos := bancada.objetivos.atualizar(estado["objetivos"], estado.get("observados", []))
 	if bancada == _bancada:
+		if not novos.is_empty():
+			_radio.sons.tocar(SonsEstacao.Efeito.OBJETIVO)
 		for i in novos:
 			_comemorar.avisar("✓ " + str(objetivos[i]))
 			_ao_evento(EventosMissao.Evento.new(missao, EventosMissao.Gatilho.OBJETIVO_CONCLUIDO, i))
@@ -530,7 +543,7 @@ static func _lista_booleana(valores: Variant, quantidade: int) -> bool:
 func concluir_missao(missao: String) -> void:
 	progresso.marcar(missao, true)
 	var titulo := str(Campanha.TITULOS.get(missao, TITULO_REVISAO))
-	_comemorar.avisar("★ Missão concluída: %s ★" % titulo, true)
+	_comemorar.avisar(Configuracoes.texto("★ Missão concluída: %s ★", "★ Mission complete: %s ★") % titulo, true)
 	if missao == REVISAO:
 		return
 	npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
@@ -559,11 +572,11 @@ func _ao_evento(evento: EventosMissao.Evento) -> void:
 	for acao in EventosMissao.acoes(evento):
 		match acao.tipo:
 			EventosMissao.TipoAcao.AVISO:
-				_comemorar.avisar(acao.valor)
+				_comemorar.avisar(acao.mensagem())
 			EventosMissao.TipoAcao.FALA:
-				_fala_pendente = acao.valor
+				_fala_pendente = acao.mensagem()
 			EventosMissao.TipoAcao.AVISO_RADIO, EventosMissao.TipoAcao.FALA_RADIO:
-				_radio.avisar(acao.valor)
+				_radio.avisar(acao.mensagem())
 				if acao.tipo == EventosMissao.TipoAcao.FALA_RADIO:
 					npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
 
@@ -581,6 +594,8 @@ func reiniciar_missao() -> void:
 	if not _cliente_labd.conectado() and not _cliente_labd.iniciar():
 		return
 	_reiniciando = missao
+	if missao == ObservadorRadio.MISSAO:
+		_radio.observador.preparando(true)
 	if terminal != null and terminal.sessao > 0:
 		terminal.reiniciar_missao()
 	else:
@@ -594,11 +609,17 @@ func _ao_receber_labd(mensagem: Dictionary) -> void:
 		"missao_reiniciada":
 			if mensagem.get("missao", "") == _reiniciando:
 				_repor_progresso(_reiniciando)
-				_reiniciando = ""
+				_finalizar_reinicio()
 		"erro":
 			if not mensagem.has("terminal") and not mensagem.has("sessao"):
-				_reiniciando = ""
+				_finalizar_reinicio()
 				_comemorar.avisar(str(mensagem.get("motivo", "")))
+
+
+func _finalizar_reinicio() -> void:
+	if _reiniciando == ObservadorRadio.MISSAO:
+		_radio.observador.preparando(false)
+	_reiniciando = ""
 
 
 func _repor_progresso(missao: String) -> void:
@@ -704,7 +725,7 @@ func _criar_camada_terminal() -> void:
 	_dica_objetivo = objetivo.get_node("Coluna/Dica")
 	_pausa = interface.get_node("Pausa/Fundo")
 	_tempo_dica = interface.get_node("TempoDica")
-	_radio.aviso = interface.get_node("Radio/Aviso")
+	_radio.instalar_interface(interface.get_node("Radio/Aviso"))
 	add_child(interface)
 	objetivo.minimum_size_changed.connect(func() -> void:
 		objetivo.reset_size()

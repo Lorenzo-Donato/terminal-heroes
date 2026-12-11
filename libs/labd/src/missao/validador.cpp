@@ -41,20 +41,27 @@ std::string normalizado(const std::string& caminho) {
 
 bool vigiada(const Verificacao& v) { return v.passo.como == "root" && !v.segueLinks; }
 
+void incluirCaminhos(const Verificacao& v, std::vector<std::string>& caminhos) {
+    if (!vigiada(v)) {
+        return;
+    }
+    for (std::size_t i = 1; i < v.passo.comando.size(); ++i) {
+        const auto& arg = v.passo.comando[i];
+        if (caminhoDoJogador(arg) && std::find(caminhos.begin(), caminhos.end(), arg) == caminhos.end()) {
+            caminhos.push_back(arg);
+        }
+    }
+}
+
 std::vector<std::string> caminhosVigiados(const Manifesto& manifesto) {
     std::vector<std::string> caminhos;
     for (const Objetivo& objetivo : manifesto.objetivos) {
         for (const Verificacao& v : objetivo.verificacoes) {
-            if (!vigiada(v)) {
-                continue;
-            }
-            for (std::size_t i = 1; i < v.passo.comando.size(); ++i) {
-                const std::string& a = v.passo.comando[i];
-                if (caminhoDoJogador(a) && std::find(caminhos.begin(), caminhos.end(), a) == caminhos.end()) {
-                    caminhos.push_back(a);
-                }
-            }
+            incluirCaminhos(v, caminhos);
         }
+    }
+    for (const auto& [id, v] : manifesto.sondas) {
+        incluirCaminhos(v, caminhos);
     }
     return caminhos;
 }
@@ -126,12 +133,16 @@ std::optional<bool> observar(laboratorio::Laboratorio& lab, const Verificacao& v
     return r.codigo == 0 && (!verificacao.saida || r.saida == *verificacao.saida);
 }
 
+std::optional<bool> observarProtegido(laboratorio::Laboratorio& lab, const Verificacao& v, const Caminhos& caminhos) {
+    if (usaDesviado(v, caminhos.desviados)) {
+        return caminhos.confiavel ? std::optional<bool>(false) : std::nullopt;
+    }
+    return observar(lab, v);
+}
+
 std::optional<bool> observarObjetivo(laboratorio::Laboratorio& lab, const Objetivo& objetivo, const Caminhos& caminhos) {
     for (const Verificacao& v : objetivo.verificacoes) {
-        if (usaDesviado(v, caminhos.desviados)) {
-            return caminhos.confiavel ? std::optional<bool>(false) : std::nullopt;
-        }
-        if (const auto aprovado = observar(lab, v); aprovado != true) {
+        if (const auto aprovado = observarProtegido(lab, v, caminhos); aprovado != true) {
             return aprovado;
         }
     }
@@ -151,6 +162,11 @@ ResultadoValidacao validar(laboratorio::Laboratorio& lab, const Manifesto& manif
         const auto observado = observarObjetivo(lab, objetivo, caminhos);
         resultado.objetivos.push_back(observado.value_or(false));
         resultado.observados.push_back(observado.has_value());
+    }
+    for (const auto& [id, v] : manifesto.sondas) {
+        if (const auto observado = observarProtegido(lab, v, caminhos); observado.has_value()) {
+            resultado.sondas.emplace(id, *observado);
+        }
     }
     resultado.completa = manifesto.validavel() &&
         std::all_of(resultado.objetivos.begin(), resultado.objetivos.end(), [](bool feito) { return feito; });

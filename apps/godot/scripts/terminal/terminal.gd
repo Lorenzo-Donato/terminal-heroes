@@ -57,6 +57,9 @@ static var purista := false
 var cliente: ClienteLabd
 var sessao := 0
 var grade := {}
+var _fundo: Node2D
+var _linhas_renderizadas: Array[Node2D] = []
+var _contraste_desenhado := alto_contraste
 const CENA_BUSCA := preload("res://cenas/terminal/busca.tscn")
 
 var busca: BuscaTerminal
@@ -100,6 +103,11 @@ func _init() -> void:
 func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
 	clip_contents = true
+	_fundo = Node2D.new()
+	_fundo.show_behind_parent = true
+	_fundo.draw.connect(_desenhar_fundo)
+	add_child(_fundo)
+	resized.connect(_fundo.queue_redraw)
 	_fonte = _fonte_mono(400)
 	_fonte_negrito = _fonte_mono(700)
 	if tamanho_fonte <= 0:
@@ -241,6 +249,7 @@ func mudar_fonte(tamanho: int) -> void:
 		return
 	tamanho_fonte = tamanho
 	_medir_celula()
+	_atualizar_linhas([])
 	_ao_redimensionar()
 	queue_redraw()
 	fonte_mudou.emit(tamanho)
@@ -324,7 +333,9 @@ func _mensagem_da_sessao(tipo: String, mensagem: Dictionary) -> void:
 
 
 func _nova_grade(mensagem: Dictionary) -> void:
+	var anterior: Array = grade.get("conteudo", [])
 	grade = mensagem
+	_atualizar_linhas(anterior)
 	var rolagem = grade.get("rolagem", {})
 	var total := int(rolagem.get("total", 0)) if rolagem is Dictionary else 0
 	if GradeTerminal.no_fim(grade):
@@ -518,6 +529,11 @@ func _posicao_na_grade(ponto: Vector2) -> Vector2i:
 
 ## O cursor só pisca (e só pede redesenho) com foco e se o jogador quiser.
 func _process(delta: float) -> void:
+	if _contraste_desenhado != alto_contraste:
+		_contraste_desenhado = alto_contraste
+		_fundo.queue_redraw()
+		_atualizar_linhas([])
+		queue_redraw()
 	if not cursor_pisca or not has_focus():
 		if not _cursor_aceso:
 			_cursor_aceso = true
@@ -530,15 +546,42 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+func _desenhar_fundo() -> void:
+	_fundo.draw_rect(Rect2(Vector2.ZERO, size), tema()["fundo"])
+
+
+## Cada linha conserva os próprios comandos de desenho. Cursor, seleção e avisos ficam na frente.
+func _atualizar_linhas(anterior: Array) -> void:
+	var conteudo: Array = grade.get("conteudo", [])
+	while _linhas_renderizadas.size() > conteudo.size():
+		var excedente: Node2D = _linhas_renderizadas.pop_back()
+		excedente.hide()
+		excedente.queue_free()
+	for i in conteudo.size():
+		if i == _linhas_renderizadas.size():
+			var nova := Node2D.new()
+			nova.show_behind_parent = true
+			nova.draw.connect(_desenhar_linha.bind(nova, i))
+			add_child(nova)
+			_linhas_renderizadas.append(nova)
+		var linha := _linhas_renderizadas[i]
+		linha.position = Vector2(MARGEM, MARGEM + i * _celula.y)
+		if i >= anterior.size() or anterior[i] != conteudo[i]:
+			linha.queue_redraw()
+
+
+func _desenhar_linha(alvo: Node2D, indice: int) -> void:
+	var cores := tema()
+	var conteudo: Array = grade.get("conteudo", [])
+	if indice >= conteudo.size():
+		return
+	for trecho in conteudo[indice]:
+		_desenhar_trecho(alvo, trecho, cores)
+
+
 func _draw() -> void:
 	var cores := tema()
-	draw_rect(Rect2(Vector2.ZERO, size), cores["fundo"])
 	draw_set_transform(Vector2.ONE * MARGEM)
-	var linha := 0
-	for trechos in grade.get("conteudo", []):
-		for trecho in trechos:
-			_desenhar_trecho(trecho, linha, cores)
-		linha += 1
 	_desenhar_achado(cores)
 	_desenhar_selecao(cores)
 	if modo.ativo:
@@ -552,7 +595,7 @@ func _draw() -> void:
 		_desenhar_referencia(cores)
 
 
-func _desenhar_trecho(trecho: Dictionary, linha: int, cores: Dictionary) -> void:
+func _desenhar_trecho(alvo: CanvasItem, trecho: Dictionary, cores: Dictionary) -> void:
 	var estilo := int(trecho.get("e", 0))
 	var frente := ProtocoloLabd.cor(trecho.get("f"), cores["texto"])
 	var fundo := ProtocoloLabd.cor(trecho.get("b"), cores["fundo"])
@@ -562,20 +605,20 @@ func _desenhar_trecho(trecho: Dictionary, linha: int, cores: Dictionary) -> void
 		fundo = troca
 	var largura := int(trecho.get("l", 1))
 	var texto := str(trecho.get("t", ""))
-	var origem := Vector2(int(trecho.get("c", 0)) * _celula.x, linha * _celula.y)
+	var origem := Vector2(int(trecho.get("c", 0)) * _celula.x, 0)
 	var extensao := Vector2(texto.length() * largura * _celula.x, _celula.y)
 	if fundo != cores["fundo"]:
-		draw_rect(Rect2(origem, extensao), fundo)
+		alvo.draw_rect(Rect2(origem, extensao), fundo)
 	var fonte := _fonte_negrito if estilo & NEGRITO else _fonte
 	if largura == 1 and _avanco_exato and _so_ascii(texto):
-		draw_string(fonte, origem + Vector2(0, _ascendente), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho_fonte, frente)
+		alvo.draw_string(fonte, origem + Vector2(0, _ascendente), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho_fonte, frente)
 	else:
 		for i in texto.length():
 			var posicao := origem + Vector2(i * largura * _celula.x, _ascendente)
-			draw_string(fonte, posicao, texto[i], HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho_fonte, frente)
+			alvo.draw_string(fonte, posicao, texto[i], HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho_fonte, frente)
 	if estilo & SUBLINHADO:
 		var y := origem.y + _celula.y - 1
-		draw_line(Vector2(origem.x, y), Vector2(origem.x + extensao.x, y), frente)
+		alvo.draw_line(Vector2(origem.x, y), Vector2(origem.x + extensao.x, y), frente)
 
 
 static func _so_ascii(texto: String) -> bool:
@@ -682,7 +725,7 @@ func _etiqueta(texto: String, cores: Dictionary) -> void:
 
 
 func _desenhar_referencia(cores: Dictionary) -> void:
-	var itens: Array = AtalhosTerminal.REFERENCIA_TEXTO
+	var itens: Array = AtalhosTerminal.referencia()
 	# Cabe na altura do terminal acoplado: a letra encolhe antes de a lista sair da caixa.
 	var tamanho := clampi(int((size.y - 16.0) / (itens.size() + 1) / 1.3), 7, maxi(7, tamanho_fonte - 1))
 	var altura_linha := _fonte.get_height(tamanho) + 1.0
@@ -690,7 +733,7 @@ func _desenhar_referencia(cores: Dictionary) -> void:
 	draw_rect(caixa, cores["fundo"])
 	draw_rect(caixa, cores["cursor"], false, 1.0)
 	var y := caixa.position.y + 4.0 + _fonte.get_ascent(tamanho)
-	draw_string(_fonte_negrito, Vector2(caixa.position.x + 8, y), "Atalhos do terminal (qualquer tecla fecha)",
+	draw_string(_fonte_negrito, Vector2(caixa.position.x + 8, y), Configuracoes.texto("Atalhos do terminal (qualquer tecla fecha)", "Terminal shortcuts (any key closes)"),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, cores["cursor"])
 	var coluna := caixa.position.x + minf(caixa.size.x * 0.42, 230.0)
 	for item in itens:

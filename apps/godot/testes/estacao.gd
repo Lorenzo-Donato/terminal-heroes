@@ -333,7 +333,7 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 			elif missao == "silent-radio":
 				conferir(_estacao.clima.atual == Clima.LIMPO, "The Silent Radio concluída: a tempestade passa")
 		_apertar(KEY_F10)
-		conferir(_estacao._radio.consultar().contains("desconhecido"), "sair da missão invalida a leitura do rádio")
+		conferir(_estacao._radio.consultar().contains("sem sinal"), "seguir a campanha conserva a leitura do rádio")
 		conferir(_estacao.porta_aberta and _portao(porta).aberto, "Permission Gate concluída: o portão abre")
 		conferir(_painel().luz.color == Objeto.LUZ_LIBERADO, "a luz do painel fica verde")
 		conferir(Campanha.concluidas(Progresso.carregar(PROGRESSO)) == Campanha.MISSOES.size(), "o progresso de todas as missões fica salvo")
@@ -395,7 +395,9 @@ func _conferir_radio(j: Pinguim) -> void:
 	_validar_radio(t, false)
 	conferir(radio.objeto.luz.color == Objeto.LUZ_TRANCADO, "indicador vermelho quando o rádio está sem sinal")
 	_validar_radio(t, true)
-	conferir(radio.objeto.luz.color == Objeto.LUZ_LIBERADO and not _estacao.progresso.completa(t.missao),
+	conferir(radio.consultar().contains("recuperando"), "a primeira leitura nominal indica recuperação")
+	_validar_radio(t, true)
+	conferir(radio._vinheta.visible and radio.objeto.luz.color == Objeto.LUZ_LIBERADO and not _estacao.progresso.completa(t.missao),
 		"a frequência restaura o rádio antes que o relatório esteja pronto")
 	var camada := radio.aviso.get_parent() as CanvasLayer
 	conferir(radio.aviso.is_visible_in_tree() and radio.aviso.text.contains("Técnico: ouvi a base") and
@@ -412,6 +414,7 @@ func _conferir_radio(j: Pinguim) -> void:
 		"interagir com o rádio mostra o estado atual")
 	_estacao.fechar_fala()
 	j.position = antes
+	_validar_radio(t, true)
 	_validar_radio(t, true)
 	conferir(radio.objeto.luz.color == Objeto.LUZ_LIBERADO, "restaurar a frequência volta a ligar o rádio")
 	_conferir_dupla(t, j)

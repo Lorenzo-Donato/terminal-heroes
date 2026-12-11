@@ -81,6 +81,14 @@
         "/home/penguin/radio/LEIA-ME.txt"
       ],
       "entrada": "A tempestade derrubou o rádio da base. O\nregistro dele fica em\n/srv/radio/registro.log, mas tem linha\ndemais para ler uma por uma: deixe os\ncomandos procurarem por você.\n\nO técnico pediu:\n  1. só as linhas de erro, em ~/erros.log\n  2. quantos erros foram, em ~/total.txt\n  3. qual antena falhou mais vezes, em\n     ~/antena.txt\n  4. a frequência certa em\n     ~/radio/radio.conf (ela está no\n     registro)\n\nComandos que ajudam: grep, wc, head, sed ou\nnano. O | liga a saída de um à entrada do\noutro.\n"
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "tee",
+        "/home/penguin/radio/README-en.txt"
+      ],
+      "entrada": "The storm took the radio off the air. The\nradio log is in /srv/radio/registro.log.\nUse the terminal to find patterns in it.\n\nOperations needs:\n  1. error lines only, in ~/erros.log\n  2. the error count in ~/total.txt\n  3. the antenna with the most faults in\n     ~/antena.txt\n  4. the calibration frequency in\n     ~/radio/radio.conf. Keep the other\n     settings intact.\n\nTry head, grep, wc, and an editor such as\nnano. A pipe sends the output of one\ncommand to the next command.\n"
     }
   ],
   "objetivos": [
@@ -143,6 +151,18 @@
           "espera": "sucesso"
         }
       ]
+    }
+  ],
+  "sondas": [
+    {
+      "id": "portadora",
+      "como": "penguin",
+      "comando": [
+        "awk",
+        "/^frequencia=/ { total++; correta = ($0 == \"frequencia=147.30\") } END { exit !(total == 1 && correta) }",
+        "/home/penguin/radio/radio.conf"
+      ],
+      "espera": "sucesso"
     }
   ],
   "dicas": [

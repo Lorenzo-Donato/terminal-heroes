@@ -35,7 +35,7 @@ func _process(delta: float) -> bool:
 		return _terminar(false, "falha do labd: " + _falha)
 	if _tempo > PRAZO_SEGUNDOS:
 		if _etapa == 14:
-			return _terminar(false, "prazo esgotado na Revisão em Dupla: " + _checkpoint)
+			return _terminar(false, "prazo esgotado na estação: " + _checkpoint)
 		return _terminar(false, "prazo esgotado na etapa %d; tela:\n%s" % [_etapa, _terminal.texto_visivel()])
 	if _etapa == 14:
 		return false
@@ -237,7 +237,42 @@ func _reabrir_e_reiniciar(e: Estacao, edicao: TerminalVivo, revisao: TerminalViv
 		"test ! -e revisao/relatorio.txt && echo LIMPO-$((6*7))")
 	if not await _esperar(func() -> bool: return nova_edicao.texto_visivel().contains("\nLIMPO-42"), "confirmar que o reinício removeu as duas entregas"):
 		return
-	_terminar(true, "Treino, Permission Gate e Revisão em Dupla (duas contas, PTYs, autoria, persistência e reinício)")
+	await _testar_radio(e)
+
+
+func _testar_radio(e: Estacao) -> void:
+	const ESTADO := EstadoEquipamento.Estado
+	_tempo = 0.0
+	e.sair_do_terminal()
+	e.abrir_terminal(ObservadorRadio.MISSAO)
+	var t := e.terminal
+	var equipamento := e._radio.observador.equipamento
+	var houve_recuperacao: Array[bool] = []
+	equipamento.mudou.connect(func(_antes: int, atual: int) -> void:
+		if atual == ESTADO.EM_RECUPERACAO:
+			houve_recuperacao.append(true))
+	if not await _esperar(func() -> bool: return equipamento.estado == ESTADO.INOPERANTE, "observar o rádio fora do ar"):
+		return
+	_digitar_em(t, "sed -i -e 's/142[.]80/147.30/' -e 's/potencia=alta/potencia=baixa/' ~/radio/radio.conf")
+	e.sair_do_terminal()
+	if not await _esperar(func() -> bool: return equipamento.estado == ESTADO.DEGRADADO, "observar portadora com configuração parcial"):
+		return
+	e.abrir_terminal(ObservadorRadio.MISSAO)
+	_digitar_em(t, "grep ' ERRO ' /srv/radio/registro.log > ~/erros.log; wc -l < ~/erros.log > ~/total.txt; " +
+		"echo norte > ~/antena.txt; sed -i 's/potencia=baixa/potencia=alta/' ~/radio/radio.conf")
+	e.sair_do_terminal()
+	if not await _esperar(func() -> bool: return (equipamento.estado == ESTADO.OPERACIONAL
+			and e.progresso.completa(ObservadorRadio.MISSAO)), "confirmar o reparo e registrar a missão fora do terminal"):
+		return
+	e.abrir_terminal(ObservadorRadio.MISSAO)
+	_digitar_em(t, "sed -i 's/147[.]30/142.80/' ~/radio/radio.conf; exit")
+	if not await _esperar(func() -> bool: return e.terminal == null and equipamento.estado == ESTADO.INOPERANTE,
+			"observar a recaída depois do exit"):
+		return
+	if houve_recuperacao.size() != 1 or not Progresso.carregar(_arquivo_dupla).completa(ObservadorRadio.MISSAO):
+		_terminar(false, "a recaída precisa preservar a conquista e o reparo deve ter uma única recuperação")
+		return
+	_terminar(true, "Treino, Permission Gate, Revisão em Dupla e rádio (degradação, recuperação e recaída sem PTY)")
 
 
 func _esperar(condicao: Callable, descricao: String) -> bool:

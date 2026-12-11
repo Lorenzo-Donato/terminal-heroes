@@ -50,6 +50,19 @@ const REFERENCIA_TEXTO := [
 ]
 
 
+static func referencia() -> Array:
+	var itens := REFERENCIA_TEXTO.duplicate(true)
+	itens[8][0] = Controles.rotulo_funcoes()
+	if Configuracoes.idioma_ativo == "en":
+		var acoes := ["copy / paste", "search scrollback", "keyboard selection", "scroll a page",
+			"scroll a line", "scroll to top / end", "increase / decrease / reset font size",
+			"purist mode", "hint / station / full screen / pause", "close this reference"]
+		for i in itens.size():
+			itens[i][1] = acoes[i]
+		itens[2][0] = "Ctrl+Shift+Space"
+	return itens
+
+
 ## O atalho da tecla, ou "" se ela deve ir ao programa. tem_historico: há linhas acima da tela
 ## (fora da tela alternativa).
 static func acao(evento: InputEventKey, tem_selecao: bool, tem_historico := true) -> String:

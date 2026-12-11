@@ -303,6 +303,7 @@ std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estad
     if (!estado.observados.empty()) {
         resposta["observados"] = estado.observados;
     }
+    resposta["sondas"] = estado.sondas;
     return resposta.dump();
 }
 

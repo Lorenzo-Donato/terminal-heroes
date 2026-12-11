@@ -2,7 +2,7 @@ class_name EventosMissao
 extends RefCounted
 ## A Godot traduz observações do labd em eventos da estação. As regras e as ações são locais.
 
-enum Gatilho { OBJETIVO_CONCLUIDO, MISSAO_CONCLUIDA, RADIO_RESTAURADO, RADIO_INDISPONIVEL }
+enum Gatilho { OBJETIVO_CONCLUIDO, MISSAO_CONCLUIDA, RADIO_RESTAURADO, RADIO_INDISPONIVEL, RADIO_DEGRADADO, RADIO_RECUPERANDO }
 enum TipoAcao { ABRIR_SERVIDOR, DEFINIR_CLIMA, AVISO, FALA, AVISO_RADIO, FALA_RADIO }
 
 
@@ -22,7 +22,7 @@ class Evento:
 		match gatilho:
 			Gatilho.OBJETIVO_CONCLUIDO:
 				return objetivo >= 0
-			Gatilho.MISSAO_CONCLUIDA, Gatilho.RADIO_RESTAURADO, Gatilho.RADIO_INDISPONIVEL:
+			Gatilho.MISSAO_CONCLUIDA, Gatilho.RADIO_RESTAURADO, Gatilho.RADIO_INDISPONIVEL, Gatilho.RADIO_DEGRADADO, Gatilho.RADIO_RECUPERANDO:
 				return objetivo == -1
 		return false
 
@@ -30,10 +30,15 @@ class Evento:
 class Acao:
 	var tipo: TipoAcao
 	var valor: String
+	var ingles: String
 
-	func _init(acao: TipoAcao, argumento := "") -> void:
+	func _init(acao: TipoAcao, argumento := "", traducao := "") -> void:
 		tipo = acao
 		valor = argumento
+		ingles = traducao
+
+	func mensagem() -> String:
+		return Configuracoes.texto(valor, ingles) if not ingles.is_empty() else valor
 
 	func valida() -> bool:
 		match tipo:
@@ -76,22 +81,28 @@ class Estado:
 static var _regras: Array[Regra] = [
 	Regra.new(Evento.new("before-the-storm", Gatilho.MISSAO_CONCLUIDA), [
 		Acao.new(TipoAcao.DEFINIR_CLIMA, Clima.TEMPESTADE),
-		Acao.new(TipoAcao.AVISO, "Lá fora, a nevasca começou.\nO rádio da base chiou e ficou mudo."),
-		Acao.new(TipoAcao.FALA, "Viu a nevasca? Bem na hora do backup! Mas o rádio caiu com a tempestade. Volta ao CRT, precisamos dele de novo."),
+		Acao.new(TipoAcao.AVISO, "Lá fora, a nevasca começou.\nO rádio da base chiou e ficou mudo.", "The blizzard has started.\nThe station radio crackled and went silent."),
+		Acao.new(TipoAcao.FALA, "Viu a nevasca? Bem na hora do backup! Mas o rádio caiu com a tempestade. Volta ao CRT, precisamos dele de novo.", "The blizzard knocked out the radio just after the backup. Return to the CRT to investigate."),
 	]),
 	Regra.new(Evento.new("silent-radio", Gatilho.OBJETIVO_CONCLUIDO, 0), [
-		Acao.new(TipoAcao.AVISO, "O registro mostra os erros: a antena perde o sinal o tempo todo."),
+		Acao.new(TipoAcao.AVISO, "O registro mostra os erros: a antena perde o sinal o tempo todo.", "The error log shows repeated signal loss at the antenna."),
 	]),
 	Regra.new(Evento.new("silent-radio", Gatilho.MISSAO_CONCLUIDA), [
 		Acao.new(TipoAcao.DEFINIR_CLIMA, Clima.LIMPO),
-		Acao.new(TipoAcao.AVISO, "A tempestade passou."),
-		Acao.new(TipoAcao.FALA, "Relatório conferido. Agora só falta a porta do servidor, que travou com essa confusão toda."),
+		Acao.new(TipoAcao.AVISO, "A tempestade passou.", "The storm has passed."),
+		Acao.new(TipoAcao.FALA, "Relatório conferido. Agora só falta a porta do servidor, que travou com essa confusão toda.", "Report confirmed. The server door is still locked after the storm."),
 	]),
 	Regra.new(Evento.new("silent-radio", Gatilho.RADIO_RESTAURADO), [
-		Acao.new(TipoAcao.FALA_RADIO, "Técnico: ouvi a base! O rádio voltou em 147.30 MHz."),
+		Acao.new(TipoAcao.FALA_RADIO, "Técnico: ouvi a base! O rádio voltou em 147.30 MHz.", "Technician: I hear the station! Radio is back on 147.30 MHz."),
 	]),
 	Regra.new(Evento.new("silent-radio", Gatilho.RADIO_INDISPONIVEL), [
-		Acao.new(TipoAcao.AVISO_RADIO, "Rádio sem sinal. Confira a frequência."),
+		Acao.new(TipoAcao.AVISO_RADIO, "Rádio sem sinal. Confira a frequência.", "Radio off air. Check the frequency."),
+	]),
+	Regra.new(Evento.new("silent-radio", Gatilho.RADIO_DEGRADADO), [
+		Acao.new(TipoAcao.AVISO_RADIO, "Sinal fraco. Confira o restante de radio.conf.", "Weak signal. Check the remaining settings in radio.conf."),
+	]),
+	Regra.new(Evento.new("silent-radio", Gatilho.RADIO_RECUPERANDO), [
+		Acao.new(TipoAcao.AVISO_RADIO, "Sinal localizado. Confirmando estabilidade…", "Signal found. Checking stability…"),
 	]),
 	Regra.new(Evento.new(Campanha.PORTA, Gatilho.MISSAO_CONCLUIDA), [
 		Acao.new(TipoAcao.ABRIR_SERVIDOR),

@@ -109,6 +109,17 @@ std::vector<TerminalMissao> terminaisDe(const json& j) {
     return terminais;
 }
 
+std::map<std::string, Verificacao> sondasDe(const json& j) {
+    std::map<std::string, Verificacao> sondas;
+    for (const json& item : lista(j, "sondas")) {
+        const auto id = texto(item, "id");
+        if (!nucleo::hostValido(id) || !sondas.emplace(id, verificacaoDe(item)).second) {
+            throw ErroManifesto("identidade de sonda inválida ou duplicada: " + id);
+        }
+    }
+    return sondas;
+}
+
 Objetivo objetivoDe(const json& j) {
     if (j.is_string()) {
         return {j.get<std::string>(), {}};
@@ -167,6 +178,7 @@ Manifesto lerManifesto(std::string_view conteudo) {
         m.dicas.push_back(dica.get<std::string>());
     }
     m.terminais = terminaisDe(j);
+    m.sondas = sondasDe(j);
     if (m.objetivos.empty()) {
         throw ErroManifesto("manifesto sem objetivos: " + m.nome);
     }

@@ -128,7 +128,7 @@ func _testar_roteador() -> void:
 	r.mudou.connect(func(a: int, b: int) -> void: mudancas.append([a, b]))
 	conferir(r.atual == C.EXPLORACAO and r.movimento_livre() and r.nome() == "Exploration", "começa explorando")
 	conferir(r.acao(_tecla(KEY_E)) == "interagir" and r.acao(_tecla(KEY_ESCAPE)) == "pausar", "E interage, Esc pausa")
-	conferir(r.acao(_tecla(KEY_F10)) == "" and r.acao(_tecla(KEY_W)) == "", "F10 e andar não são ações do roteador na exploração")
+	conferir(r.acao(_tecla(KEY_F1)) == "dica" and r.acao(_tecla(KEY_F10)) == "", "F1 consulta dicas na exploração")
 	conferir(r.ir(C.DIALOGO) and not r.movimento_livre(), "diálogo segura o pinguim")
 	conferir(r.acao(_tecla(KEY_E)) == "fechar" and r.acao(_tecla(KEY_ESCAPE)) == "fechar", "E ou Esc fecham a fala")
 	conferir(r.acao(_tecla(KEY_F12)) == "pausar", "F12 pausa no diálogo")
@@ -139,6 +139,7 @@ func _testar_roteador() -> void:
 	conferir(r.acao(_tecla(KEY_F11)) == "terminal_alternar" and r.acao(_tecla(KEY_F10)) == "terminal_sair", "F11 e F10 no terminal")
 	conferir(r.acao(_tecla(KEY_F12)) == "pausar", "F12 pausa no terminal")
 	conferir(r.acao(_tecla(KEY_F1)) == "dica", "F1 pede uma dica no terminal")
+	_testar_perfil_de_funcoes(r)
 	conferir(r.ir(C.TERMINAL_TELA_CHEIA) and r.nome() == "TerminalFullscreen", "acoplado vai para tela cheia")
 	conferir(r.pausar() and r.atual == C.PAUSA and not r.movimento_livre(), "pausa")
 	conferir(not r.ir(C.EXPLORACAO), "da pausa só se sai retomando")
@@ -151,6 +152,23 @@ func _testar_roteador() -> void:
 	solta.pressed = false
 	conferir(r.acao(solta) == "", "soltar tecla não é ação")
 	conferir(mudancas.size() == 6 and mudancas[0] == [C.EXPLORACAO, C.DIALOGO], "sinal a cada mudança (%d)" % mudancas.size())
+
+
+func _testar_perfil_de_funcoes(roteador: RoteadorEntrada) -> void:
+	var f10 := _tecla(KEY_F10)
+	f10.ctrl_pressed = true
+	conferir(roteador.acao(f10).is_empty(), "Ctrl+F10 chega à aplicação no perfil padrão")
+	f10.shift_pressed = true
+	Controles.funcoes_com_modificador = true
+	conferir(roteador.acao(f10) == "terminal_sair", "o perfil com modificador religa Ctrl+Shift+F10 à estação")
+	conferir(roteador.acao(_tecla(KEY_F10)).is_empty(), "F10 é enviado ao aplicativo quando o atalho foi remapeado")
+	var altgr := _tecla(KEY_Q)
+	altgr.ctrl_pressed = true
+	altgr.alt_pressed = true
+	altgr.unicode = "/".unicode_at(0)
+	conferir(roteador.acao(altgr).is_empty() and ProtocoloLabd.teclar(1, altgr).get("texto") == "/",
+		"AltGr no ABNT2 continua produzindo o caractere")
+	Controles.funcoes_com_modificador = false
 
 
 func _testar_aviso(raiz: Window) -> void:
@@ -257,12 +275,13 @@ class ClienteRadioFalso extends ClienteLabd:
 	func enviar(mensagem: Dictionary) -> void:
 		pedidos.append(mensagem)
 
+	func conectado() -> bool:
+		return true
+
 
 func _testar_observador_radio() -> void:
 	const ESTADO := EstadoEquipamento.Estado
 	var radio := ObservadorRadio.new()
-	var outro := EstadoEquipamento.new(&"outra-antena")
-	conferir(radio.equipamento.identidade != outro.identidade, "cada equipamento tem identidade própria")
 	var terminal := TerminalVivo.new()
 	var cliente := ClienteRadioFalso.new()
 	terminal.cliente = cliente
@@ -270,36 +289,35 @@ func _testar_observador_radio() -> void:
 	terminal.sessao = 7
 	var transicoes: Array[int] = []
 	radio.equipamento.mudou.connect(func(_anterior: int, atual: int) -> void: transicoes.append(atual))
+	radio.conectar(cliente, false)
 	radio.acompanhar(terminal)
-	conferir(radio.equipamento.estado == ESTADO.DESCONHECIDO, "rádio começa sem observação")
 	radio._process(ObservadorRadio.INTERVALO)
-	conferir(cliente.pedidos == [ProtocoloLabd.validar(terminal.missao, terminal.sessao)],
-		"observador pede validação mesmo sem Enter")
-	_resultado_radio(terminal, 7, false)
-	_resultado_radio(terminal, 7, false)
-	_resultado_radio(terminal, 7, true)
-	_resultado_radio(terminal, 6, false)
-	conferir(transicoes == [ESTADO.INDISPONIVEL, ESTADO.OPERACIONAL],
-		"confirmação repetida e sessão antiga não mudam o rádio")
-	_resultado_radio(terminal, 7, false)
-	_resultado_radio(terminal, 7, true)
-	_resultado_radio(terminal, 7, false, false)
-	conferir(transicoes.slice(2) == [ESTADO.INDISPONIVEL, ESTADO.OPERACIONAL, ESTADO.DESCONHECIDO],
-		"rádio cai, volta e fica desconhecido se a leitura falhar")
-	_resultado_radio(terminal, 7, true)
-	terminal.falha.emit("conexão perdida")
-	conferir(radio.equipamento.estado == ESTADO.DESCONHECIDO, "perder a conexão invalida o rádio")
-	_resultado_radio(terminal, 7, true)
-	terminal.reiniciar_missao()
-	_resultado_radio(terminal, 7, true)
-	conferir(radio.equipamento.estado == ESTADO.DESCONHECIDO, "reinício invalida e ignora resposta em trânsito")
-	conferir(outro.estado == ESTADO.DESCONHECIDO, "as transições pertencem só ao equipamento observado")
+	conferir(cliente.pedidos == [ProtocoloLabd.validar(terminal.missao, terminal.sessao)], "a consulta usa o PTY enquanto está ativo")
+	for leitura in [[false, false], [false, false], [true, false], [true, true], [true, true]]:
+		terminal._ao_receber(_leitura_radio(leitura[0], leitura[1]).merged({"sessao": 7}))
+	terminal._ao_receber(_leitura_radio(false, false).merged({"sessao": 6}))
+	conferir(transicoes == [ESTADO.INOPERANTE, ESTADO.DEGRADADO, ESTADO.EM_RECUPERACAO, ESTADO.OPERACIONAL],
+		"leituras repetidas ou de outro PTY não mudam as transições confirmadas")
 	radio.acompanhar(null)
+	radio._process(ObservadorRadio.INTERVALO)
+	conferir(cliente.pedidos.back() == ProtocoloLabd.validar(terminal.missao), "sem PTY, a consulta continua pelo cliente")
+	cliente.mensagem_recebida.emit(_leitura_radio(false, false))
+	conferir(radio.equipamento.estado == ESTADO.INOPERANTE, "a recaída chega sem PTY")
+	cliente.mensagem_recebida.emit(_leitura_radio(false, false).merged({"sondas": {}}, true))
+	conferir(radio.equipamento.estado == ESTADO.DESCONHECIDO, "sonda inconclusiva não equivale a falha confirmada")
+	radio.preparando(true)
+	cliente.mensagem_recebida.emit(_leitura_radio(true, true))
+	conferir(radio.equipamento.estado == ESTADO.DESCONHECIDO, "reinício ignora resposta em trânsito")
+	radio.preparando(false)
+	cliente.mensagem_recebida.emit(_leitura_radio(true, true))
+	conferir(radio.equipamento.estado == ESTADO.OPERACIONAL, "uma nova leitura volta a ser aceita")
+	cliente.desconectado.emit("conexão perdida")
+	conferir(radio.equipamento.estado == ESTADO.DESCONHECIDO, "perda de comunicação invalida a leitura")
 	terminal.free()
 	cliente.free()
 	radio.free()
 
 
-func _resultado_radio(terminal: TerminalVivo, sessao: int, funciona: bool, observado := true) -> void:
-	terminal._ao_receber({"tipo": "validacao", "missao": ObservadorRadio.MISSAO, "sessao": sessao,
-		"objetivos": [false, false, false, funciona], "observados": [true, true, true, observado]})
+func _leitura_radio(portadora: bool, nominal: bool) -> Dictionary:
+	return {"tipo": "validacao", "missao": ObservadorRadio.MISSAO, "sondas": {"portadora": portadora},
+		"objetivos": [false, false, false, nominal], "observados": [true, true, true, true]}

@@ -41,7 +41,7 @@ O frontend envia o nome da missão e, ao abrir um PC identificado, o ID físico 
 | jogo → labd | `ocultar` / `mostrar` | `sessao`. Oculta, a sessão continua viva, mas não manda grade; `mostrar` manda a grade atual. |
 | jogo → labd | `fechar` | `sessao` |
 | jogo → labd | `validar` | `missao` e `sessao` opcional. O labd confere os objetivos no laboratório, de fora da sessão do jogador ([ADR 0006](../adr/0006-validacao-por-estado-de-fora.md)). Roda em segundo plano: o terminal continua respondendo, a resposta chega quando acabar, e pedidos que chegam no meio viram uma só conferência a mais |
-| labd → jogo | `validacao` | `missao`, `objetivos` (um booleano por objetivo), `completa`, `observados` (quando disponível), `revisao` (ordem de publicação na conexão) e `sessao` se informada no pedido. O labd descarta a resposta se a sessão tiver encerrado |
+| labd → jogo | `validacao` | `missao`, `objetivos` (um booleano por objetivo), `completa`, `observados` (quando disponível), `sondas` (leituras nomeadas declaradas no manifesto), `revisao` (ordem de publicação na conexão) e `sessao` se informada no pedido. O labd descarta a resposta se a sessão tiver encerrado |
 | jogo → labd | `reiniciar` | `missao`. Fecha as sessões da missão (cada uma recebe `sessao_encerrada`) e volta o laboratório ao estado inicial do manifesto |
 | labd → jogo | `missao_reiniciada` | `missao` |
 | labd → jogo | `grade` | `sessao`, `revisao`, `colunas`, `linhas`, `cursor` (`coluna`, `linha`, `visivel`), `rolagem` (`total`, `deslocamento`, `visivel`), `conteudo` |
@@ -49,6 +49,8 @@ O frontend envia o nome da missão e, ao abrir um PC identificado, o ID físico 
 | labd → jogo | `erro` | `motivo` |
 
 A revisão de uma validação é comum às bancadas que usam a mesma conexão. A Godot só entrega revisões crescentes e reinicia a contagem quando conecta outro labd. Validações de um labd anterior continuam disponíveis enquanto a conexão não recebeu uma revisão. Quando `observados` identifica um objetivo inconclusivo, o painel conserva a última observação confirmada. A reação de objetivo cumprido depende de uma transição confirmada de pendente para cumprido.
+
+As `sondas` são verificações opcionais do manifesto com as mesmas restrições de conta, caminho e tempo dos objetivos. Elas descrevem o estado presente de equipamentos, sem alterar a conquista persistida. Uma leitura inconclusiva omite o nome correspondente do mapa; o frontend não a interpreta como falha confirmada. A estação pode pedir `validar` sem `sessao` depois que o PTY fecha, usando o laboratório já criado.
 
 Teclas com nome: `Enter`, `Backspace`, `Tab`, `Escape`, setas (`Up`, `Down`, `Left`, `Right`), `Home`, `End`, `Insert`, `Delete`, `PageUp`, `PageDown`, `F1` a `F12`, letras `a` a `z` (para Ctrl+C, Ctrl+D, Ctrl+Z) e, com Ctrl, `Space`, `@`, `[`, `\`, `]`, `^`, `_` e `/` (Ctrl+Espaço é a marca do Readline, Ctrl+_ desfaz). O labd traduz para as sequências do xterm.
 
