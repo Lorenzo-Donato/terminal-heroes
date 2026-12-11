@@ -23,6 +23,26 @@ const ACOES := {
 }
 
 
+static var funcoes_com_modificador := false
+
+const FUNCOES_DO_TERMINAL := {
+	KEY_F1: "dica", KEY_F10: "terminal_sair", KEY_F11: "terminal_alternar", KEY_F12: "pausar",
+}
+
+
+static func funcao_do_terminal(evento: InputEvent) -> String:
+	if not evento is InputEventKey or evento.alt_pressed or evento.meta_pressed:
+		return ""
+	if evento.ctrl_pressed != funcoes_com_modificador or evento.shift_pressed != funcoes_com_modificador:
+		return ""
+	var tecla: Key = evento.physical_keycode if evento.physical_keycode != KEY_NONE else evento.keycode
+	return FUNCOES_DO_TERMINAL.get(tecla, "")
+
+
+static func rotulo_funcoes() -> String:
+	return "Ctrl+Shift+F1/F10/F11/F12" if funcoes_com_modificador else "F1/F10/F11/F12"
+
+
 static func registrar() -> void:
 	for acao in ACOES:
 		if InputMap.has_action(acao):

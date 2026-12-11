@@ -59,12 +59,19 @@ func _testar_saves() -> void:
 	lida.alto_contraste = true
 	lida.ctrl_c_copia = false
 	lida.historico = 50000
+	lida.atalhos_com_modificador = true
+	lida.som_estacao = false
+	lida.idioma = "en"
 	lida.salvar()
 	Configuracoes.guardar_purista(true, arquivo)
 	var terminal_lido := Configuracoes.carregar(arquivo)
 	conferir(terminal_lido.estilo_cursor == "barra" and terminal_lido.alto_contraste and terminal_lido.purista
 		and not terminal_lido.ctrl_c_copia and terminal_lido.historico == 50000, "configurações do terminal: salvas e lidas")
 	terminal_lido.aplicar()
+	conferir(Controles.funcoes_com_modificador and not Configuracoes.sons_ativos and Configuracoes.idioma_ativo == "en",
+		"perfil de atalhos, áudio e idioma são guardados")
+	conferir(GuiaRadio.dicas()[0].contains("README-en") and GuiaRadio.conclusao().begins_with("The calibration"),
+		"o briefing e a explicação do rádio respeitam o idioma")
 	conferir(TerminalVivo.estilo_cursor == "barra" and TerminalVivo.purista and not AtalhosTerminal.ctrl_c_copia
 		and ClienteLabd.historico == 50000, "configurações do terminal: aplicadas")
 	conferir(ClienteLabd.comando("Linux", "/x/labd", "", 50000) == PackedStringArray(["/x/labd", "servir", "--historico", "50000"]),

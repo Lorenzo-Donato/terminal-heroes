@@ -172,6 +172,9 @@ jobs:
       - name: Testes de unidade do frontend
         run: ./godot --headless --path apps/godot --script res://testes/rodar.gd
 
+      - name: Confere a renderização incremental do terminal
+        run: ./godot --headless --path apps/godot --script res://testes/perfil_terminal.gd
+
       - name: Testes da estação (física, colisão e interações)
         run: ./godot --headless --path apps/godot --script res://testes/estacao.gd
 

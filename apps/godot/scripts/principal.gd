@@ -142,11 +142,24 @@ func mostrar_configuracoes() -> void:
 		_guardar_configuracoes(0))
 	_botao("Letra do terminal: %d   (← diminui, → aumenta)" % configuracoes.tamanho_fonte, func() -> void:
 		_mudar_fonte(2)).gui_input.connect(_setas_da_fonte)
-	_botao("Idioma: %s" % ("Português" if configuracoes.idioma == "pt" else "English (em breve)"), func() -> void:
+	_botao("Idioma: %s" % ("Português" if configuracoes.idioma == "pt" else "English (radio and key bindings)"), func() -> void:
 		configuracoes.idioma = "en" if configuracoes.idioma == "pt" else "pt"
 		_guardar_configuracoes(2))
+	_botao(Configuracoes.texto("Terminal e atalhos", "Terminal and shortcuts"), mostrar_opcoes_terminal)
+	_botao(Configuracoes.texto("Sinais sonoros da estação: %s", "Station audio cues: %s") %
+		(Configuracoes.texto("ligados", "on") if configuracoes.som_estacao else Configuracoes.texto("desligados", "off")),
+		func() -> void:
+			configuracoes.som_estacao = not configuracoes.som_estacao
+			_guardar_configuracoes(4))
+	_botao(Configuracoes.texto("Voltar", "Back"), mostrar_principal)
+	_focar()
+
+
+func mostrar_opcoes_terminal() -> void:
+	_limpar()
+	_rotulo(Configuracoes.texto("Terminal e atalhos", "Terminal and shortcuts"))
 	_opcoes_do_terminal()
-	_botao("Voltar", mostrar_principal)
+	_botao(Configuracoes.texto("Voltar", "Back"), mostrar_configuracoes)
 	_focar()
 
 
@@ -156,22 +169,26 @@ func _opcoes_do_terminal() -> void:
 	var proximo := func(lista: Array, atual) -> Variant: return lista[(lista.find(atual) + 1) % lista.size()]
 	_botao("Cursor do terminal: %s" % c.estilo_cursor, func() -> void:
 		c.estilo_cursor = proximo.call(TerminalVivo.ESTILOS_CURSOR, c.estilo_cursor)
-		_guardar_configuracoes(3))
+		_guardar_configuracoes(0, true))
 	_botao("Cursor pisca: %s" % ("sim" if c.cursor_pisca else "não"), func() -> void:
 		c.cursor_pisca = not c.cursor_pisca
-		_guardar_configuracoes(4))
+		_guardar_configuracoes(1, true))
 	_botao("Contraste alto: %s" % ("sim" if c.alto_contraste else "não"), func() -> void:
 		c.alto_contraste = not c.alto_contraste
-		_guardar_configuracoes(5))
+		_guardar_configuracoes(2, true))
 	_botao("Modo purista (só o terminal, Ctrl+Shift+P): %s" % ("sim" if c.purista else "não"), func() -> void:
 		c.purista = not c.purista
-		_guardar_configuracoes(6))
+		_guardar_configuracoes(3, true))
 	_botao("Ctrl+C copia o texto selecionado: %s" % ("sim" if c.ctrl_c_copia else "não, sempre interrompe"), func() -> void:
 		c.ctrl_c_copia = not c.ctrl_c_copia
-		_guardar_configuracoes(7))
+		_guardar_configuracoes(4, true))
 	_botao("Histórico do terminal: %d linhas" % c.historico, func() -> void:
 		c.historico = proximo.call(Configuracoes.HISTORICOS, c.historico)
-		_guardar_configuracoes(8))
+		_guardar_configuracoes(5, true))
+	_botao(Configuracoes.texto("Teclas F da estação: %s", "Station function keys: %s") % Controles.rotulo_funcoes(),
+		func() -> void:
+			c.atalhos_com_modificador = not c.atalhos_com_modificador
+			_guardar_configuracoes(6, true))
 
 
 ## Abre a estação com o progresso do espaço.
@@ -201,10 +218,13 @@ func _setas_da_fonte(evento: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _guardar_configuracoes(foco: int) -> void:
+func _guardar_configuracoes(foco: int, terminal := false) -> void:
 	configuracoes.salvar()
 	configuracoes.aplicar()
-	mostrar_configuracoes()
+	if terminal:
+		mostrar_opcoes_terminal()
+	else:
+		mostrar_configuracoes()
 	_menu.get_child(foco + 1).grab_focus()
 
 
@@ -254,7 +274,8 @@ func _rotulo(texto: String) -> void:
 func _focar() -> void:
 	for filho in _menu.get_children():
 		if filho is Button and not (filho as Button).disabled:
-			(filho as Button).grab_focus.call_deferred()
+			if filho.is_inside_tree():
+				(filho as Button).grab_focus()
 			return
 
 

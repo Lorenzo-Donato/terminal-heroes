@@ -86,20 +86,15 @@ func acao(evento: InputEvent) -> String:
 				return "interagir"
 			if evento.is_action("pausar"):
 				return "pausar"
+			if Controles.funcao_do_terminal(evento) == "dica":
+				return "dica"
 		Contexto.DIALOGO:
 			if evento.is_action("interagir") or (evento.is_action("pausar") and not f12):
 				return "fechar"
 			if f12:
 				return "pausar"
 		Contexto.TERMINAL_ACOPLADO, Contexto.TERMINAL_TELA_CHEIA:
-			if evento.is_action("terminal_alternar"):
-				return "terminal_alternar"
-			if evento.is_action("terminal_sair"):
-				return "terminal_sair"
-			if evento.is_action("dica"):
-				return "dica"
-			if f12:
-				return "pausar"
+			return Controles.funcao_do_terminal(evento)
 		Contexto.PAUSA:
 			if evento.is_action("pausar"):
 				return "retomar"

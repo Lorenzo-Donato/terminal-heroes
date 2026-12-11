@@ -6,6 +6,8 @@ extends RefCounted
 
 const ARQUIVO_PADRAO := "user://configuracoes.cfg"
 const IDIOMAS := ["pt", "en"]
+static var idioma_ativo := "pt"
+static var sons_ativos := true
 const HISTORICOS := [5000, 10000, 50000]
 
 var arquivo := ARQUIVO_PADRAO
@@ -19,6 +21,8 @@ var alto_contraste := false
 var purista := false
 var ctrl_c_copia := true
 var historico := ClienteLabd.HISTORICO_PADRAO
+var som_estacao := true
+var atalhos_com_modificador := false
 
 
 static func carregar(caminho := ARQUIVO_PADRAO) -> Configuracoes:
@@ -39,6 +43,8 @@ static func carregar(caminho := ARQUIVO_PADRAO) -> Configuracoes:
 	c.alto_contraste = bool(cfg.get_value("terminal", "alto_contraste", false))
 	c.purista = bool(cfg.get_value("terminal", "purista", false))
 	c.ctrl_c_copia = bool(cfg.get_value("atalhos", "ctrl_c_copia", true))
+	c.som_estacao = bool(cfg.get_value("audio", "estacao", true))
+	c.atalhos_com_modificador = bool(cfg.get_value("atalhos", "funcoes_com_ctrl_shift", false))
 	var linhas := int(cfg.get_value("terminal", "historico", ClienteLabd.HISTORICO_PADRAO))
 	c.historico = linhas if linhas in HISTORICOS else ClienteLabd.HISTORICO_PADRAO
 	return c
@@ -56,11 +62,16 @@ func salvar() -> void:
 	cfg.set_value("terminal", "purista", purista)
 	cfg.set_value("terminal", "historico", historico)
 	cfg.set_value("atalhos", "ctrl_c_copia", ctrl_c_copia)
+	cfg.set_value("audio", "estacao", som_estacao)
+	cfg.set_value("atalhos", "funcoes_com_ctrl_shift", atalhos_com_modificador)
 	cfg.save(arquivo)
 
 
 ## Põe as preferências em uso: modo da janela e letra dos terminais que abrirem.
 func aplicar() -> void:
+	idioma_ativo = idioma
+	sons_ativos = som_estacao
+	Controles.funcoes_com_modificador = atalhos_com_modificador
 	TerminalVivo.fonte_escolhida = tamanho_fonte
 	TerminalVivo.estilo_cursor = estilo_cursor
 	TerminalVivo.cursor_pisca = cursor_pisca
@@ -71,6 +82,10 @@ func aplicar() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if tela_cheia else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+static func texto(pt: String, en: String) -> String:
+	return en if idioma_ativo == "en" else pt
 
 
 ## Guarda só o modo purista (Ctrl+Shift+P no jogo), sem mexer no resto do arquivo.
