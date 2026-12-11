@@ -8,6 +8,8 @@ O save versão 2 inclui `campanha`, com 128 bits aleatórios. Essa identidade é
 
 Novo jogo gera outra identidade. Apagar um slot remove somente seu JSON; sobrescrever não reutiliza o Linux anterior. Uma missão reiniciada afeta apenas o laboratório da campanha atual. A limpeza genérica preserva todos os nomes reservados `th-c-`, inclusive campanhas de outra janela. Os arquivos JSON são substituídos por rename depois da escrita em arquivo temporário. Se não puder gravar a identidade, a estação não inicia o Linux.
 
+Save ilegível, versão desconhecida ou versão 2 com identidade inválida bloqueiam a gravação e a abertura do laboratório. Esses casos não geram uma campanha nova sobre as conquistas existentes. A migração automática é limitada aos metadados legados da versão 1.
+
 O adaptador POSIX mantém uma trava não bloqueante por campanha, com arquivo privado e descritor close-on-exec. Outra instância da mesma campanha falha com diagnóstico bilíngue; campanhas diferentes operam em paralelo. O fechamento libera a trava sem apagar seu inode. O teste verifica encerramento do labd por EOF, permitindo reabertura.
 
 ## Limites desta etapa

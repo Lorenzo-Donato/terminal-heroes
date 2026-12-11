@@ -21,7 +21,8 @@ static func carregar(arquivo: String = ARQUIVO_PADRAO) -> Progresso:
 		return p
 	var json := JSON.new()
 	if json.parse(FileAccess.get_file_as_string(arquivo)) != OK:
-		push_warning("progresso ilegível em %s; começando do zero" % arquivo)
+		push_warning("save ilegível / unreadable save: %s" % arquivo)
+		p.campanha = "" # não sobrescreve nem abre outro Linux sobre metadados ilegíveis
 		return p
 	var dados = json.data
 	if dados is Dictionary:
@@ -29,6 +30,12 @@ static func carregar(arquivo: String = ARQUIVO_PADRAO) -> Progresso:
 		var identidade := str(dados.get("campanha", ""))
 		if identidade.length() == 32 and identidade.to_lower() == identidade and identidade.is_valid_hex_number(false):
 			p.campanha = identidade
+		elif dados.get("versao", 1) != 1:
+			p.campanha = ""
+		if dados.get("versao", 1) != 1 and dados.get("versao", 1) != 2:
+			p.campanha = ""
+	else:
+		p.campanha = ""
 	if dados is Dictionary and dados.get("completas") is Array:
 		for nome in dados["completas"]:
 			if nome is String and not p.completas.has(nome):
