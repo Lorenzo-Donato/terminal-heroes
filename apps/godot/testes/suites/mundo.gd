@@ -222,7 +222,10 @@ func _testar_progresso() -> void:
 	var corrompido := FileAccess.open(arquivo, FileAccess.WRITE)
 	corrompido.store_string("{nada")
 	corrompido.close()
-	conferir(Progresso.carregar(arquivo).completas.is_empty(), "arquivo corrompido vira progresso vazio")
+	var bloqueado := Progresso.carregar(arquivo)
+	conferir(bloqueado.completas.is_empty(), "arquivo corrompido não inventa conquistas")
+	conferir(not bloqueado.salvar() and FileAccess.get_file_as_string(arquivo) == "{nada",
+		"arquivo corrompido é preservado e não recebe identidade Linux nova")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
 
 

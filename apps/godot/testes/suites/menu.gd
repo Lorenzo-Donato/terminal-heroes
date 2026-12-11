@@ -53,6 +53,11 @@ func _testar_saves() -> void:
 	Saves.apagar(2, pasta)
 	Saves.apagar(1, pasta)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(antigo))
+	var invalido := FileAccess.open(antigo, FileAccess.WRITE)
+	invalido.store_string('{"versao":2,"campanha":"../save","completas":[]}')
+	invalido.close()
+	conferir(not Progresso.carregar(antigo).salvar(), "save v2 inválido não troca de Linux nem é sobrescrito")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(antigo))
 	_testar_configuracoes(pasta, identidade)
 
 
