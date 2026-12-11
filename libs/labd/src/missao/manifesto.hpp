@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -58,6 +59,7 @@ struct Manifesto {
     std::vector<Objetivo> objetivos;
     std::vector<std::string> dicas; // da mais vaga à mais direta; o jogo mostra uma por vez
     std::vector<TerminalMissao> terminais{}; // vazia: só o CRT, com o usuário padrão
+    std::map<std::string, Verificacao> sondas{}; // observações que não contam para a conquista
 
     // Tem o que conferir: todos os objetivos têm pelo menos uma verificação.
     [[nodiscard]] bool validavel() const noexcept;

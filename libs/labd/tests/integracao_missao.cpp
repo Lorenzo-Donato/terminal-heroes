@@ -124,6 +124,8 @@ void trocarFrequencia(LaboratorioPodman& lab, const char* expressao) {
 
 void conferirRadio(LaboratorioPodman& lab, const th::missao::Manifesto& m, bool operacional, bool completa) {
     const auto resultado = th::missao::validar(lab, m);
+    conferir(resultado.sondas.contains("portadora") && resultado.sondas.at("portadora") == operacional,
+             "a portadora é verificada mesmo sem o relatório de manutenção");
     conferir(resultado.observados.at(3) && resultado.objetivos.at(3) == operacional &&
                  resultado.completa == completa,
              operacional ? "frequência válida observada no laboratório" : "frequência incorreta observada no laboratório");
@@ -142,6 +144,11 @@ void missaoDaCampanha(th::processo::ExecutorPosix& executor, th::processo::Abrid
             conferirRadio(lab, m, false, false);
             trocarFrequencia(lab, "s/142[.]80/147.30/");
             conferirRadio(lab, m, true, false);
+            trocarFrequencia(lab, "s/potencia=alta/potencia=baixa/");
+            const auto degradado = th::missao::validar(lab, m);
+            conferir(degradado.sondas.at("portadora") && !degradado.objetivos.at(3),
+                     "potência fora do nominal conserva a portadora sem aprovar a configuração");
+            trocarFrequencia(lab, "s/potencia=baixa/potencia=alta/");
             trocarFrequencia(lab, "s/147[.]30/142.80/");
         }
         for (const std::string& errada : caso.erradas) {

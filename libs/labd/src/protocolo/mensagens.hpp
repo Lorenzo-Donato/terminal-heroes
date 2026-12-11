@@ -5,6 +5,7 @@
 #include "protocolo/teclas.hpp"
 
 #include <cstdint>
+#include <map>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -43,6 +44,7 @@ struct EstadoMissao {
     std::vector<bool> objetivos;
     bool completa = false;
     std::vector<bool> observados{};
+    std::map<std::string, bool> sondas{};
 };
 
 struct Pedido {

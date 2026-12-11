@@ -27,6 +27,9 @@ def checar(arquivo, validador):
     identidades = [terminal["id"] for terminal in dados.get("terminais", [])]
     if len(identidades) != len(set(identidades)):
         erros.append(f"{arquivo}: os terminais devem ter identidades distintas")
+    sondas = [sonda["id"] for sonda in dados.get("sondas", [])]
+    if len(sondas) != len(set(sondas)):
+        erros.append(f"{arquivo}: as sondas devem ter identidades distintas")
     return erros
 
 

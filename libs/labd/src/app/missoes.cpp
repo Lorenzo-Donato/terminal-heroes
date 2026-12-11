@@ -76,7 +76,7 @@ protocolo::EstadoMissao SessoesDeMissao::validar(const std::string& missao) {
         return {std::vector<bool>(m.objetivos.size(), false), false};
     }
     const missao::ResultadoValidacao r = missao::validar(lab, m);
-    return {r.objetivos, r.completa, r.observados};
+    return {r.objetivos, r.completa, r.observados, r.sondas};
 }
 
 void SessoesDeMissao::reiniciar(const std::string& missao) {
