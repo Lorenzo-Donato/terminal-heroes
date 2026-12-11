@@ -262,6 +262,33 @@ void validacaoNaConstrucao() {
     conferir(executor.pedidos.empty(), "nada executado com especificação inválida");
 }
 
+void descartePorIdentidade() {
+    const std::string campanha(32, 'b');
+    const std::string prefixo = "th-c-" + campanha + "-";
+    ExecutorRoteirizado executor;
+    executor.responder(0, rootless);
+    executor.responder(0, prefixo + "radio\nth-c-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-radio\nth-radio\n" + prefixo + "-escape\n");
+    executor.responder(0, rootless);
+    executor.responder(0); // existe
+    executor.responder(0, id + " laboratorio\n");
+    executor.responder(0); // rm pelo ID
+    const auto removidos = th::laboratorio::removerCampanha(executor, terminais, campanha);
+    conferir(removidos == std::vector<std::string>{prefixo + "radio"}, "descarte só toca a identidade exata");
+    conferir(executor.pedidos.back().argumentos == th::laboratorio::argumentosRemoverPorId(id), "remove pelo ID conferido");
+    conferir(executor.respostas.empty(), "não remove outro slot, legado ou nome malformado");
+
+    ExecutorRoteirizado alheio;
+    alheio.responder(0, rootless);
+    alheio.responder(0, prefixo + "radio\n");
+    alheio.responder(0, rootless);
+    alheio.responder(0);
+    alheio.responder(0, id + " outro-rotulo\n");
+    conferir(lanca<th::laboratorio::ErroLaboratorio>([&] {
+        th::laboratorio::removerCampanha(alheio, terminais, campanha);
+    }), "descarte recusa contêiner sem rótulo do jogo");
+    conferir(alheio.pedidos.size() == 5, "nenhum rm em contêiner alheio");
+}
+
 } // namespace
 
 int main() {
@@ -276,5 +303,6 @@ int main() {
     sessaoDeTerminal();
     limpezaDeOrfaos();
     validacaoNaConstrucao();
+    descartePorIdentidade();
     return th::teste::encerrar("laboratorio_podman");
 }

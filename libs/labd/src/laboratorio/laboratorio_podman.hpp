@@ -57,6 +57,10 @@ void exigirRootless(nucleo::ExecutorDeProcessos& executor);
 // Campanhas (prefixo th-c-) são preservadas mesmo fora de manter: não são órfãos globais.
 std::vector<std::string> limparOrfaos(nucleo::ExecutorDeProcessos& executor, const std::vector<std::string>& manter = {});
 
+// Descarte explícito de uma identidade. O chamador deve manter a trava da campanha.
+std::vector<std::string> removerCampanha(nucleo::ExecutorDeProcessos& executor,
+                                        nucleo::AbridorDeTerminais& terminais, std::string_view campanha);
+
 [[nodiscard]] bool imagemExiste(nucleo::ExecutorDeProcessos& executor, const std::string& tag);
 
 // Constrói a imagem a partir de um diretório absoluto. Lança ErroLaboratorio se o build falhar.

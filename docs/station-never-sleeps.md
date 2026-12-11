@@ -20,6 +20,14 @@ Saves antigos mantêm as conquistas e recebem identidade própria na primeira en
 
 Campanhas apagadas ou sobrescritas conservam seus laboratórios antigos. A coleta precisa ser explícita e limitada às identidades que o jogador decidiu remover. Nenhuma limpeza global deve deduzir que uma campanha de outra instalação está abandonada. O encerramento do wrapper WSL e a liberação de PTYs precisam de ensaio adicional no Windows; o teste automatizado cobre o processo Linux por EOF.
 
+### Descarte explícito disponível no labd
+
+`labd campanha remover ID` remove os laboratórios da identidade hexadecimal de 32 caracteres indicada. Use somente uma identidade de campanha já descartada; o comando não apaga nem altera os arquivos JSON dos slots. A identidade está no campo `campanha` do save, não no número do slot. O descarte do Linux é definitivo.
+
+O comando adquire a mesma trava usada por `servir --campanha`, recusa campanha em uso, exige Podman rootless e lista somente contêineres com o rótulo do jogo. O filtro exige o prefixo completo `th-c-ID-`. Cada candidato tem nome e rótulo conferidos novamente e é removido pelo ID inspecionado. Isso inclui laboratórios de missões antigas daquela identidade; outros slots e laboratórios legados ficam preservados. Repetir o comando é seguro quando os recursos já foram removidos. Se houver falha no meio, o comando retorna erro; a repetição completa o descarte restante.
+
+A interface de apagar/sobrescrever save ainda não chama esse comando. A próxima integração deve manter uma fila durável por identidade, executar o descarte fora do loop de renderização e confirmar a remoção antes de retirar a pendência, inclusive após falha de comunicação ou campanha ocupada. Não há coleta automática por ausência de arquivo de save.
+
 ## Verificação
 
 `tools/ci/testar_isolamento_saves.py /caminho/do/labd` usa três identidades aleatórias em Podman rootless real. A entrega entra por PTY; a validação passa em A e falha em B. O teste verifica arquivos independentes, reconexão, reset de B preservando A, uma terceira campanha vazia, rejeição da segunda instância de A e abertura de laboratório parado sem recriação. O finally encerra os clientes e remove apenas os três nomes gerados pelo teste. Fora do CI, executar com `CONTAINERS_STORAGE_CONF` apontando para armazenamento descartável.
@@ -45,7 +53,8 @@ O perfil sintético permaneceu em 0 linhas reconstruídas para 12 atualizações
 - [x] Proteger campanhas da limpeza genérica e detectar perda do tmpfs sem reset implícito.
 - [ ] Restauração durável com checkpoints limitados, escrita atômica, permissões/autoria preservadas e revisão de segurança. Não substituir tmpfs por volume sem cota ou montagem do host.
 - [ ] Sincronização entre confirmação do checkpoint, conquistas e consequências do mundo; recuperação após falhas de escrita, queda do labd e reinício do WSL.
-- [ ] Exclusão explícita e assíncrona dos recursos da campanha removida; migração assistida do Linux legado.
+- [x] Comando explícito de descarte no labd, com trava, seleção por identidade, inspeção e regressão real de preservação de outro slot.
+- [ ] Integrar descarte à interface com fila durável e execução assíncrona; migração assistida do Linux legado.
 - [ ] Encerramento supervisionado no Windows/WSL, sem respostas antigas após trocar save.
 - [ ] Abstração reutilizável de equipamentos, IDs semânticos dos objetivos e escalonamento das observações. Rádio como primeiro consumidor.
 - [ ] Penguin Brain determinístico com ações autorizadas pelo labd, sessão própria e explicações bilíngues.

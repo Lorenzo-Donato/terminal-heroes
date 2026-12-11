@@ -131,6 +131,13 @@ int limpar(nucleo::ExecutorDeProcessos& executor) {
 int executarLab(Adaptadores& a, const app::Comando& comando) {
     using app::Acao;
     switch (comando.acao) {
+    case Acao::CampanhaRemover: {
+        processo::TravaCampanha trava(comando.campanha);
+        for (const auto& nome : laboratorio::removerCampanha(a.executor, a.terminais, comando.campanha)) {
+            std::cout << "removido / removed: " << nome << '\n';
+        }
+        return EXIT_SUCCESS;
+    }
     case Acao::ImagemConstruir:
         return construir(a.executor, comando.contexto);
     case Acao::LabExecutar:

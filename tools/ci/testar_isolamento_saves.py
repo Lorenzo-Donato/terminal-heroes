@@ -108,6 +108,15 @@ def main(labd):
         b.enviar(tipo="reiniciar", missao="who-am-i")
         b.esperar("missao_reiniciada")
         assert podman("exec", nomes[0], "cat", "/home/penguin/resposta.txt").stdout.strip() == "aurora", "reset de B afetou A"
+        ocupado = subprocess.run([labd, "campanha", "remover", campanhas[1]], capture_output=True, timeout=15)
+        assert ocupado.returncode != 0, "descarte aceitou campanha em uso"
+        assert podman("container", "exists", nomes[1], check=False).returncode == 0
+        b.fechar()
+        clientes.remove(b)
+        for _ in range(2):  # idempotente, inclusive após o contêiner já ter sido removido
+            subprocess.run([labd, "campanha", "remover", campanhas[1]], check=True, capture_output=True, timeout=60)
+        assert podman("container", "exists", nomes[1], check=False).returncode == 1
+        assert podman("exec", nomes[0], "cat", "/home/penguin/resposta.txt").stdout.strip() == "aurora", "descarte de B afetou A"
         a.fechar()
         clientes.remove(a)
         identidade = podman("inspect", "--format={{.Id}}", nomes[0]).stdout.strip()
@@ -118,7 +127,7 @@ def main(labd):
         a.enviar(tipo="abrir_sessao", missao="who-am-i", colunas=80, linhas=24)
         assert "restoration unavailable" in a.esperar("erro")["motivo"]
         assert podman("inspect", "--format={{.Id}}", nomes[0]).stdout.strip() == identidade, "abertura recriou Linux silenciosamente"
-        print("isolamento: slots, PTY, validação, reabertura, reset, nova campanha, trava e laboratório parado passaram")
+        print("isolamento: slots, PTY, validação, reabertura, reset, descarte, trava e laboratório parado passaram")
     finally:
         for item in clientes:
             item.fechar()
