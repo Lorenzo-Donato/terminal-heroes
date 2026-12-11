@@ -399,9 +399,8 @@ func _conferir_radio(j: Pinguim) -> void:
 	_validar_radio(t, true)
 	conferir(radio._vinheta.visible and radio.objeto.luz.color == Objeto.LUZ_LIBERADO and not _estacao.progresso.completa(t.missao),
 		"a frequência restaura o rádio antes que o relatório esteja pronto")
-	var camada := radio.aviso.get_parent() as CanvasLayer
-	conferir(radio.aviso.is_visible_in_tree() and radio.aviso.text.contains("Técnico: ouvi a base") and
-		camada.layer > _estacao._camada_terminal.layer, "técnico reage imediatamente acima do terminal")
+	conferir(not radio.aviso.visible and _estacao._fala_pendente.contains("Técnico: ouvi a base"),
+		"a vinheta não disputa espaço com o aviso e a fala do técnico espera a conversa")
 	_validar_radio(t, true, true)
 	_apertar(KEY_F10)
 	_validar_radio(t, false)
