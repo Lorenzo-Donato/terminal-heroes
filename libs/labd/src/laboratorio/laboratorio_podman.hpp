@@ -54,6 +54,7 @@ void exigirRootless(nucleo::ExecutorDeProcessos& executor);
 // Remove os laboratórios com o rótulo do jogo (sobras de execuções interrompidas, de testes ou de
 // missões que não existem mais), menos os de `manter`, depois de conferir que o Podman é rootless.
 // Devolve os nomes removidos.
+// Campanhas (prefixo th-c-) são preservadas mesmo fora de manter: não são órfãos globais.
 std::vector<std::string> limparOrfaos(nucleo::ExecutorDeProcessos& executor, const std::vector<std::string>& manter = {});
 
 [[nodiscard]] bool imagemExiste(nucleo::ExecutorDeProcessos& executor, const std::string& tag);

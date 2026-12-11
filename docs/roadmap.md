@@ -65,4 +65,6 @@ O plano em ciclos (segurança, cérebro dos terminais, estação viva, distribui
 
 Prioridades e ideias de jogabilidade depois do primeiro teste completo: [backlog-gameplay.md](backlog-gameplay.md).
 
+Prioridade atual: [The Station Never Sleeps](station-never-sleeps.md), começando pelo isolamento de campanhas e pela restauração durável do Linux antes de generalizar equipamentos ou implementar NPCs técnicos.
+
 Fora do horizonte atual: regiões além de Phosphor Village e da estação polar, multi-host completo, editor de desafios, revisão espaçada, Android e o crossover com outros jogos da franquia.

@@ -138,6 +138,9 @@ jobs:
           build/libs/labd/teste_contrato_protocolo "$pasta/pedidos.jsonl" "$pasta/respostas.jsonl"
           ./godot --headless --path apps/godot --script res://testes/contrato_protocolo.gd -- conferir "$pasta/respostas.jsonl"
 
+      - name: Isolamento de campanhas e reset em Podman real
+        run: timeout 300 python3 tools/ci/testar_isolamento_saves.py build/libs/labd/labd
+
       - name: Ponta a ponta (Godot → labd → Podman → libghostty-vt)
         env:
           TH_LABD: ${{ github.workspace }}/build/libs/labd/labd

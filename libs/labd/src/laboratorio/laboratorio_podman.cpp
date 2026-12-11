@@ -178,7 +178,7 @@ std::vector<std::string> limparOrfaos(nucleo::ExecutorDeProcessos& executor, con
     std::vector<std::string> removidos;
     std::istringstream linhas(lista.saida);
     for (std::string nome; std::getline(linhas, nome);) {
-        const bool mantido = std::find(manter.begin(), manter.end(), nome) != manter.end();
+        const bool mantido = nome.starts_with("th-c-") || std::find(manter.begin(), manter.end(), nome) != manter.end();
         if (!mantido && nucleo::nomeLaboratorioValido(nome) && rodar(executor, argumentosRemover(nome), prazoCurto).sucesso()) {
             removidos.push_back(nome);
         }

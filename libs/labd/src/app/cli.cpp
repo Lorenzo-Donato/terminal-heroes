@@ -1,4 +1,5 @@
 #include "app/cli.hpp"
+#include "nucleo/identificadores.hpp"
 
 #include <exception>
 #include <stdexcept>
@@ -59,8 +60,21 @@ Comando interpretarServir(const Args& argumentos) {
     if (argumentos.size() == 1) {
         return c;
     }
+    if (argumentos.size() >= 3 && argumentos[1] == "--campanha") {
+        if (!nucleo::campanhaValida(argumentos[2])) {
+            throw std::invalid_argument("campanha inválida / invalid campaign ID");
+        }
+        Args restantes{"servir"};
+        restantes.insert(restantes.end(), argumentos.begin() + 3, argumentos.end());
+        if (restantes.size() > 1 && restantes[1] == "--campanha") {
+            throw std::invalid_argument("campanha duplicada / duplicate campaign ID");
+        }
+        c = interpretarServir(restantes);
+        c.campanha = argumentos[2];
+        return c;
+    }
     if (argumentos.size() != 3 || argumentos[1] != "--historico") {
-        throw std::invalid_argument("uso: labd servir [--historico N]");
+        throw std::invalid_argument("uso: labd servir [--campanha ID] [--historico N]");
     }
     std::size_t lido = 0;
     std::size_t usado = 0;

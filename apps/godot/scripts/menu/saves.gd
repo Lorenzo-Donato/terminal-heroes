@@ -36,10 +36,9 @@ static func texto(espaco: int, pasta := PASTA) -> String:
 ## Começa um jogo novo no espaço (apaga o que havia nele) e devolve o caminho do arquivo.
 static func novo(espaco: int, pasta := PASTA) -> String:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(pasta))
-	var p := Progresso.carregar(caminho(espaco, pasta))
-	p.completas.clear()
-	p.salvar()
-	return p.caminho
+	var p := Progresso.new()
+	p.caminho = caminho(espaco, pasta)
+	return p.caminho if p.salvar() else ""
 
 
 static func apagar(espaco: int, pasta := PASTA) -> void:

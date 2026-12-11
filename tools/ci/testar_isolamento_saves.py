@@ -1,0 +1,130 @@
+"""Regressão contra labd/Ghostty e Podman rootless reais; somente campanhas aleatórias.
+
+Uso: python3 tools/ci/testar_isolamento_saves.py /caminho/do/labd
+O chamador deve fornecer armazenamento Podman descartável fora do CI.
+"""
+import json
+import os
+import secrets
+import selectors
+import subprocess
+import sys
+import tempfile
+import time
+
+
+def podman(*args, check=True):
+    return subprocess.run(["podman", *args], check=check, capture_output=True, text=True, timeout=40)
+
+
+class Cliente:
+    def __init__(self, labd, campanha):
+        self.erros = tempfile.TemporaryFile()
+        self.processo = subprocess.Popen(
+            [labd, "servir", "--campanha", campanha], stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, stderr=self.erros)
+        self.buffer = b""
+        self.selector = selectors.DefaultSelector()
+        self.selector.register(self.processo.stdout, selectors.EVENT_READ)
+
+    def enviar(self, **pedido):
+        self.processo.stdin.write((json.dumps(pedido) + "\n").encode())
+        self.processo.stdin.flush()
+
+    def esperar(self, tipo, prazo=90):
+        fim = time.monotonic() + prazo
+        while time.monotonic() < fim:
+            while b"\n" in self.buffer:
+                linha, self.buffer = self.buffer.split(b"\n", 1)
+                resposta = json.loads(linha)
+                if resposta["tipo"] == "erro" and tipo != "erro":
+                    raise AssertionError(resposta)
+                if resposta["tipo"] == tipo:
+                    return resposta
+            if self.selector.select(timeout=0.2):
+                bloco = os.read(self.processo.stdout.fileno(), 1 << 20)
+                if not bloco:
+                    raise AssertionError("labd encerrou antes da resposta")
+                self.buffer += bloco
+        raise AssertionError(f"prazo esgotado: {tipo}")
+
+    def abrir(self):
+        self.enviar(tipo="ola", versao=1)
+        self.esperar("ola")
+        self.enviar(tipo="abrir_sessao", missao="who-am-i", colunas=80, linhas=24)
+        return self.esperar("sessao_aberta")["sessao"]
+
+    def fechar(self):
+        if self.processo.stdin and not self.processo.stdin.closed:
+            self.processo.stdin.close()
+        try:
+            self.processo.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            self.processo.kill()
+            self.processo.wait(timeout=5)
+            raise AssertionError("labd não encerrou após EOF")
+        finally:
+            self.processo.stdout.close()
+            self.selector.close()
+            self.erros.close()
+
+
+def main(labd):
+    campanhas = [secrets.token_hex(16) for _ in range(3)]
+    nomes = [f"th-c-{c}-who-am-i" for c in campanhas]
+    clientes = []
+
+    def cliente(indice):
+        novo = Cliente(labd, campanhas[indice])
+        clientes.append(novo)
+        return novo
+
+    try:
+        a, b = cliente(0), cliente(1)
+        sessao_a, _ = a.abrir(), b.abrir()
+        a.enviar(tipo="teclar", sessao=sessao_a, texto="echo aurora > resposta.txt; whoami > identidade.txt; id -u > uid.txt")
+        a.enviar(tipo="teclar", sessao=sessao_a, tecla="Enter")
+        fim = time.monotonic() + 30
+        while podman("exec", nomes[0], "test", "-f", "/home/penguin/uid.txt", check=False).returncode:
+            assert time.monotonic() < fim, "comando não chegou ao PTY"
+            time.sleep(0.1)
+        a.enviar(tipo="validar", missao="who-am-i", sessao=sessao_a)
+        assert a.esperar("validacao")["completa"], "A não validou a entrega"
+        b.enviar(tipo="validar", missao="who-am-i")
+        assert not b.esperar("validacao")["completa"], "B herdou a conquista de A"
+        assert podman("exec", nomes[1], "test", "-e", "/home/penguin/resposta.txt", check=False).returncode == 1
+        duplicado = cliente(0)
+        assert duplicado.processo.wait(timeout=10) != 0, "duas instâncias aceitaram a mesma campanha"
+        duplicado.fechar()
+        clientes.remove(duplicado)
+        a.fechar()
+        clientes.remove(a)
+        a = cliente(0)
+        a.abrir()
+        assert podman("exec", nomes[0], "cat", "/home/penguin/resposta.txt").stdout.strip() == "aurora"
+        c = cliente(2)  # nova campanha: substituição de um slot
+        c.abrir()
+        assert podman("exec", nomes[2], "test", "-e", "/home/penguin/resposta.txt", check=False).returncode == 1
+        b.enviar(tipo="reiniciar", missao="who-am-i")
+        b.esperar("missao_reiniciada")
+        assert podman("exec", nomes[0], "cat", "/home/penguin/resposta.txt").stdout.strip() == "aurora", "reset de B afetou A"
+        a.fechar()
+        clientes.remove(a)
+        identidade = podman("inspect", "--format={{.Id}}", nomes[0]).stdout.strip()
+        podman("stop", "--time=0", nomes[0])
+        a = cliente(0)
+        a.enviar(tipo="ola", versao=1)
+        a.esperar("ola")
+        a.enviar(tipo="abrir_sessao", missao="who-am-i", colunas=80, linhas=24)
+        assert "restoration unavailable" in a.esperar("erro")["motivo"]
+        assert podman("inspect", "--format={{.Id}}", nomes[0]).stdout.strip() == identidade, "abertura recriou Linux silenciosamente"
+        print("isolamento: slots, PTY, validação, reabertura, reset, nova campanha, trava e laboratório parado passaram")
+    finally:
+        for item in clientes:
+            item.fechar()
+        for nome in nomes:
+            podman("rm", "--force", "--time=0", nome, check=False)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])
