@@ -48,6 +48,8 @@ Cada ciclo termina numa versão jogável, com testes, documentação e o que fic
 
 ### Ciclo C — A Living Station
 
+Primeira demonstração em [The Silent Radio](a-living-station.md), com diagnóstico, leitura contínua, recuperação, recaída e explicação pós-missão.
+
 - [ ] Who Am I? como experiência de referência na engine nova
 - [ ] Portas, máquinas, luzes, alarmes e equipamentos reutilizáveis, com estados operacional, degradado, indisponível e recuperável
 - [ ] Recuperação como mecânica: apagar uma configuração quebra o equipamento, e o jogador investiga e restaura

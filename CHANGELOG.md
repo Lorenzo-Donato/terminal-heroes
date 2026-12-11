@@ -2,6 +2,14 @@
 
 ## [Não lançado]
 
+### A Living Station
+
+- The Silent Radio mostra falha, sinal fraco, recuperação e operação a partir do Linux, com indicadores, áudio, diálogo e uma vinheta. A observação continua sem PTY e a conquista fica registrada mesmo após uma recaída.
+- O rádio tem briefing, dicas progressivas e explicação pós-missão em português e inglês.
+- A grade redesenha só as linhas que mudam. A configuração de atalhos pode reservar as teclas F para o shell ou para a estação.
+- [Guia da estação, medições e pendências](docs/a-living-station.md).
+
+
 ## [0.3.0] - 2026-12-10
 
 - Licença MIT.
