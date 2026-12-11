@@ -94,6 +94,14 @@
         "/srv/antenas/listar.sh",
         "/srv/antenas/LEIA-ME.txt"
       ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/antenas/README-en.txt"
+      ],
+      "entrada": "Aurora - operations engineering\n\nAt Editing, copy /srv/antenas/listar.sh\nto /srv/antenas/entrega/listar.sh.\nFilter active antennas in inventory order.\n\nAt Review, run the delivered script\nwith sh. Save its output to\n/srv/antenas/revisao/relatorio.txt.\nUse whoami to check each account.\n"
     }
   ],
   "dicas": [

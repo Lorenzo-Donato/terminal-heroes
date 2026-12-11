@@ -9,6 +9,8 @@ signal desconectado(motivo: String)
 const LABD_NO_WSL := ".local/share/terminal-heroes/labd"
 const PREPARAR_WSL := "o terminal ainda não foi preparado neste Windows. Rode \"Atualizar Terminal Heroes\" (o instalador) e tente de novo."
 const INSTALAR := "o labd não está instalado. Rode o instalador do Terminal Heroes (instalar.sh) e tente de novo."
+const PREPARAR_WSL_EN := "the terminal has not been set up on this Windows computer. Run the Terminal Heroes updater and try again."
+const INSTALAR_EN := "labd is not installed. Run the Terminal Heroes installer (instalar.sh) and try again."
 
 ## Linhas de histórico por terminal (labd servir --historico). Configuracoes aplica.
 const HISTORICO_PADRAO := 10000
@@ -86,14 +88,16 @@ func iniciar(caminho: String = caminho_padrao()) -> bool:
 	_respondeu = false
 	_no_wsl = pelo_wsl(OS.get_name(), caminho)
 	if not _no_wsl and not FileAccess.file_exists(caminho):
-		desconectado.emit(INSTALAR + " (procurei em " + caminho + ")")
+		desconectado.emit(Configuracoes.texto(INSTALAR + " (procurei em " + caminho + ")",
+			INSTALAR_EN + " (searched " + caminho + ")"))
 		return false
 	if _no_wsl:
 		OS.set_environment("WSL_UTF8", "1") # os erros do wsl.exe vêm em UTF-16 sem isto
 	var partes := comando(OS.get_name(), caminho, distro_do_wsl(), historico)
 	var processo := OS.execute_with_pipe(partes[0], partes.slice(1), false)
 	if processo.is_empty():
-		desconectado.emit(PREPARAR_WSL if _no_wsl else "não foi possível iniciar o labd")
+		desconectado.emit((Configuracoes.texto(PREPARAR_WSL, PREPARAR_WSL_EN) if _no_wsl else
+			Configuracoes.texto("não foi possível iniciar o labd", "could not start labd")))
 		return false
 	_canal = processo["stdio"]
 	_erros = processo["stderr"]

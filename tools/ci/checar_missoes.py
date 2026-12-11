@@ -8,6 +8,7 @@ from jsonschema import Draft202012Validator
 
 PASTA = Path(__file__).resolve().parent
 MISSOES = PASTA.parents[1] / "content" / "missions"
+TRADUCOES = PASTA.parents[1] / "apps" / "godot" / "i18n" / "en.json"
 
 
 def checar(arquivo, validador):
@@ -43,6 +44,44 @@ def main():
         return 1
 
     erros = [erro for arquivo in arquivos for erro in checar(arquivo, validador)]
+    try:
+        traducoes = json.loads(TRADUCOES.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as erro:
+        erros.append(f"{TRADUCOES}: {erro}")
+        traducoes = {}
+    if not isinstance(traducoes, dict):
+        erros.append(f"{TRADUCOES}: esperado um objeto por missão")
+        traducoes = {}
+    for arquivo in arquivos:
+        try:
+            dados = json.loads(arquivo.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(dados, dict):
+            continue
+        traducao = traducoes.get(arquivo.stem)
+        if not isinstance(traducao, dict):
+            erros.append(f"{TRADUCOES}: falta {arquivo.stem}")
+            continue
+        for chave, quantidade in (("objectives", len(dados.get("objetivos", []))),
+                                  ("hints", len(dados.get("dicas", [])))):
+            textos = traducao.get(chave)
+            if not isinstance(textos, list) or len(textos) != quantidade or any(
+                not isinstance(t, str) or not t.strip() or len(t) > 4096 for t in textos
+            ):
+                erros.append(f"{TRADUCOES}: {arquivo.stem}.{chave} precisa de {quantidade} textos")
+        if not isinstance(traducao.get("title"), str) or not traducao["title"].strip():
+            erros.append(f"{TRADUCOES}: falta o título de {arquivo.stem}")
+        for passo in dados.get("preparacao", []):
+            destino = passo.get("comando", [""])[-1]
+            if destino.endswith(("README-en.txt", "welcome-en.txt")):
+                entrada = passo.get("entrada", "")
+                longas = [i for i, linha in enumerate(entrada.splitlines(), start=1) if len(linha) > 44]
+                if longas:
+                    erros.append(f"{arquivo}: {destino} tem linha(s) acima de 44 colunas: {longas}")
+    if not sys.argv[1:]:
+        for nome in traducoes.keys() - {arquivo.stem for arquivo in arquivos}:
+            erros.append(f"{TRADUCOES}: tradução sem missão: {nome}")
     if erros:
         print("\n".join(erros), file=sys.stderr)
         return 1

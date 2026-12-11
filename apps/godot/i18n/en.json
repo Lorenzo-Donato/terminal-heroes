@@ -1,0 +1,112 @@
+{
+  "before-the-storm": {
+    "title": "Before the Storm",
+    "objectives": [
+      "Copy the entire ~/estacao/mapas directory to /srv/backup",
+      "Copy the newest journal entry to /srv/backup/diario.txt",
+      "Write the absolute path of the lighthouse map directory to ~/caminho.txt",
+      "Keep the original files in place"
+    ],
+    "hints": [
+      "Read ~/estacao/README-en.txt. Use ls to see what is nearby and pwd to see your current directory.",
+      "cp copies a file. To copy a directory and its contents, look for the recursive option in cp --help.",
+      "An absolute path starts with /. Journal filenames contain dates, so compare them before choosing the newest one.",
+      "Try cp -r ~/estacao/mapas /srv/backup/ and copy the newest journal to /srv/backup/diario.txt. Use pwd inside the lighthouse directory to record its path."
+    ]
+  },
+  "forgotten-manual": {
+    "title": "The Forgotten Manual",
+    "objectives": [
+      "Find the hidden file in ~/arquivo and save its code to ~/codigo.txt",
+      "Count lines in /srv/biblioteca/registro.log and save the number to ~/linhas.txt",
+      "Save the names from ~/nomes.txt in alphabetical order to ~/ordenados.txt"
+    ],
+    "hints": [
+      "Read ~/arquivo/README-en.txt. man ls opens the manual; / searches within it and q exits.",
+      "Names beginning with a dot are hidden. Find the ls option that also shows hidden entries.",
+      "Many tools explain themselves: try wc --help and sort --help before writing output files.",
+      "Use ls -a ~/arquivo, then cat on the hidden file. wc -l counts lines; sort ~/nomes.txt > ~/ordenados.txt writes sorted names."
+    ]
+  },
+  "home-for-everything": {
+    "title": "A Home for Everything",
+    "objectives": [
+      "Create ~/organizado with fotos and notas directories",
+      "Move the .png photos from ~/bagunca to ~/organizado/fotos",
+      "Move the .txt notes from ~/bagunca to ~/organizado/notas",
+      "Remove the temporary .tmp files"
+    ],
+    "hints": [
+      "Read ~/README-en.txt, then inspect the clutter with ls -l ~/bagunca.",
+      "mkdir creates directories; its -p option creates a whole path at once.",
+      "mv moves files. The * wildcard matches any text, so *.png selects the photos.",
+      "Create the two directories with mkdir -p, move the .png and .txt files into them, then remove only ~/bagunca/*.tmp. rm has no recycle bin."
+    ]
+  },
+  "permission-gate": {
+    "title": "The Permission Gate",
+    "objectives": [
+      "Let the door controller account (porta) read the configuration",
+      "Keep visitors outside the workshop from reading it",
+      "Allow only you to modify the file",
+      "Keep the configuration content unchanged"
+    ],
+    "hints": [
+      "Inspect the file and read ~/oficina/README-en.txt. Start with ls -l ~/oficina.",
+      "id and groups show your groups. The door controller belongs to the oficina group.",
+      "chgrp changes the file group; chmod controls reading and writing. Giving access to everyone will fail the safety check.",
+      "The owner needs read and write, the group read only, and others no access. Try chgrp oficina ~/oficina/porta.conf and chmod 640 ~/oficina/porta.conf."
+    ]
+  },
+  "silent-radio": {
+    "title": "The Silent Radio",
+    "objectives": [
+      "Save only the radio log's error lines in ~/erros.log",
+      "Count the errors and record the number in ~/total.txt",
+      "Record the antenna with the most failures in ~/antena.txt",
+      "Restore the frequency in ~/radio/radio.conf and retain the other settings"
+    ],
+    "hints": [
+      "Read ~/radio/README-en.txt. Look at the first few log lines with head.",
+      "Find how the log labels errors. grep selects lines, and > writes the result to a file.",
+      "Use grep -c or wc -l to count. A pipe lets the next command read the first command's output.",
+      "Find the calibration entry. Edit only the frequency with nano or sed, then check the radio indicator."
+    ]
+  },
+  "treino": {
+    "title": "First contact",
+    "objectives": [
+      "Find out who you are: whoami",
+      "See your current directory: pwd",
+      "List the files here: ls"
+    ],
+    "hints": []
+  },
+  "two-penguin-review": {
+    "title": "Two-Penguin Review",
+    "objectives": [
+      "The penguin account delivers a script that lists active antennas.",
+      "The visitante account saves a report with the review output."
+    ],
+    "hints": [
+      "Aurora left instructions in /srv/antenas/README-en.txt. Use whoami to check the account on each bench.",
+      "At Editing, use cp to copy listar.sh to entrega/. Edit that copy to list ativa instead of pendente.",
+      "At Review, run sh /srv/antenas/entrega/listar.sh > /srv/antenas/revisao/relatorio.txt."
+    ]
+  },
+  "who-am-i": {
+    "title": "Who Am I?",
+    "objectives": [
+      "Read ~/bem-vindo.txt and save today's code word in ~/resposta.txt",
+      "Save your username in ~/identidade.txt",
+      "Save your user ID (uid) in ~/uid.txt"
+    ],
+    "hints": [
+      "Read the message with cat welcome-en.txt. cat prints a file's contents.",
+      "echo prints text, and > writes it to a file: echo aurora > resposta.txt. Check it with cat resposta.txt.",
+      "whoami prints your username, and id shows numeric identifiers. The uid is your user ID.",
+      "> also saves a command's output: whoami > identidade.txt writes your username.",
+      "One possible set: echo aurora > resposta.txt, whoami > identidade.txt, and id -u > uid.txt."
+    ]
+  }
+}

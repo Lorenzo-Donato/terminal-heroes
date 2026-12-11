@@ -126,6 +126,14 @@
         "/home/penguin/estacao/LEIA-ME.txt"
       ],
       "entrada": "Vem tempestade aí, e o disco da estação pode\nnão aguentar. O disco de backup fica em\n/srv/backup.\n\nO chefe pediu:\n  1. a pasta mapas inteira (com tudo que tem\n     dentro) copiada para /srv/backup\n  2. o diário mais recente copiado para\n     /srv/backup com o nome diario.txt\n  3. o caminho completo da pasta onde está o\n     mapa do farol, gravado em ~/caminho.txt\n\nÉ cópia, não mudança: tudo continua aqui\ntambém.\nComandos que ajudam: cd, pwd, ls e cp.\n"
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "tee",
+        "/home/penguin/estacao/README-en.txt"
+      ],
+      "entrada": "A storm is coming. Back up the station.\n\nCopy the whole ~/estacao/mapas directory\nto /srv/backup. Copy the newest journal\nto /srv/backup/diario.txt. Write the\nabsolute path of the lighthouse map\ndirectory to ~/caminho.txt.\n\nKeep the originals. Use ls, cd, pwd,\nand cp to explore and copy.\n"
     }
   ],
   "objetivos": [

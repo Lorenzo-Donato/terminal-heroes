@@ -103,6 +103,14 @@
         "0600",
         "/srv/biblioteca/.nomes-ordenados"
       ]
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "tee",
+        "/home/penguin/arquivo/README-en.txt"
+      ],
+      "entrada": "The librarian hid a code in this folder.\nOrdinary ls does not display its file.\n\nRead man ls to show every file.\nIn the manual, / searches and q exits.\nCount lines in the library log with wc.\nUse sort to order the names in nomes.txt.\n"
     }
   ],
   "objetivos": [

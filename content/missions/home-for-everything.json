@@ -109,6 +109,14 @@
         "penguin:penguin",
         "/home/penguin/bagunca/rascunho.tmp"
       ]
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "tee",
+        "/home/penguin/README-en.txt"
+      ],
+      "entrada": "Inspect ~/bagunca with ls -l.\n\nCreate ~/organizado/fotos and\n~/organizado/notas. Move the .png photos\nand .txt notes to their directories.\nRemove only the temporary .tmp files.\n\nmkdir creates directories; mv moves files.\nThe * wildcard matches a group of names.\nrm removes files without a recycle bin.\n"
     }
   ],
   "objetivos": [

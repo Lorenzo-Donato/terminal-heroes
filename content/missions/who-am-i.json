@@ -20,7 +20,15 @@
         "tee",
         "/home/penguin/.bash_aliases"
       ],
-      "entrada": "# Recado da estação, mostrado quando o terminal abre.\nprintf '\\n\\033[1;32m  Terminal da estação Antarctica\\033[0m\\n'\nprintf '  Aqui você fala com o computador\\n'\nprintf '  digitando comandos. Escreva um comando\\n'\nprintf '  e aperte Enter. Para começar, leia a\\n'\nprintf '  mensagem:\\n\\n'\nprintf '      \\033[1mcat bem-vindo.txt\\033[0m\\n\\n'\nprintf '  Os objetivos ficam no painel à direita.\\n'\nprintf '  Travou? Aperte F1 para uma dica.\\n\\n'\n"
+      "entrada": "# Station startup message. Portuguese and English.\nprintf '\\\\n\\\\033[1;32m  Antarctica Station Terminal\\\\033[0m\\\\n'\nprintf '  Leia a mensagem de boas-vindas / Read\\\\n'\nprintf '  the welcome message: cat bem-vindo.txt\\\\n'\nprintf '  Read the English version: cat welcome-en.txt\\\\n'\nprintf '  Objetivos no painel / Objectives on panel\\\\n'\nprintf '  Dica / hint: F1\\\\n\\\\n'\n"
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "tee",
+        "/home/penguin/welcome-en.txt"
+      ],
+      "entrada": "Welcome to Antarctica Station.\n\nSave today's code word in resposta.txt,\nyour username in identidade.txt, and\nyour numeric user ID in uid.txt.\n\nToday's code word: aurora\n\nTry echo hi > test.txt, then cat test.txt.\nThe files belong in your home directory.\n"
     }
   ],
   "objetivos": [

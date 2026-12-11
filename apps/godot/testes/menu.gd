@@ -36,6 +36,16 @@ func _process(_delta: float) -> bool:
 	_quadros += 1
 	if _quadros == 2:
 		conferir(_menu.opcoes() == PackedStringArray(["Novo jogo", "Configurações", "Sair"]), "sem jogo salvo: novo, configurações e sair (%s)" % ", ".join(_menu.opcoes()))
+		_menu.configuracoes.idioma = "en"
+		_menu.configuracoes.aplicar()
+		_menu.mostrar_principal()
+		conferir(_menu.opcoes() == PackedStringArray(["New game", "Settings", "Quit"]), "menu principal em inglês")
+		_menu.mostrar_configuracoes()
+		conferir(_menu.opcoes()[0].begins_with("Full screen:"), "configurações em inglês")
+		_menu.mostrar_espacos(true)
+		conferir(_menu.opcoes()[0].begins_with("Slot 1 — empty"), "espaços em inglês")
+		_menu.configuracoes.idioma = "pt"
+		_menu.configuracoes.aplicar()
 		_menu.mostrar_configuracoes()
 		conferir(_menu.opcoes()[1].begins_with("Letra do terminal: 12"), "configurações mostram a letra")
 		_menu.call("_mudar_fonte", 2)

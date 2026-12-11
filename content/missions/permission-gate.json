@@ -68,6 +68,14 @@
         "/srv/oficina",
         "/home/penguin/oficina"
       ]
+    },
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/oficina/README-en.txt"
+      ],
+      "entrada": "The door controller runs as user porta\nin group oficina. It must read\n/srv/oficina/porta.conf.\n\nThe workshop group may read the file;\nvisitors must not read it. Only the\nowner may change it. Keep its contents.\n\nInspect with ls -l, stat, id, and groups.\nchgrp changes groups; chmod sets access.\n"
     }
   ],
   "objetivos": [
