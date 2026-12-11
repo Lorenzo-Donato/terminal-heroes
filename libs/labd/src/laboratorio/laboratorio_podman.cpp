@@ -190,6 +190,26 @@ bool imagemExiste(nucleo::ExecutorDeProcessos& executor, const std::string& tag)
     return simOuNao("verificar imagem", rodar(executor, argumentosImagemExiste(tag), prazoCurto));
 }
 
+std::vector<std::string> removerCampanha(nucleo::ExecutorDeProcessos& executor,
+                                        nucleo::AbridorDeTerminais& terminais, std::string_view campanha) {
+    if (!nucleo::campanhaValida(campanha)) {
+        throw std::invalid_argument("campanha inválida / invalid campaign ID");
+    }
+    exigirRootless(executor);
+    const auto lista = rodar(executor, argumentosListar(), prazoCurto);
+    if (!lista.sucesso()) { falhar("listar laboratórios / list laboratories", lista); }
+    const std::string prefixo = "th-c-" + std::string(campanha) + "-";
+    std::vector<std::string> removidos;
+    std::istringstream linhas(lista.saida);
+    for (std::string nome; std::getline(linhas, nome);) {
+        if (!nome.starts_with(prefixo) || !nucleo::nomeLaboratorioValido(nome)) { continue; }
+        LaboratorioPodman lab(executor, terminais, {nome, std::string(imagemPadrao), {}, std::string(hostPadrao)});
+        lab.remover(); // confere rótulo e remove pelo ID inspecionado
+        removidos.push_back(nome);
+    }
+    return removidos;
+}
+
 void construirImagem(nucleo::ExecutorDeProcessos& executor, const std::string& tag, const std::string& contexto) {
     const nucleo::ResultadoProcesso resultado = rodar(executor, argumentosConstruirImagem(tag, contexto), prazoBuild, {},
                                                          64 * 1024 * 1024);

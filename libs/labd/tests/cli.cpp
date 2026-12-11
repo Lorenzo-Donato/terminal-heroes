@@ -53,6 +53,11 @@ void imagem() {
 } // namespace
 
 void servir() {
+    const auto descarte = interpretar({"campanha", "remover", std::string(32, 'b')});
+    conferir(descarte.acao == th::app::Acao::CampanhaRemover && descarte.campanha == std::string(32, 'b'), "descarte explícito");
+    conferir(lanca([] { interpretar({"campanha", "remover", "../save"}); }), "descarte recusa caminho");
+    conferir(lanca([] { interpretar({"campanha", "remover"}); }), "descarte exige identidade");
+    conferir(lanca([] { interpretar({"campanha", "limpar", std::string(32, 'a')}); }), "sem limpeza global de campanhas");
     using th::app::Acao;
     const auto padrao = interpretar({"servir"});
     conferir(padrao.acao == Acao::Servir && padrao.historico == 10000, "servir com histórico padrão");

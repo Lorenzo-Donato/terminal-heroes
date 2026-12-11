@@ -106,6 +106,16 @@ Comando interpretar(const Args& argumentos) {
     if (primeiro == "servir") {
         return interpretarServir(argumentos);
     }
+    if (primeiro == "campanha") {
+        exigirQuantidade(argumentos, 3, "labd campanha remover ID");
+        if (argumentos[1] != "remover" || !nucleo::campanhaValida(argumentos[2])) {
+            throw std::invalid_argument("campanha inválida / invalid campaign ID");
+        }
+        Comando c;
+        c.acao = Acao::CampanhaRemover;
+        c.campanha = argumentos[2];
+        return c;
+    }
     if (primeiro == "imagem") {
         return interpretarImagem(argumentos);
     }
@@ -118,7 +128,8 @@ Comando interpretar(const Args& argumentos) {
 const char* textoDeUso() noexcept {
     return "uso:\n"
            "  labd --versao | --diagnostico | --ajuda\n"
-           "  labd servir [--historico N]           (protocolo local por stdin/stdout, usado pela Godot)\n"
+           "  labd servir [--campanha ID] [--historico N]\n"
+           "  labd campanha remover ID            (descarte explícito; recusa campanha em uso)\n"
            "  labd imagem construir <diretório>\n"
            "  labd lab criar <nome>\n"
            "  labd lab executar <nome> <usuário> -- <comando> [argumentos...]\n"
