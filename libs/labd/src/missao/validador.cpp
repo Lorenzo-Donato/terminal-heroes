@@ -158,8 +158,9 @@ std::vector<const Verificacao*> verificacoesDoLote(const Manifesto& manifesto) {
     const auto incompativel = [&manifesto](const Verificacao* v) {
         return v->passo.como != manifesto.usuario || !v->passo.entrada.empty() || v->saida.has_value();
     };
-    if (manifesto.usuario == "root" || verificacoes.empty() || verificacoes.size() > 32 ||
-        std::any_of(verificacoes.begin(), verificacoes.end(), incompativel)) {
+    // Em uma missão com contas diferentes, só a conta não privilegiada entra no lote.
+    std::erase_if(verificacoes, incompativel);
+    if (manifesto.usuario == "root" || verificacoes.size() > 32) {
         return {};
     }
     return verificacoes;
@@ -222,7 +223,8 @@ ResultadoValidacao validar(laboratorio::Laboratorio& lab, const Manifesto& manif
     const Caminhos caminhos = caminhosDesviados(lab, manifesto);
     const Lote lote = manifesto.validacaoEmLote ? observarEmLote(lab, manifesto) : Lote{};
     const auto observarVerificacao = [&lab, &caminhos, &lote](const Verificacao& v) {
-        return lote.empty() ? observarProtegido(lab, v, caminhos) : lote.at(&v);
+        const auto observada = lote.find(&v);
+        return observada == lote.end() ? observarProtegido(lab, v, caminhos) : observada->second;
     };
     for (const Objetivo& objetivo : manifesto.objetivos) {
         const auto observado = observarObjetivo(objetivo, observarVerificacao);

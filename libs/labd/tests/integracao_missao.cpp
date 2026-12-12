@@ -132,6 +132,25 @@ void conferirRadio(LaboratorioPodman& lab, const th::missao::Manifesto& m, bool 
              operacional ? "frequência válida observada no laboratório" : "frequência incorreta observada no laboratório");
 }
 
+void recuperarOriginais(LaboratorioPodman& lab, const th::missao::Manifesto& m) {
+    conferir(shell(lab, "mv ~/estacao/mapas /srv/backup/ && "
+                        "cp ~/estacao/diario/2026-12-08.txt /srv/backup/diario.txt && "
+                        "cd /srv/backup/mapas/costa/sul && pwd > ~/caminho.txt") == 0,
+             "before the storm: reproduz o backup que moveu os originais");
+    const auto parcial = th::missao::validar(lab, m);
+    conferir(parcial.objetivos == std::vector<bool>{true, true, false, false} && !parcial.completa,
+             "before the storm: os backups passam, o caminho e os originais ficam pendentes");
+    conferir(parcial.sondas.at("caminho-na-copia") && !parcial.sondas.at("original-farol"),
+             "before the storm: sondas distinguem caminho do backup e original ausente");
+
+    conferir(shell(lab, "cp -r /srv/backup/mapas ~/estacao/ && "
+                        "cd ~/estacao/mapas/costa/sul && pwd > ~/caminho.txt") == 0,
+             "before the storm: recupera os mapas a partir da cópia sem reiniciar");
+    const auto recuperado = th::missao::validar(lab, m);
+    conferir(recuperado.completa && !recuperado.sondas.at("caminho-na-copia") && recuperado.sondas.at("original-farol"),
+             "before the storm: a recuperação volta a 4/4 e as sondas confirmam a correção");
+}
+
 void missaoDaCampanha(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais, const Caso& caso) {
     const th::missao::Manifesto m = manifesto(caso.nome);
     conferir(m.validavel() && m.dicas.size() >= 3, caso.nome + ": validável e com dicas");
@@ -141,6 +160,10 @@ void missaoDaCampanha(th::processo::ExecutorPosix& executor, th::processo::Abrid
     try {
         th::missao::preparar(lab, m);
         conferir(!completa(lab, m), caso.nome + ": começa aberta");
+        if (caso.nome == "before-the-storm") {
+            recuperarOriginais(lab, m);
+            recomecar(lab, m);
+        }
         if (caso.nome == "silent-radio") {
             conferirRadio(lab, m, false, false);
             trocarFrequencia(lab, "s/142[.]80/147.30/");
