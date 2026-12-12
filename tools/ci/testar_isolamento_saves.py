@@ -103,15 +103,30 @@ def conferir_checkpoint_automatico(cliente, sessao, nome, estado):
     cliente.enviar(tipo="validar", missao="who-am-i", sessao=sessao)
     resposta = cliente.esperar("validacao")
     assert all(resposta["objetivos"]) and not resposta["completa"], resposta
-    assert resposta.get("erro_checkpoint") and not arquivo.exists(), resposta
-    podman("exec", nome, "rm", "/home/penguin/grande")
-    fim = time.monotonic() + 25
-    while not resposta["completa"]:
-        assert time.monotonic() < fim, f"checkpoint não foi publicado: {resposta}"
+    assert resposta.get("checkpoint_pendente"), resposta
+    fim = time.monotonic() + 30
+    while resposta.get("checkpoint_pendente"):
+        assert time.monotonic() < fim, f"falha de captura não foi reportada: {resposta}"
         cliente.enviar(tipo="validar", missao="who-am-i", sessao=sessao)
         resposta = cliente.esperar("validacao")
+    assert resposta.get("erro_checkpoint") and not arquivo.exists(), resposta
+    podman("exec", nome, "rm", "/home/penguin/grande")
+    esperar_checkpoint(cliente, sessao)
     assert arquivo.is_file(), "conclusão chegou antes do checkpoint durável"
-    assert "erro_checkpoint" not in resposta, resposta
+
+
+def esperar_checkpoint(cliente, sessao=0):
+    fim = time.monotonic() + 90
+    pedido = {"tipo": "validar", "missao": "who-am-i"}
+    if sessao:
+        pedido["sessao"] = sessao
+    while True:
+        cliente.enviar(**pedido)
+        resposta = cliente.esperar("validacao")
+        if resposta["completa"]:
+            assert "erro_checkpoint" not in resposta, resposta
+            return
+        assert all(resposta["objetivos"]) and time.monotonic() < fim, resposta
 
 
 def main(labd, estado):
@@ -168,8 +183,7 @@ def main(labd, estado):
         a = cliente(0)
         a.abrir()
         conferir_recuperacao(nomes[0])
-        a.enviar(tipo="validar", missao="who-am-i")
-        assert a.esperar("validacao")["completa"], "recuperação deve preservar a validação Linux"
+        esperar_checkpoint(a)
         a.fechar()
         clientes.remove(a)
         # Interrupção depois de criar o contêiner, antes de confirmar a recuperação.

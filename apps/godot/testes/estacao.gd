@@ -362,6 +362,9 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 
 
 func _conferir_checkpoint_falho(t: TerminalVivo) -> void:
+	t.validacao.emit({"missao": t.missao, "objetivos": [true, true], "completa": false, "checkpoint_pendente": true})
+	conferir(_estacao._comemorar.text.contains("Guardando") and not _estacao.progresso.completa(t.missao),
+		"checkpoint em andamento avisa o jogador sem registrar conquista")
 	t.validacao.emit({"missao": t.missao, "objetivos": [true, true], "completa": false, "erro_checkpoint": "limite"})
 	conferir(_estacao._lista_objetivo.text.count("✓") == 2 and not _estacao.progresso.completa(t.missao),
 		"falha no checkpoint mantém os objetivos visíveis sem registrar a conquista")
@@ -403,8 +406,10 @@ func _conferir_radio(j: Pinguim) -> void:
 		"objetivos": ["Extrair", "Contar", "Identificar", "Corrigir frequência"]})
 	_validar_radio(t, false)
 	conferir(radio.objeto.luz.color == Objeto.LUZ_TRANCADO, "indicador vermelho quando o rádio está sem sinal")
-	_validar_radio(t, true)
-	conferir(radio.consultar().contains("recuperando"), "a primeira leitura nominal indica recuperação")
+	t._ao_receber({"tipo": "validacao", "missao": t.missao, "sessao": t.sessao,
+		"objetivos": [true, true, true, true], "observados": [true, true, true, true],
+		"sondas": {"portadora": true}, "completa": false, "checkpoint_pendente": true})
+	conferir(radio.consultar().contains("recuperando"), "uma leitura nominal atualiza o rádio durante o checkpoint")
 	_validar_radio(t, true)
 	conferir(radio._vinheta.visible and radio.objeto.luz.color == Objeto.LUZ_LIBERADO and not _estacao.progresso.completa(t.missao),
 		"a frequência restaura o rádio antes que o relatório esteja pronto")

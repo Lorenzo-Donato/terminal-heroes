@@ -19,7 +19,7 @@ A publicação substitui o checkpoint anterior após sincronizar os dados. Falha
 
 ## Checkpoint de conclusão
 
-Quando todos os objetivos passam no laboratório da campanha, o labd captura os arquivos de trabalho e valida o conteúdo capturado em outro contêiner rootless com as mesmas restrições. Essa etapa roda no mesmo fluxo de validação em segundo plano e ocorre uma vez por missão por conexão. O terminal continua disponível enquanto a cópia é conferida. A conquista só chega à estação depois que o checkpoint é publicado em disco e só avança o mundo quando o JSON também é gravado.
+Quando todos os objetivos passam no laboratório da campanha, o labd captura os arquivos de trabalho e valida o conteúdo capturado em outro contêiner rootless com as mesmas restrições. Essa etapa roda separada das sondagens da estação e ocorre uma vez por missão por conexão. O terminal continua disponível e o rádio continua recebendo leituras enquanto a cópia é conferida. A conquista só chega à estação depois que o checkpoint é publicado em disco e só avança o mundo quando o JSON também é gravado.
 
 Se a captura ultrapassar 32 MiB, a cópia não passar ou a gravação falhar, o painel continua exibindo os objetivos verificados e informa que os arquivos não foram guardados. O labd permite nova tentativa após um intervalo curto. Se o processo terminar depois da publicação e antes de gravar o JSON, o checkpoint continua disponível e a próxima validação pode confirmar a conquista. Se a gravação do JSON falhar após um reset do Linux, o aviso continua visível e a reconciliação durável ainda é necessária.
 

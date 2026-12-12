@@ -38,7 +38,8 @@ static func validacao_valida(estado: Dictionary, quantidade: int) -> bool:
 	var completa: Variant = estado.get("completa")
 	if not completa is bool or not _lista_booleana(cumpridos, quantidade):
 		return false
-	if completa and (quantidade == 0 or cumpridos.has(false) or estado.has("erro_checkpoint")):
+	if completa and (quantidade == 0 or cumpridos.has(false) or estado.has("erro_checkpoint")
+			or estado.get("checkpoint_pendente") == true):
 		return false
 	if not estado.has("observados"):
 		return true

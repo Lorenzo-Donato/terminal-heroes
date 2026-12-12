@@ -9,9 +9,11 @@
 
 #include <functional>
 #include <chrono>
+#include <future>
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 
 // Liga missões a laboratórios pelos manifestos de content/missions (ADR 0006), embutidos no labd na
@@ -38,12 +40,15 @@ public:
 
 private:
     laboratorio::LaboratorioPodman laboratorioDe(const missao::Manifesto& m);
-    std::string confirmarCheckpoint(laboratorio::LaboratorioPodman& lab, const missao::Manifesto& m);
+    std::optional<std::string> consultarCheckpoint(const missao::Manifesto& m);
+    std::string produzirCheckpoint(const missao::Manifesto& m);
+    void terminarCheckpoint(const std::string& missao);
 
     struct MarcoConclusao {
         bool confirmado = false;
         std::chrono::steady_clock::time_point tentarDepois{};
         std::string erro;
+        std::future<std::string> gravacao;
     };
 
     nucleo::ExecutorDeProcessos& executor_;
