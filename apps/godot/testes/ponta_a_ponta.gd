@@ -188,9 +188,10 @@ func _editar_e_revisar(e: Estacao, edicao: TerminalVivo, revisao: TerminalVivo) 
 		_terminar(false, "ao voltar à edição, seu PTY e contexto devem ser preservados")
 		return false
 	e.alternar_terminal()
+	# Comandos longos quebram na grade. Comece o marcador numa linha própria em qualquer largura.
 	_digitar_em(edicao, "test \"$(id -un)\" = penguin && cd /srv/antenas && " +
 		"! touch revisao/tentativa 2>/dev/null && cp listar.sh entrega/ && " +
-		"sed -i s/pendente/ativa/ entrega/listar.sh && echo EDICAO-$((6*7))")
+		"sed -i s/pendente/ativa/ entrega/listar.sh && printf '\\n%s\\n' EDICAO-$((6*7))")
 	if not await _esperar(func() -> bool: return edicao.texto_visivel().split("\n").has("EDICAO-42"),
 			"conta, permissões e script corrigido", edicao.texto_visivel):
 		return false
@@ -211,7 +212,7 @@ func _editar_e_revisar(e: Estacao, edicao: TerminalVivo, revisao: TerminalVivo) 
 		_terminar(false, "a troca abriu outro PTY no PC de Revisão")
 		return false
 	_digitar_em(revisao, "test \"$(id -un)\" = visitante && cd /srv/antenas && " +
-		"! touch entrega/tentativa 2>/dev/null && sh entrega/listar.sh > revisao/relatorio.txt && echo REVISAO-$((6*7))")
+		"! touch entrega/tentativa 2>/dev/null && sh entrega/listar.sh > revisao/relatorio.txt && printf '\\n%s\\n' REVISAO-$((6*7))")
 	if not await _esperar(func() -> bool: return revisao.texto_visivel().split("\n").has("REVISAO-42"),
 			"conta, permissões e relatório de revisão", revisao.texto_visivel):
 		return false
@@ -241,8 +242,8 @@ func _reabrir_e_reiniciar(e: Estacao, edicao: TerminalVivo, revisao: TerminalViv
 	if not await _esperar(func() -> bool: return reaberta.sessao > sessao_revisao, "reabrir o PTY de Revisão"):
 		return
 	e.alternar_terminal()
-	_digitar_em(reaberta, "test -s /srv/antenas/revisao/relatorio.txt && echo REABERTO-$((6*7))")
-	if not await _esperar(func() -> bool: return reaberta.texto_visivel().contains("\nREABERTO-42"), "ler o relatório no PTY reaberto"):
+	_digitar_em(reaberta, "test -s /srv/antenas/revisao/relatorio.txt && printf '\\n%s\\n' REABERTO-$((6*7))")
+	if not await _esperar(func() -> bool: return reaberta.texto_visivel().split("\n").has("REABERTO-42"), "ler o relatório no PTY reaberto"):
 		return
 	var encerrados: Array[String] = []
 	edicao.sessao_encerrada.connect(func(_codigo: int) -> void: encerrados.append("pc-edicao"))
@@ -259,8 +260,8 @@ func _reabrir_e_reiniciar(e: Estacao, edicao: TerminalVivo, revisao: TerminalViv
 		return
 	e.alternar_terminal()
 	_digitar_em(nova_edicao, "cd /srv/antenas && test ! -e entrega/listar.sh && " +
-		"test ! -e revisao/relatorio.txt && echo LIMPO-$((6*7))")
-	if not await _esperar(func() -> bool: return nova_edicao.texto_visivel().contains("\nLIMPO-42"), "confirmar que o reinício removeu as duas entregas"):
+		"test ! -e revisao/relatorio.txt && printf '\\n%s\\n' LIMPO-$((6*7))")
+	if not await _esperar(func() -> bool: return nova_edicao.texto_visivel().split("\n").has("LIMPO-42"), "confirmar que o reinício removeu as duas entregas"):
 		return
 	await _testar_radio(e)
 
