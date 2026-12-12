@@ -26,12 +26,14 @@ Manifestos declarativos das missões, conforme o [ADR 0006](../../docs/adr/0006-
 - **Terminais** podem ser declarados em `terminais`, com até quatro perfis `{"id", "usuario", "papel"}`. O jogo envia a identidade do PC e o labd escolhe a conta do perfil. Todos usam o laboratório da mesma missão. Os manifestos sem perfis continuam disponíveis no CRT com a conta padrão.
 - **Comandos** são vetores de argumentos, sem shell. A raiz do laboratório é só leitura: usuários e grupos nascem na imagem ([lab-debian](../../environments/lab-debian/Containerfile)); a preparação cria arquivos em `/home`, `/srv` e `/tmp`.
 - **Verificações** rodam cada uma como a identidade dela (`podman exec --user`), fora da sessão do jogador. Conferem o acesso efetivo: `espera: sucesso` quando aquela identidade deve conseguir, `falha` quando deve continuar impedida. `saida`, se presente, precisa ser o stdout exato.
+- **Validação em lote.** `validacao_em_lote: true` agrupa até 32 verificações e sondas da conta não privilegiada da missão quando elas usam apenas códigos de saída. Um prazo individual impede que uma entrega bloqueada suspenda as demais. O modo por comando continua atendendo verificações com outras contas, entrada ou saída esperada.
 - **Completa** quando todos os objetivos têm verificações e todas passam. Uma missão só de orientação (como `treino`) não é validável.
 - Toda missão validável traz testes adversariais contra Podman real (`libs/labd/tests/integracao_missao.cpp`): soluções diferentes passam e permissão demais não passa.
 
 | Missão | Ensina | Solução esperada | Recusado |
 | --- | --- | --- | --- |
 | `treino` | whoami, pwd, ls (só orientação, usada nos testes) | — | — |
+| `first-boot` | echo, redirecionamento, cd, pwd, ls, cat e diagnóstico de caminhos | cinco entregas em `~/`, incluindo o boletim recuperado e a interpretação do erro | caminho incorreto, arquivos ausentes, ilegíveis ou com conteúdo divergente |
 | `who-am-i` | cat, echo, whoami, id, `>` | a palavra-código em `~/resposta.txt` (primeiro, só com cat e echo), `whoami > ~/identidade.txt`, `id -u` ou `id` inteiro em `~/uid.txt`; maiúsculas e espaços em volta não importam | outro usuário, uid errado, a resposta no arquivo errado |
 | `forgotten-manual` | man, --help, ls -a, wc, sort | o código do arquivo oculto, a contagem de linhas (com ou sem o nome do arquivo), os nomes ordenados | o arquivo errado, contagem errada, nomes fora de ordem |
 | `home-for-everything` | mkdir, mv, rm, `*` | pastas `fotos` e `notas`, cada arquivo movido, os `.tmp` apagados | copiar em vez de mover, apagar tudo |

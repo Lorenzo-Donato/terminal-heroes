@@ -183,7 +183,7 @@ func _etapa_9(j: Pinguim, _mapa: Mapa) -> void:
 		"no terminal, E e Esc vão para o shell")
 	_apertar(KEY_F11)
 	conferir(r.atual == RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA, "F11 vai para tela cheia")
-	conferir(t.get_global_rect().position.y < 4 and t.size.y > 300 and _estacao.objetivo_livre_do_terminal(),
+	conferir(t.get_global_rect().position.y < 4 and t.size.y > 300 and _objetivo_livre_do_terminal(),
 		"tela cheia ocupa a altura da tela com o painel na coluna reservada")
 	_apertar(KEY_F11)
 	conferir(r.atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO, "F11 volta para acoplado")
@@ -199,9 +199,9 @@ func _etapa_9(j: Pinguim, _mapa: Mapa) -> void:
 	conferir(r.atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO and not paused, "Esc tira da pausa de volta ao terminal")
 	t.missao_aberta.emit({"titulo": "Primeiro contato", "objetivos": ["whoami", "ls"]})
 	conferir(_estacao.objetivo.visible, "painel de objetivo aparece com o contexto do labd")
-	conferir(_estacao.objetivo_livre_do_terminal(), "acoplado, o painel de objetivo fica ao lado do terminal, sem cobrir o texto")
+	conferir(_objetivo_livre_do_terminal(), "acoplado, o painel de objetivo fica ao lado do terminal, sem cobrir o texto")
 	_apertar(KEY_F11)
-	conferir(_estacao.objetivo.visible and _estacao.objetivo_livre_do_terminal(), "em tela cheia também, numa coluna à direita")
+	conferir(_estacao.objetivo.visible and _objetivo_livre_do_terminal(), "em tela cheia também, numa coluna à direita")
 	_apertar(KEY_F11)
 	var largura_com_painel := t.size.x
 	t.pediu_purista.emit()
@@ -212,7 +212,7 @@ func _etapa_9(j: Pinguim, _mapa: Mapa) -> void:
 	t.fonte_mudou.emit(16)
 	conferir(Configuracoes.carregar(CONFIGURACOES).tamanho_fonte == 16, "a letra mudada pelo teclado fica salva")
 	t.pediu_purista.emit()
-	conferir(not TerminalVivo.purista and _estacao.objetivo.visible and _estacao.objetivo_livre_do_terminal(),
+	conferir(not TerminalVivo.purista and _estacao.objetivo.visible and _objetivo_livre_do_terminal(),
 		"de volta, o painel volta à coluna dele")
 	_conferir_dicas(t)
 	var objetivo_longo := "Examine a configuração do rádio e compare com o registro de erros da estação"
@@ -229,7 +229,7 @@ func _conferir_dica_longa_e_pausar() -> void:
 	var dica := _estacao.objetivo.dica
 	conferir(dica.is_visible_in_tree() and dica.get_global_rect().end.y <= _estacao.tela().y,
 		"F1 mantém a dica longa inteira dentro da tela no modo acoplado")
-	conferir(_estacao.objetivo_livre_do_terminal(), "a dica longa continua na coluna reservada")
+	conferir(_objetivo_livre_do_terminal(), "a dica longa continua na coluna reservada")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(CONFIGURACOES))
 	_estacao.terminal.sessao_encerrada.emit(0)
 	var r := _estacao.roteador
@@ -242,10 +242,6 @@ func _conferir_dica_longa_e_pausar() -> void:
 
 func _conferir_dicas(t: TerminalVivo) -> void:
 	t.missao_aberta.emit({"titulo": "Primeiro contato", "objetivos": ["whoami"], "dicas": ["um", "dois", "três", "quatro"]})
-	_estacao.alternar_primeiros_passos()
-	conferir(_estacao.objetivo.intro.text.contains("Digite ls") and _estacao.terminal == t,
-		"Primeiros Passos fica no painel e preserva a sessão de treino")
-	_estacao.alternar_primeiros_passos()
 	_conferir_dica("acoplado", "Dica 1 de 4: um")
 	_apertar(KEY_F11)
 	_conferir_dica("tela cheia", "Dica 2 de 4: dois")
@@ -259,6 +255,14 @@ func _conferir_dicas(t: TerminalVivo) -> void:
 	conferir(t.size == tamanho_purista, "a dica não redimensiona o terminal no modo purista")
 	conferir(_estacao._tempo_dica.time_left > 1.0, "cada F1 renova o tempo da dica no modo purista")
 	t.pediu_purista.emit()
+
+
+func _objetivo_livre_do_terminal() -> bool:
+	var terminal := _estacao.terminal
+	var objetivo := _estacao.objetivo
+	if terminal == null or not terminal.is_visible_in_tree() or not objetivo.visible:
+		return true
+	return not terminal.get_global_rect().intersects(objetivo.get_global_rect())
 
 
 func _conferir_dica(modo: String, texto: String) -> void:
@@ -293,6 +297,7 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 	var porta: Vector2i = servidor["porta"]
 	var fora := _lado_de_fora(porta, servidor["rect"])
 	if _quadros == 2:
+		_conferir_first_boot()
 		conferir(_estacao.missao_atual() == "who-am-i" and Campanha.concluidas(_estacao.progresso) == 0, "a campanha começa do início")
 		_estacao.abrir_terminal(_estacao.missao_atual())
 		var t := _estacao.terminal
@@ -366,6 +371,68 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		print("estacao: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 		quit(0 if _falhas == 0 else 1)
 		_etapa = -1
+
+
+func _conferir_first_boot() -> void:
+	_estacao.abrir_terminal("who-am-i")
+	_apertar(KEY_F11)
+	_apertar(KEY_B, true)
+	var t := _estacao.terminal
+	conferir(t.missao == PrimeirosPassos.MISSAO and _estacao.missao_atual() == t.missao,
+		"Ctrl+Shift+B começa o prólogo opcional, inclusive a partir de um save antigo")
+	conferir(_estacao.roteador.atual == RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA, "a troca mantém a tela cheia")
+	_apertar(KEY_N, true)
+	conferir(_estacao.terminal.missao == "who-am-i" and not Progresso.carregar(PROGRESSO).tutorial_ativo,
+		"pular salva a escolha e abre Who Am I? sem exigir etapas")
+	_apertar(KEY_B, true)
+	t = _estacao.terminal
+	Configuracoes.perfil_ativo = "Filhote"
+	t.missao_aberta.emit({"titulo": "The First Boot", "objetivos": ["a", "b", "c", "d", "e"], "validavel": true})
+	conferir(_estacao.objetivo.dica.visible, "Filhote recebe o primeiro auxílio automaticamente")
+	Configuracoes.perfil_ativo = "Explorador"
+	var estudo := _estacao._bancada.estudo
+	var primeira := estudo.proxima_dica()
+	conferir(estudo.proxima_dica() != primeira, "Explorador avança as dicas")
+	Configuracoes.perfil_ativo = "Veterano"
+	var pista := estudo.proxima_dica()
+	conferir(estudo.proxima_dica() == pista, "Veterano recebe uma pista sob demanda")
+	var resultado := {"missao": t.missao, "objetivos": [true, false, false, false, false], "completa": false,
+		"sondas": {"arquivo-1": false, "pasta-1": true}}
+	t.validacao.emit(resultado)
+	conferir(_estacao.objetivo.atual.text.contains("1/5") and _estacao.objetivo.atual.text.contains("está em ~/treino"),
+		"um acerto e o diagnóstico de caminho aparecem na mesma validação")
+	conferir(Progresso.carregar(PROGRESSO).etapas_tutorial == [0], "descoberta parcial é salva antes da conclusão")
+	t.pediu_purista.emit()
+	_apertar(KEY_J, true)
+	conferir(_estacao.objetivo.visible and _estacao.objetivo.titulo.text == "Penguin Handbook",
+		"Ctrl+Shift+J abre o Handbook também no modo purista")
+	conferir(_estacao.objetivo.intro.text.contains("Sintaxe: echo") and not _estacao.objetivo.intro.text.contains("cd CAMINHO"),
+		"o Handbook exibe apenas os conceitos desbloqueados")
+	_apertar(KEY_PAGEDOWN, true)
+	_apertar(KEY_J, true)
+	conferir(not _estacao.objetivo.visible, "o atalho também fecha o Handbook purista")
+	t.pediu_purista.emit()
+	var idioma := Configuracoes.idioma_ativo
+	Configuracoes.idioma_ativo = "en"
+	conferir(PrimeirosPassos.handbook(_estacao.progresso.etapas_tutorial).contains("Example: echo farol"),
+		"as fichas têm exemplos em inglês")
+	conferir(TraducoesMissao.aplicar(t.missao, {"objetivos": ["a", "b", "c", "d", "e"]})["objetivos"][0].begins_with("Type"),
+		"o objetivo traduzido usa o mesmo manifesto")
+	Configuracoes.idioma_ativo = idioma
+	Configuracoes.perfil_ativo = "Explorador"
+	resultado["objetivos"] = [true, true, true, true, true]
+	resultado["checkpoint_pendente"] = true
+	t.validacao.emit(resultado)
+	conferir(not _estacao.progresso.completa(t.missao), "a conquista espera o checkpoint")
+	resultado.erase("checkpoint_pendente")
+	resultado["completa"] = true
+	t.validacao.emit(resultado)
+	conferir(Progresso.carregar(PROGRESSO).completa(t.missao) and _estacao.missao_atual() == "who-am-i",
+		"concluir The First Boot entrega a próxima missão sem concluí-la")
+	_apertar(KEY_N, true)
+	conferir(_estacao.terminal.missao == "who-am-i", "Ctrl+Shift+N abre Who Am I? após o prólogo")
+	_apertar(KEY_F10)
+	_estacao._comemorar.limpar()
 
 
 func _conferir_checkpoint_falho(t: TerminalVivo) -> void:
@@ -530,11 +597,14 @@ func _tecla(codigo: Key) -> InputEventKey:
 	return e
 
 
-func _apertar(codigo: Key) -> void:
-	root.push_input(_tecla(codigo))
-	var solta := _tecla(codigo)
-	solta.pressed = false
-	root.push_input(solta)
+func _apertar(codigo: Key, modificadores := false) -> void:
+	var tecla := _tecla(codigo)
+	tecla.ctrl_pressed = modificadores
+	tecla.shift_pressed = modificadores
+	root.push_input(tecla)
+	tecla = tecla.duplicate()
+	tecla.pressed = false
+	root.push_input(tecla)
 
 
 func _ir(celula: Vector2i, direcao: Vector2) -> void:

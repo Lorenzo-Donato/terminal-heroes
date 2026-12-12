@@ -99,6 +99,11 @@ layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 8
 
+[node name="Handbook" type="Button" parent="Objetivos/Painel/Coluna"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+
 [node name="Proxima" type="Button" parent="Objetivos/Painel/Coluna"]
 layout_mode = 2
 focus_mode = 0

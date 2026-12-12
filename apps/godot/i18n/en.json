@@ -1,4 +1,42 @@
 {
+  "handbook": {
+    "entrada": [
+      "Input and output",
+      "echo TEXTO",
+      "echo farol",
+      "Enter sends the line to the shell. echo writes text to standard output, which normally appears in the terminal."
+    ],
+    "saida": [
+      "Redirection",
+      "COMANDO > ARQUIVO",
+      "echo farol > sinal.txt",
+      "> sends the output to a file, creating it or replacing its contents."
+    ],
+    "caminhos": [
+      "Navigation",
+      "cd CAMINHO; pwd",
+      "cd ~/treino; pwd",
+      "cd changes directory, pwd prints the current directory, and ~ refers to your home directory."
+    ],
+    "lista": [
+      "Listing",
+      "ls [-1] [CAMINHO]",
+      "ls -1 ~/treino",
+      "ls lists names. The -1 option puts each name on its own line."
+    ],
+    "leitura": [
+      "Text files",
+      "cat ARQUIVO",
+      "cat ~/treino/boletim.txt",
+      "cat writes the file contents to standard output. You can read them on screen or save a copy with >."
+    ],
+    "erros": [
+      "Diagnosing errors",
+      "cat CAMINHO",
+      "cat ~/treino/boletm.txt",
+      "If the file is missing, read the name in the error, check it with ls, and correct the path. The shell accepts another line after the error."
+    ]
+  },
   "apresentacao": {
     "before-the-storm": "A storm is coming and the station's disk may fail. Copy the maps and newest journal to the backup disk. Keep the originals.",
     "forgotten-manual": "The librarian left a code in a hidden file. You do not need to memorize every command; knowing how to read the manual is the real skill.",
@@ -35,6 +73,31 @@
     "fim": "You fixed everything the station needed! Want to practice again? The CRT opens The Permission Gate, and R in the pause menu resets the mission."
   },
   "interface": {
+    "Perfil de assistência": "Assistance profile",
+    "Perfil de assistência: %s": "Assistance profile: %s",
+    "Filhote": "Hatchling",
+    "Explorador": "Explorer",
+    "Veterano": "Veteran",
+    "Filhote · orientação automática": "Hatchling · automatic guidance",
+    "Explorador · dicas progressivas sob demanda": "Explorer · progressive hints on demand",
+    "Veterano · uma pista sob demanda": "Veteran · one clue on demand",
+    "O rádio precisa identificar você.\nQuer treinar no CRT antes de se apresentar?": "The radio crew needs to identify you.\nPractice at the CRT before checking in?",
+    "Começar The First Boot": "Start The First Boot",
+    "Ir direto para Who Am I?": "Go straight to Who Am I?",
+    "Primeiros Passos (Ctrl+Shift+B)": "First Steps (Ctrl+Shift+B)",
+    "Penguin Handbook (Ctrl+Shift+J)": "Penguin Handbook (Ctrl+Shift+J)",
+    "Fechar Handbook (Ctrl+Shift+J)": "Close Handbook (Ctrl+Shift+J)",
+    "Pular para Who Am I? (Ctrl+Shift+N)": "Skip to Who Am I? (Ctrl+Shift+N)",
+    "Abrir Who Am I? (Ctrl+Shift+N)": "Open Who Am I? (Ctrl+Shift+N)",
+    "Voltar à campanha (Ctrl+Shift+N)": "Return to the campaign (Ctrl+Shift+N)",
+    "Conclua uma etapa de The First Boot para descobrir seu primeiro conceito.": "Complete a First Boot step to discover your first concept.",
+    "Sintaxe: %s\nExemplo: %s\n%s": "Syntax: %s\nExample: %s\n%s",
+    "%s está em ~/treino. A entrega pede o arquivo diretamente em ~/.": "%s is in ~/treino. This task asks for the file directly in ~/.",
+    "%s ainda não foi encontrado em ~/. Confira o nome e o destino.": "%s is missing from ~/. Check the name and destination.",
+    "%s existe, mas o usuário penguin não consegue lê-lo. Confira as permissões.": "%s exists, but penguin cannot read it. Check the permissions.",
+    "%s foi encontrado. Confira se o conteúdo corresponde ao enunciado.": "Found %s. Check that its contents match the task.",
+    "Laboratório ainda não confirmou esta etapa.": "The lab has yet to verify this step.",
+    "Não foi possível gravar o progresso de The First Boot.": "Could not save First Boot progress.",
     "Próxima atividade (Ctrl+Shift+N)": "Next activity (Ctrl+Shift+N)",
     "Primeiros passos (Ctrl+Shift+B)": "First steps (Ctrl+Shift+B)",
     "Fechar primeiros passos": "Close first steps",
@@ -138,6 +201,17 @@
     "★ Missão concluída: %s ★": "★ Mission complete: %s ★"
   },
   "missoes": {
+    "first-boot": {
+      "title": "The First Boot",
+      "hints": [],
+      "objectives": [
+        "Type echo farol and press Enter to see the output. Then save only farol in ~/sinal.txt.",
+        "Enter ~/treino and save the absolute path of that directory in ~/pasta.txt.",
+        "List ~/treino. Save boletim.txt and mapa.txt in ~/lista.txt, one name per line.",
+        "Read ~/treino/boletim.txt. Create ~/recado.txt with just the word from the bulletin.",
+        "Try reading ~/treino/boletm.txt and inspect the error. Fix the path, save the output in ~/recuperado.txt, and write missing in ~/motivo.txt if the error indicates a missing file."
+      ]
+    },
     "before-the-storm": {
       "hints": [
         "Read ~/estacao/README-en.txt. Use ls to see what is nearby and pwd to see your current directory.",
@@ -258,10 +332,48 @@
     "who-am-i": "The radio recognizes you, penguin! The library needs help next. Return to the CRT."
   },
   "pedagogia": {
+    "first-boot": {
+      "intro": "The station radio is offline for recruits. Practice at the CRT before identifying yourself in Who Am I?",
+      "entrada": "Type in the terminal and press Enter. The panel checks each delivery. F1 gives hints for the current step.",
+      "conceitos": "The prompt means the shell is ready for a command. Use Ctrl+Shift+J to look up the concepts you have discovered in the Penguin Handbook.",
+      "titulo": "The First Boot",
+      "conclusao": "Terminal ready. Next radio call: Who Am I?",
+      "dicas": [
+        [
+          "Enter sends the line to the shell. The text below the prompt is the output.",
+          "> sends output to a file.",
+          "From ~, try echo farol > sinal.txt."
+        ],
+        [
+          "The prompt usually shows where you are. ~ is your home directory.",
+          "Use cd to change directory and pwd to print the current path.",
+          "Run cd ~/treino, then pwd > ~/pasta.txt."
+        ],
+        [
+          "The treino directory has two files. Save their names, rather than their contents.",
+          "ls -1 prints one name per line.",
+          "Run ls -1 ~/treino > ~/lista.txt."
+        ],
+        [
+          "Read the bulletin on screen before writing your note.",
+          "Use cat to read and echo with > to save just the word.",
+          "Run cat ~/treino/boletim.txt, then echo the word followed by > ~/recado.txt."
+        ],
+        [
+          "Compare the name you entered with the listing. You can fix the path on the next line.",
+          "Use ls ~/treino to find the correct spelling. Save the recovered output and the diagnosis in separate files.",
+          "Run cat ~/treino/boletim.txt > ~/recuperado.txt and echo missing > ~/motivo.txt."
+        ]
+      ],
+      "feedback_0": "You sent input to the shell and saved the output to a file.",
+      "feedback_1": "An absolute path starts with / and works from any directory.",
+      "feedback_2": "The listing saved names. Use cat to read a file’s contents.",
+      "feedback_3": "You found the word and created a file containing it.",
+      "feedback_4": "You diagnosed a missing file, corrected the path and recovered the output."
+    },
     "who-am-i": {
       "entrada": "Type cat welcome-en.txt and press Enter to read the message from base. Use whoami and id to learn your identity.",
       "conceitos": "The shell interprets what you type. Its prompt tells you it is ready. ~ points to your home directory. > writes a command’s output to a file.",
-      "primeiros_passos": "First contact\n1. Away from the terminal, use WASD or the arrow keys to move. Use E at a desk. F10 returns to the station.\n2. At the terminal, type pwd and press Enter. The answer is the current folder’s path. A path tells you where something is.\n3. Type ls and press Enter. It lists file and folder names. Use cat welcome-en.txt to read the file.\n4. Try ls folder-that-does-not-exist. The error means that name isn’t in the current folder. Check the spelling with ls and try again. You can return to the exercise at any time.",
       "feedback_0": "You read a message and wrote a reply into a file base can read.",
       "feedback_1": "The account name identifies who is using the shell.",
       "feedback_2": "The UID is the number Linux uses to identify the account, independently of its name."

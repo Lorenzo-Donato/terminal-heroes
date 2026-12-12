@@ -247,7 +247,9 @@ func _input(evento: InputEvent) -> void:
 		"proxima_atividade":
 			abrir_proxima_atividade()
 		"primeiros_passos":
-			alternar_primeiros_passos()
+			abrir_primeiros_passos()
+		"handbook":
+			alternar_handbook()
 		"painel_acima", "painel_abaixo":
 			objetivo.rolar(-1 if acao == "painel_acima" else 1)
 		"menu":
@@ -263,19 +265,21 @@ func _ao_mudar_contexto(_anterior: RoteadorEntrada.Contexto, atual: RoteadorEntr
 	var no_terminal := roteador.no_terminal()
 	objetivo.proxima.disabled = not no_terminal
 	objetivo.passos.disabled = not no_terminal
+	objetivo.handbook.disabled = not no_terminal
 	if terminal != null:
 		if no_terminal and not terminal.visible:
 			terminal.mostrar()
 		elif not no_terminal and terminal.visible and atual != RoteadorEntrada.Contexto.PAUSA:
 			terminal.ocultar()
 	_moldura.visible = no_terminal or (atual == RoteadorEntrada.Contexto.PAUSA and terminal != null and terminal.visible)
-	_posicionar_terminal(atual == RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA)
+	var topo := 0.0 if atual == RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA else roundf(tela().y * (1.0 - ACOPLADO))
+	objetivo.posicionar_terminal(tela(), topo, _moldura, _dica_terminal, terminal)
 	# Acoplado, a câmera desce para o pinguim ficar no meio da faixa da estação que sobra em cima.
 	var camera: Camera2D = jogador.get_node("Camera")
 	var acoplado := atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO or (
 		atual == RoteadorEntrada.Contexto.PAUSA and terminal != null and terminal.visible and _moldura.position.y > 0)
 	camera.offset = Vector2(0, roundf(tela().y * ACOPLADO / 2.0)) if acoplado else Vector2.ZERO
-	var painel_no_terminal := no_terminal and (not TerminalVivo.purista or not _tempo_dica.is_stopped())
+	var painel_no_terminal := no_terminal and (not TerminalVivo.purista or objetivo.handbook_aberto or not _tempo_dica.is_stopped())
 	objetivo.visible = not objetivo.titulo.text.is_empty() and (atual == RoteadorEntrada.Contexto.EXPLORACAO or painel_no_terminal)
 	_dica_terminal.visible = not TerminalVivo.purista
 	_dica_terminal.text = Controles.rotulo_funcoes() + Configuracoes.localizar("  dica · estação · tela cheia · pausa  |  Ctrl+Shift+H atalhos")
@@ -338,8 +342,9 @@ func interagir() -> String:
 	return nome
 
 
-## A missão que o CRT abre agora: a primeira da campanha ainda não concluída.
 func missao_atual() -> String:
+	if progresso.tutorial_ativo and not progresso.completa(PrimeirosPassos.MISSAO):
+		return PrimeirosPassos.MISSAO
 	return Campanha.proxima(progresso)
 
 
@@ -369,33 +374,49 @@ func _estudo(missao: String) -> ContextoPedagogico:
 func mostrar_dica() -> void:
 	if _bancada == null:
 		return
+	objetivo.handbook_aberto = false
 	_bancada.estudo.proxima_dica()
 	if TerminalVivo.purista:
 		_tempo_dica.start(ESPIAR_SEGUNDOS)
 	_atualizar_painel()
 
 
-func alternar_primeiros_passos() -> void:
-	if terminal == null or terminal.missao != Campanha.MISSOES[0]:
+func abrir_primeiros_passos() -> void:
+	if objetivo.passos.visible:
+		_trocar_atividade(PrimeirosPassos.MISSAO)
+
+
+func alternar_handbook() -> void:
+	if not roteador.no_terminal() or terminal == null:
 		return
-	var estudo := _bancada.estudo
-	estudo.primeiros_passos = not estudo.primeiros_passos
+	objetivo.alternar_handbook(_bancada.estudo)
 	if TerminalVivo.purista:
-		_tempo_dica.start(ESPIAR_SEGUNDOS)
+		_tempo_dica.stop()
 	_atualizar_painel()
-	objetivo.leitura.scroll_vertical = 0
 
 
 func proxima_atividade() -> String:
-	return Campanha.seguinte(progresso, terminal.missao) if terminal != null and terminal.identidade == "crt" else ""
+	if terminal == null or terminal.identidade != "crt":
+		return ""
+	if terminal.missao == PrimeirosPassos.MISSAO:
+		return Campanha.proxima(progresso)
+	return Campanha.seguinte(progresso, terminal.missao)
 
 
 func abrir_proxima_atividade() -> void:
-	var proxima := proxima_atividade()
-	if proxima.is_empty() or not roteador.no_terminal():
+	_trocar_atividade(proxima_atividade())
+
+
+func _trocar_atividade(missao: String) -> void:
+	if missao.is_empty() or not roteador.no_terminal() or terminal == null:
+		return
+	var tutorial := missao == PrimeirosPassos.MISSAO
+	if (tutorial or terminal.missao == PrimeirosPassos.MISSAO) and not progresso.ativar_tutorial(tutorial):
+		_comemorar.avisar(PrimeirosPassos.erro_save())
 		return
 	var tela_cheia := roteador.atual == RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA
-	abrir_terminal(proxima)
+	objetivo.handbook_aberto = false
+	abrir_terminal(missao)
 	if tela_cheia:
 		roteador.ir(RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA)
 
@@ -474,6 +495,8 @@ func alternar_terminal() -> void:
 
 func sair_do_terminal() -> void:
 	if roteador.no_terminal():
+		objetivo.handbook_aberto = false
+		_desenhar_painel()
 		roteador.ir(RoteadorEntrada.Contexto.EXPLORACAO)
 
 
@@ -498,10 +521,9 @@ func _atualizar_painel() -> void:
 
 func _desenhar_painel() -> void:
 	var estudo := _bancada.estudo
-	var completa := progresso.completa(estudo.missao)
 	var identidade := terminal.identidade if terminal != null else ""
-	var orientacao := _aurora_brain.orientacao(identidade) if not identidade.is_empty() and estudo.missao == REVISAO and not completa else ""
-	objetivo.apresentar(estudo, _bancada.contexto, completa, identidade, orientacao, not proxima_atividade().is_empty())
+	var orientacao := _aurora_brain.orientacao(identidade) if not identidade.is_empty() and estudo.missao == REVISAO and not progresso.completa(REVISAO) else ""
+	objetivo.apresentar(estudo, _bancada.contexto, progresso, identidade, orientacao, proxima_atividade())
 
 
 func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
@@ -515,6 +537,11 @@ func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
 		return
 	var estudo := bancada.estudo
 	var novos := estudo.objetivos.atualizar(estado["objetivos"], estado.get("observados", []))
+	if missao == PrimeirosPassos.MISSAO:
+		var descobertas := estudo.diagnosticar_tutorial(estado)
+		novos = descobertas.filter(func(i: int) -> bool: return not progresso.etapas_tutorial.has(i))
+		if not progresso.descobrir_etapas(descobertas):
+			_comemorar.avisar(PrimeirosPassos.erro_save())
 	var ativo := _bancada != null and _bancada.estudo == estudo
 	if ativo:
 		if not novos.is_empty():
@@ -522,7 +549,7 @@ func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
 		for i in novos:
 			_comemorar.avisar(estudo.registrar_objetivo(i))
 			_ao_evento(EventosMissao.Evento.new(missao, EventosMissao.Gatilho.OBJETIVO_CONCLUIDO, i))
-	if (missao == REVISAO or missao in Campanha.MISSOES) and not progresso.completa(missao):
+	if (missao == REVISAO or missao == PrimeirosPassos.MISSAO or missao in Campanha.MISSOES) and not progresso.completa(missao):
 		if estado["completa"]:
 			estudo.dica = ""
 			concluir_missao(missao)
@@ -542,7 +569,7 @@ func concluir_missao(missao: String) -> void:
 		return
 	var titulo := TraducoesMissao.titulo(missao, str(Campanha.TITULOS.get(missao, TITULO_REVISAO)))
 	_comemorar.destacar(Configuracoes.localizar("★ Missão concluída: %s ★") % titulo)
-	if missao == REVISAO:
+	if missao == REVISAO or missao == PrimeirosPassos.MISSAO:
 		return
 	npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
 	_fala_pendente = ""
@@ -758,36 +785,10 @@ func _criar_camada_terminal() -> void:
 	_tempo_dica = interface.get_node("TempoDica")
 	_radio.instalar_interface(interface.get_node("Radio/Aviso"))
 	add_child(interface)
-	objetivo.passos.pressed.connect(alternar_primeiros_passos)
+	objetivo.passos.pressed.connect(abrir_primeiros_passos)
+	objetivo.handbook.pressed.connect(alternar_handbook)
 	objetivo.proxima.pressed.connect(abrir_proxima_atividade)
 	_tempo_dica.timeout.connect(func() -> void: _ao_mudar_contexto(roteador.atual, roteador.atual))
-
-
-## Acoplado: a parte de baixo da tela, com a estação visível em cima. Tela cheia: tudo.
-func _posicionar_terminal(tela_cheia: bool) -> void:
-	var t := tela()
-	var topo := 0.0 if tela_cheia else roundf(t.y * (1.0 - ACOPLADO))
-	_moldura.position = Vector2(0, topo)
-	_moldura.size = Vector2(t.x, t.y - topo)
-	_dica_terminal.position = Vector2(0, _moldura.size.y - 11)
-	_dica_terminal.size = Vector2(t.x - 4, 10)
-	# Com objetivos, o terminal cede uma coluna à direita e o painel mora nela: um não cobre o outro.
-	# No modo purista o terminal fica com a largura toda (o painel só aparece com F1, por cima).
-	var purista := TerminalVivo.purista
-	var coluna := objetivo.custom_minimum_size.x + 6.0 if not objetivo.titulo.text.is_empty() and _moldura.visible and not purista else 0.0
-	var topo_painel := topo + 4.0 if _moldura.visible and not purista else 6.0
-	objetivo.posicionar(t, topo_painel, _moldura.visible)
-	if terminal != null:
-		terminal.position = Vector2(2, 2)
-		terminal.size = _moldura.size - Vector2(4 + coluna, 4.0 if purista else 14.0)
-
-
-## O painel de objetivos e o texto do terminal não se sobrepõem.
-func objetivo_livre_do_terminal() -> bool:
-	if terminal == null or not terminal.is_visible_in_tree() or not objetivo.visible:
-		return true
-	var area_terminal := Rect2(_moldura.position + terminal.position, terminal.size)
-	return not area_terminal.intersects(Rect2(objetivo.position, objetivo.size))
 
 
 ## O labd tem tempo de gravar o trabalho pendente antes de reabrir o menu.

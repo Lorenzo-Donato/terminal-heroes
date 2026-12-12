@@ -54,15 +54,27 @@ func _process(_delta: float) -> bool:
 		_menu.mostrar_espacos(true)
 		conferir(_menu.opcoes().size() == Saves.QUANTOS + 1, "três espaços e voltar")
 		_menu.escolher_espaco(2)
+		conferir(_menu.opcoes().size() == 4 and not Saves.existe(2, PASTA), "novo jogo deixa escolher entre três perfis")
+		_menu.mostrar_inicio(2, "Veterano")
+		conferir(_menu.opcoes().has("Ir direto para Who Am I?"), "novos jogadores podem pular antes de abrir o laboratório")
+		_menu.comecar_novo(2, "Veterano", true)
 	elif _quadros == 4:
 		conferir(current_scene is Estacao, "novo jogo abre a estação")
 		var estacao := current_scene as Estacao
 		conferir(estacao.arquivo_progresso == Saves.caminho(2, PASTA), "com o progresso do espaço escolhido")
+		conferir(estacao.missao_atual() == PrimeirosPassos.MISSAO and Configuracoes.carregar(CONFIG).perfil == "Veterano",
+			"salva o perfil e a escolha de começar o prólogo")
 		estacao.progresso.marcar("who-am-i", true)
+		estacao.progresso.ativar_tutorial(false)
 		estacao.queue_free()
 		_menu = _abrir_menu()
 	elif _quadros == 6:
 		conferir(_menu.opcoes() == PackedStringArray(["Continuar", "Novo jogo", "Carregar jogo", "Configurações", "Sair"]), "com jogo salvo: continuar e carregar aparecem")
+		_menu.mostrar_configuracoes()
+		var acao_perfil := _menu._menu.get_child(6) as Button
+		conferir(acao_perfil.text.begins_with("Perfil de assistência:"), "o perfil escolhido aparece nas configurações")
+		acao_perfil.pressed.emit()
+		conferir(Configuracoes.carregar(CONFIG).perfil == "Filhote", "alterar o perfil nas configurações persiste")
 		_menu.mostrar_espacos(true)
 		_menu.escolher_espaco(2)
 		conferir(current_scene == _menu and _menu.opcoes()[1].begins_with("Apagar o espaço 2"), "espaço ocupado pede confirmação antes de apagar")

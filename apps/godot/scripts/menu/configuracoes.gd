@@ -7,12 +7,15 @@ extends RefCounted
 const ARQUIVO_PADRAO := "user://configuracoes.cfg"
 static var idioma_ativo := "pt"
 static var sons_ativos := true
+const PERFIS := ["Filhote", "Explorador", "Veterano"]
+static var perfil_ativo := "Explorador"
 const HISTORICOS := [5000, 10000, 50000]
 
 var arquivo := ARQUIVO_PADRAO
 var tela_cheia := false
 var tamanho_fonte := AtalhosTerminal.FONTE_PADRAO
 var idioma := "pt"
+var perfil := "Explorador"
 var ultimo_espaco := 0
 var estilo_cursor := "bloco"
 var cursor_pisca := true
@@ -35,6 +38,9 @@ static func carregar(caminho := ARQUIVO_PADRAO) -> Configuracoes:
 		AtalhosTerminal.FONTE_MINIMA, AtalhosTerminal.FONTE_MAXIMA)
 	var lido := str(cfg.get_value("geral", "idioma", "pt"))
 	c.idioma = lido if CatalogoIdiomas.idiomas().has(lido) else CatalogoIdiomas.PADRAO
+	var perfil_lido := str(cfg.get_value("jogo", "perfil", "Explorador"))
+	if perfil_lido in PERFIS:
+		c.perfil = perfil_lido
 	c.ultimo_espaco = clampi(int(cfg.get_value("jogo", "ultimo_espaco", 0)), 0, Saves.QUANTOS)
 	var cursor := str(cfg.get_value("terminal", "estilo_cursor", "bloco"))
 	c.estilo_cursor = cursor if cursor in TerminalVivo.ESTILOS_CURSOR else "bloco"
@@ -55,6 +61,7 @@ func salvar() -> void:
 	cfg.set_value("terminal", "tamanho_fonte", tamanho_fonte)
 	cfg.set_value("geral", "idioma", idioma)
 	cfg.set_value("jogo", "ultimo_espaco", ultimo_espaco)
+	cfg.set_value("jogo", "perfil", perfil)
 	cfg.set_value("terminal", "estilo_cursor", estilo_cursor)
 	cfg.set_value("terminal", "cursor_pisca", cursor_pisca)
 	cfg.set_value("terminal", "alto_contraste", alto_contraste)
@@ -69,6 +76,7 @@ func salvar() -> void:
 ## Põe as preferências em uso: modo da janela e letra dos terminais que abrirem.
 func aplicar() -> void:
 	idioma_ativo = idioma
+	perfil_ativo = perfil
 	sons_ativos = som_estacao
 	Controles.funcoes_com_modificador = atalhos_com_modificador
 	TerminalVivo.fonte_escolhida = tamanho_fonte

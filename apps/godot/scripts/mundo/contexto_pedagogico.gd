@@ -10,7 +10,8 @@ var dicas_lidas := 0
 var dica := ""
 var feedback := ""
 var validavel := false
-var primeiros_passos := false
+var diagnosticos: Dictionary = {}
+var etapa_dicas := -1
 var rolagem := 0
 
 
@@ -24,6 +25,7 @@ func receber(contexto: Dictionary) -> void:
 	var novas_dicas: Array = contexto.get("dicas", [])
 	if enunciados != novos_enunciados:
 		objetivos.limpar()
+		diagnosticos.clear()
 		feedback = ""
 	if dicas != novas_dicas:
 		dicas_lidas = 0
@@ -47,6 +49,18 @@ func introducao() -> String:
 
 
 func proxima_dica() -> String:
+	if missao == PrimeirosPassos.MISSAO:
+		var etapa := primeiro_pendente()
+		if etapa != etapa_dicas:
+			etapa_dicas = etapa
+			dicas_lidas = 0
+		var nivel := dicas_lidas
+		match Configuracoes.perfil_ativo:
+			"Filhote": nivel += 1
+			"Veterano": nivel = 1
+		dica = PrimeirosPassos.dica(etapa, nivel)
+		dicas_lidas += 1
+		return dica
 	if dicas.is_empty():
 		return ""
 	var indice := dicas_lidas % dicas.size()
@@ -63,11 +77,34 @@ func restantes() -> int:
 	return contagem
 
 
-func objetivo_atual() -> String:
+func primeiro_pendente() -> int:
 	for i in enunciados.size():
 		if not objetivos.cumprido(i):
-			return str(enunciados[i])
-	return ""
+			return i
+	return -1
+
+
+func objetivo_atual() -> String:
+	var i := primeiro_pendente()
+	return "" if i < 0 else str(enunciados[i])
+
+
+func diagnosticar_tutorial(estado: Dictionary) -> Array[int]:
+	var etapa := primeiro_pendente()
+	if etapa_dicas != etapa:
+		dica = ""
+	var observados: Array = estado.get("observados", [])
+	var sondas: Dictionary = estado.get("sondas", {})
+	var cumpridas: Array[int] = []
+	for i in enunciados.size():
+		if objetivos.cumprido(i):
+			cumpridas.append(i)
+			diagnosticos.erase(i)
+		elif observados.is_empty() or observados[i]:
+			diagnosticos[i] = PrimeirosPassos.diagnostico(i, sondas)
+		else:
+			diagnosticos.erase(i)
+	return cumpridas
 
 
 func registrar_objetivo(indice: int) -> String:
@@ -84,3 +121,5 @@ func limpar() -> void:
 	dica = ""
 	feedback = ""
 	rolagem = 0
+	diagnosticos.clear()
+	etapa_dicas = -1

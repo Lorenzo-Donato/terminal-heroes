@@ -1,4 +1,42 @@
 {
+  "handbook": {
+    "entrada": [
+      "Entrada e saída",
+      "echo TEXTO",
+      "echo farol",
+      "Enter envia a linha ao shell. echo escreve texto na saída padrão, que normalmente aparece no terminal."
+    ],
+    "saida": [
+      "Redirecionamento",
+      "COMANDO > ARQUIVO",
+      "echo farol > sinal.txt",
+      "> envia a saída para um arquivo, criando-o ou substituindo seu conteúdo."
+    ],
+    "caminhos": [
+      "Navegação",
+      "cd CAMINHO; pwd",
+      "cd ~/treino; pwd",
+      "cd muda de pasta, pwd mostra a pasta atual e ~ aponta para a pasta pessoal."
+    ],
+    "lista": [
+      "Listagem",
+      "ls [-1] [CAMINHO]",
+      "ls -1 ~/treino",
+      "ls lista nomes. A opção -1 coloca cada nome em uma linha."
+    ],
+    "leitura": [
+      "Arquivos de texto",
+      "cat ARQUIVO",
+      "cat ~/treino/boletim.txt",
+      "cat envia o conteúdo do arquivo à saída. Você pode ler na tela ou gravar uma cópia com >."
+    ],
+    "erros": [
+      "Diagnóstico de erros",
+      "cat CAMINHO",
+      "cat ~/treino/boletm.txt",
+      "Se o arquivo não existe, leia o nome no erro, confira com ls e corrija o caminho. O shell aceita outra linha após o erro."
+    ]
+  },
   "estacao": {
     "aurora.amostra": "Aurora · A amostra passou. Programei o awk para imprimir a primeira coluna só quando a segunda indica ativa. A amostra retornou costa. Agora corrija a cópia em Edição para funcionar com qualquer inventário.",
     "aurora.andando": "Aurora · Vou até a minha bancada preparar um teste para você.",
@@ -27,10 +65,48 @@
     "fim": "Você terminou tudo o que a estação precisava! Quer treinar de novo? O CRT abre a Permission Gate, e R na pausa reinicia a missão."
   },
   "pedagogia": {
+    "first-boot": {
+      "intro": "O rádio da estação está desligado para recrutas. Treine no CRT antes de se identificar em Who Am I?",
+      "entrada": "Digite no terminal e pressione Enter. O painel confere cada entrega. F1 mostra dicas para a etapa atual.",
+      "conceitos": "O prompt indica que o shell está pronto para receber um comando. Use Ctrl+Shift+J para consultar os conceitos descobertos no Penguin Handbook.",
+      "titulo": "The First Boot",
+      "conclusao": "Terminal pronto. Próximo chamado do rádio: Who Am I?",
+      "dicas": [
+        [
+          "Enter envia a linha ao shell. O que aparece embaixo do prompt é a saída.",
+          "O sinal > envia a saída para um arquivo.",
+          "Em ~, experimente echo farol > sinal.txt."
+        ],
+        [
+          "O prompt geralmente mostra onde você está. ~ representa sua pasta pessoal.",
+          "Use cd para mudar de pasta e pwd para imprimir o caminho atual.",
+          "Use cd ~/treino e depois pwd > ~/pasta.txt."
+        ],
+        [
+          "A pasta treino tem dois arquivos. Você precisa guardar os nomes, não o conteúdo.",
+          "ls -1 mostra um nome por linha.",
+          "Use ls -1 ~/treino > ~/lista.txt."
+        ],
+        [
+          "Leia o boletim na tela antes de escrever o recado.",
+          "Use cat para ler e echo com > para gravar só a palavra.",
+          "Use cat ~/treino/boletim.txt; depois use echo com a palavra que aparecer e > ~/recado.txt."
+        ],
+        [
+          "Compare o nome digitado com a listagem. O erro de caminho pode ser corrigido na próxima linha.",
+          "Use ls ~/treino para achar a grafia correta. A saída corrigida e o diagnóstico vão em arquivos separados.",
+          "Use cat ~/treino/boletim.txt > ~/recuperado.txt e echo ausente > ~/motivo.txt."
+        ]
+      ],
+      "feedback_0": "Você deu uma entrada ao shell e guardou a saída num arquivo.",
+      "feedback_1": "O caminho absoluto começa em / e funciona de qualquer pasta.",
+      "feedback_2": "A listagem guardou nomes. Para ler o conteúdo de um arquivo, use cat.",
+      "feedback_3": "Você encontrou a palavra e criou um arquivo com ela.",
+      "feedback_4": "Você diagnosticou um arquivo ausente, corrigiu o caminho e recuperou a saída."
+    },
     "who-am-i": {
       "entrada": "Digite cat bem-vindo.txt e pressione Enter para ler a mensagem da base. Use whoami e id para descobrir sua identidade.",
       "conceitos": "O shell interpreta o que você digita. O prompt avisa que ele está pronto. ~ aponta para sua pasta pessoal. > grava a saída de um comando em um arquivo.",
-      "primeiros_passos": "Primeiro contato\n1. Fora do terminal, mova-se com WASD ou setas. Use E na bancada. F10 volta à estação.\n2. No terminal, digite pwd e aperte Enter. A resposta é o caminho da pasta atual. Um caminho diz onde encontrar algo.\n3. Digite ls e aperte Enter. Ele lista os nomes dos arquivos e pastas. Use cat bem-vindo.txt para ler o arquivo.\n4. Experimente ls pasta-que-nao-existe. O erro quer dizer que esse nome não está na pasta atual. Confira a escrita com ls e tente de novo. Você pode voltar ao exercício a qualquer momento.",
       "feedback_0": "Você leu uma mensagem e gravou a resposta em um arquivo que a base consegue ler.",
       "feedback_1": "O nome da conta ajuda a identificar quem está usando o shell.",
       "feedback_2": "O UID é o número que o Linux usa para identificar a conta, independentemente do nome."
