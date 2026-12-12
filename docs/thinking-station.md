@@ -27,6 +27,12 @@ Escolha **Começar The First Boot** para treinar no CRT ou **Ir direto para Who 
 
 O manifesto `first-boot.json` usa um laboratório separado e os checkpoints da campanha. Após um comando, o labd agrupa as verificações assíncronas e devolve o resultado por entrega. Para a etapa em foco, as sondas distinguem arquivo ausente, arquivo criado em `~/treino`, falta de leitura e conteúdo divergente. A validação observa os arquivos entregues e a resposta sobre o erro. O trabalho no shell segue sujeito ao intervalo do checkpoint existente, e o histórico de conceitos não substitui a revalidação do Linux.
 
+## Diagnóstico em Before the Storm
+
+O painel reconhece os backups concluídos e indica, nos objetivos pendentes, o que conferir na cópia dos mapas, no diário, no caminho do farol e nos arquivos originais. Se os mapas originais sumirem e a cópia tiver passado na validação, o painel orienta a restaurá-los a partir de `/srv/backup/mapas`. Se `~/caminho.txt` apontar para o backup, pede a pasta original. Dá para corrigir as duas entregas no mesmo terminal.
+
+As sondas observam o estado que a conta `penguin` consegue ler e rodam em lote. O validador continua conferindo os arquivos e a integridade com as verificações existentes. Observações inconclusivas não geram diagnósticos. A conquista ainda exige o checkpoint validado.
+
 ## Traduções e cooperação com Aurora
 
 O seletor de idioma lê `apps/godot/i18n/idiomas.json`. Para adicionar um idioma, registre o código e o nome nesse arquivo e adicione `<código>.json` ao mesmo diretório. Use `en.json` como referência. Os grupos `estacao`, `apresentacao` e `parabens` usam identificadores, `interface` aceita o texto português como chave para mensagens já existentes e `missoes` usa o identificador do manifesto. Preserve os marcadores de formatação, como `%s` e `%d`, e a ordem das listas de objetivos e dicas. Campos ausentes recorrem aos textos-base em português. Os arquivos de instrução dentro do contêiner ainda são mantidos nos manifestos.

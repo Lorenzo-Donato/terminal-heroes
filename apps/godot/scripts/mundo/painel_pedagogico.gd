@@ -65,8 +65,14 @@ func _titulo(estudo: ContextoPedagogico, contexto: Dictionary, identidade: Strin
 func _preencher_leitura(estudo: ContextoPedagogico, completa: bool) -> void:
 	var objetivos := estudo.enunciados
 	var linhas := PackedStringArray()
+	var detalhes := estudo.missao == DiagnosticoTempestade.MISSAO and not completa and not estudo.diagnosticos.is_empty()
+	var posicao := 0 if detalhes else 1
+	if lista.get_index() != posicao:
+		lista.get_parent().move_child(lista, posicao)
 	for i in objetivos.size():
 		linhas.append(("✓ " if estudo.objetivos.cumprido(i) else "• ") + str(objetivos[i]))
+		if detalhes and estudo.diagnosticos.has(i):
+			linhas.append("  ↳ " + str(estudo.diagnosticos[i]))
 	if completa:
 		linhas.append(Campanha.resultado(estudo.missao))
 	lista.text = "\n".join(linhas)

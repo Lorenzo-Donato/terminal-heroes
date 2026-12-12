@@ -8,6 +8,7 @@ func executar(raiz: Window) -> int:
 	_testar_roteador()
 	_testar_aviso(raiz)
 	_testar_estado_objetivos()
+	_testar_diagnostico_tempestade()
 	_testar_progresso()
 	_testar_eventos()
 	_testar_observador_radio()
@@ -195,6 +196,29 @@ func _testar_estado_objetivos() -> void:
 	estado.limpar()
 	conferir(not estado.cumprido(0) and estado.atualizar([true, true], []).is_empty(),
 		"o reinício descarta as leituras anteriores e a primeira validação volta a ser silenciosa")
+
+
+func _testar_diagnostico_tempestade() -> void:
+	var estudo := ContextoPedagogico.new(DiagnosticoTempestade.MISSAO)
+	estudo.receber({"objetivos": ["Mapas", "Diário", "Caminho", "Originais"]})
+	var estado := {"objetivos": [false, false, false, false], "observados": [true, true, true, false],
+		"sondas": {"backup-mapas": true, "backup-farol": false, "backup-diario": true, "backup-diario-legivel": false,
+			"caminho-relativo": true, "original-diario": false}}
+	estudo.observar_validacao(estado)
+	conferir(estudo.diagnosticos.get(0, "").contains("farol.txt") and estudo.diagnosticos.get(1, "").contains("permissões"),
+		"sondas identificam subpasta ausente e falta de leitura")
+	conferir(estudo.diagnosticos.get(2, "").contains("relativo") and not estudo.diagnosticos.has(3),
+		"caminho relativo recebe feedback, observação inconclusiva não gera diagnóstico")
+	var idioma := Configuracoes.idioma_ativo
+	Configuracoes.idioma_ativo = "en"
+	estado["sondas"] = {"backup-diario": true, "backup-diario-legivel": true, "caminho": false}
+	estudo.observar_validacao(estado)
+	conferir(estudo.diagnosticos.get(1, "").contains("newest entry") and estudo.diagnosticos.get(2, "").contains("is missing"),
+		"diário divergente e caminho ausente recebem diagnóstico em inglês")
+	estado.erase("sondas")
+	estudo.observar_validacao(estado)
+	conferir(estudo.diagnosticos.is_empty(), "sem sondas conclusivas o diagnóstico anterior some")
+	Configuracoes.idioma_ativo = idioma
 
 
 func _testar_progresso() -> void:

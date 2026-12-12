@@ -217,12 +217,12 @@
         "Read ~/estacao/README-en.txt. Use ls to see what is nearby and pwd to see your current directory.",
         "cp copies a file. To copy a directory and its contents, look for the recursive option in cp --help.",
         "An absolute path starts with /. Journal filenames contain dates, so compare them before choosing the newest one.",
-        "Try cp -r ~/estacao/mapas /srv/backup/ and copy the newest journal to /srv/backup/diario.txt. Use pwd inside the lighthouse directory to record its path."
+        "Try cp -r ~/estacao/mapas /srv/backup/ and copy the newest journal to /srv/backup/diario.txt. Use pwd inside the original lighthouse map folder to record its path."
       ],
       "objectives": [
         "Copy the entire ~/estacao/mapas directory to /srv/backup",
         "Copy the newest journal entry to /srv/backup/diario.txt",
-        "Write the absolute path of the lighthouse map directory to ~/caminho.txt",
+        "Write the absolute path of the original lighthouse map folder to ~/caminho.txt",
         "Keep the original files in place"
       ],
       "title": "Before the Storm"
@@ -397,8 +397,24 @@
     "before-the-storm": {
       "entrada": "Locate the maps and journal. The backup destination is /srv/backup.",
       "conceitos": "An absolute path starts at /. cd changes your current directory and pwd shows where you are. cp preserves the original, including when copying a directory recursively.",
+      "diagnostico_mapas_ausentes": "The mapas folder is missing from /srv/backup. Check the destination and the recursive option of cp.",
+      "diagnostico_farol_ausente": "The copy is missing costa/sul/farol.txt. Preserve the subfolders inside mapas.",
+      "diagnostico_mapas_divergentes": "The map backup is incomplete or differs from the originals. Compare files and subfolders.",
+      "diagnostico_diario_ausente": "/srv/backup/diario.txt is missing. Check the backup destination and filename.",
+      "diagnostico_diario_ilegivel": "The terminal account cannot read the journal backup. Use ls -l to check permissions.",
+      "diagnostico_diario_divergente": "Check that the journal copy contains the newest entry and preserves its contents.",
+      "diagnostico_caminho_ausente": "~/caminho.txt is missing. Save the output of pwd from the original lighthouse map folder.",
+      "diagnostico_caminho_ilegivel": "The terminal account cannot read ~/caminho.txt. Use ls -l to check permissions.",
+      "diagnostico_caminho_copia": "You recorded a backup path. Run pwd in the original lighthouse map folder.",
+      "diagnostico_caminho_relativo": "The recorded path is relative. An absolute path starts at /.",
+      "diagnostico_caminho_divergente": "Check the original lighthouse map folder and save only the path shown by pwd.",
+      "diagnostico_originais_mapas_ausentes": "Maps are missing from ~/estacao/mapas. Look for the files in the station and backup folders.",
+      "diagnostico_originais_mapas_recuperar": "Original maps are missing. Use cp to restore them from the verified copy in /srv/backup/mapas.",
+      "diagnostico_original_diario_ausente": "The newest entry is missing from ~/estacao/diario.",
+      "diagnostico_original_diario_recuperar": "The original journal entry is missing. Restore it from the verified copy using its dated filename.",
+      "diagnostico_originais_divergentes": "The original files are in place, but the integrity check failed. Compare their contents with the backup.",
       "feedback_0": "You copied the directory with its structure intact.",
-      "feedback_1": "The journal copy can now be read in the backup location.",
+      "feedback_1": "The backup contains the newest journal entry.",
       "feedback_2": "An absolute path can be used from any starting directory.",
       "feedback_3": "The team can recover the backup and keep working on the originals."
     },

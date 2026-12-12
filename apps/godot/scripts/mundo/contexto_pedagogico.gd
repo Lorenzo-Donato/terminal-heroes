@@ -89,6 +89,21 @@ func objetivo_atual() -> String:
 	return "" if i < 0 else str(enunciados[i])
 
 
+func observar_validacao(estado: Dictionary) -> Array[int]:
+	var novos := objetivos.atualizar(estado["objetivos"], estado.get("observados", []))
+	if missao == DiagnosticoTempestade.MISSAO:
+		diagnosticos.clear()
+		var causas := DiagnosticoTempestade.explicar(estado)
+		for i in causas:
+			var mensagens := PackedStringArray()
+			for chave in causas[i]:
+				if not chave.is_empty():
+					mensagens.append(texto(chave))
+			if not mensagens.is_empty():
+				diagnosticos[i] = " ".join(mensagens)
+	return novos
+
+
 func diagnosticar_tutorial(estado: Dictionary) -> Array[int]:
 	var etapa := primeiro_pendente()
 	if etapa_dicas != etapa:
