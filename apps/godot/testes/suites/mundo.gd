@@ -10,6 +10,9 @@ func executar(raiz: Window) -> int:
 	_testar_aviso(raiz)
 	_testar_estado_objetivos()
 	_testar_diagnostico_tempestade()
+	_testar_diagnosticos_primeiro_voo()
+	_testar_handbook()
+	_testar_assistencia()
 	_testar_progresso()
 	_testar_eventos()
 	_testar_observador_radio()
@@ -238,6 +241,69 @@ func _testar_diagnostico_tempestade() -> void:
 	estudo.observar_validacao(estado)
 	conferir(estudo.diagnosticos.is_empty(), "sem sondas conclusivas o diagnóstico anterior some")
 	Configuracoes.idioma_ativo = idioma
+
+
+func _testar_diagnosticos_primeiro_voo() -> void:
+	var manual := ContextoPedagogico.new(DiagnosticoPedagogico.MANUAL)
+	manual.receber({"objetivos": ["Código", "Contagem", "Ordenação"]})
+	var sondas := {"codigo-presente": false, "linhas-presente": true, "linhas-legivel": false,
+		"ordenados-presente": true, "ordenados-legivel": true, "ordenados-iguais": true}
+	manual.observar_validacao({"objetivos": [false, false, false], "sondas": sondas})
+	conferir(manual.diagnosticos[0].contains("codigo.txt") and manual.diagnosticos[1].contains("permissões") and
+		manual.diagnosticos[2].contains("mesma ordem"), "o Manual distingue ausência, leitura e ordem")
+	sondas["linhas-legivel"] = true
+	sondas["linhas-com-numero"] = false
+	manual.observar_validacao({"objetivos": [false, false, true], "observados": [false, true, true], "sondas": sondas})
+	conferir(manual.diagnosticos.size() == 1 and manual.diagnosticos[1].contains("contagem numérica"),
+		"resultado corrigido e leitura inconclusiva somem do diagnóstico")
+
+	var casa := ContextoPedagogico.new(DiagnosticoPedagogico.ORGANIZACAO)
+	casa.receber({"objetivos": ["Pastas", "Fotos", "Notas", "Temporários"]})
+	casa.observar_validacao({"objetivos": [false, false, false, false],
+		"sondas": {"pasta-fotos": true, "pasta-notas": false, "fotos-origem": true, "temporarios-restantes": true}})
+	conferir(casa.diagnosticos[0].contains("pastas") and casa.diagnosticos[1].contains(".png") and
+		casa.diagnosticos[2].contains("~/organizado/notas") and casa.diagnosticos[3].contains(".tmp"),
+		"o Depósito explica as quatro entregas em paralelo")
+
+
+func _testar_handbook() -> void:
+	const CAMINHO := "user://teste-handbook-campanha.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(CAMINHO))
+	var p := Progresso.carregar(CAMINHO)
+	var manual := ContextoPedagogico.new(DiagnosticoPedagogico.MANUAL)
+	manual.receber({"objetivos": ["Código", "Contagem", "Ordenação"]})
+	manual.aprender({"objetivos": [false, true, true], "observados": [true, true, false]}, p)
+	var salvo := Progresso.carregar(CAMINHO)
+	conferir("entrada-arquivo" in salvo.conceitos_descobertos and "ordenacao" not in salvo.conceitos_descobertos,
+		"a contagem desbloqueia leitura de entrada, sem desbloquear uma observação inconclusiva")
+	conferir(salvo.solicitar_reinicio(manual.missao) and salvo.confirmar_reinicio(manual.missao), "reconcilia o reset da missão")
+	conferir("contagem" in Progresso.carregar(CAMINHO).conceitos_descobertos, "um reset preserva o conceito aprendido")
+	var legado := FileAccess.open(CAMINHO, FileAccess.WRITE)
+	legado.store_string('{"versao":1,"etapas_tutorial":[0],"completas":["permission-gate"]}')
+	legado.close()
+	salvo = Progresso.carregar(CAMINHO)
+	conferir("saida" in salvo.conceitos_descobertos and "entrada-arquivo" in salvo.conceitos_descobertos and
+		"permissoes" in salvo.conceitos_descobertos, "save legado recupera fichas do prólogo e de conquistas")
+	for missao: String in Campanha.MISSOES:
+		conferir(not ColecaoHandbook.trilha(missao).is_empty(), "%s concede conceitos" % missao)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(CAMINHO))
+
+
+func _testar_assistencia() -> void:
+	var perfil := Configuracoes.perfil_ativo
+	var estudo := ContextoPedagogico.new("silent-radio")
+	estudo.receber({"objetivos": ["Rádio"], "dicas": ["leia o registro", "procure por ERRO"]})
+	Configuracoes.perfil_ativo = "Filhote"
+	conferir(estudo.dica_automatica().contains("leia") and estudo.proxima_dica().contains("procure"),
+		"Filhote recebe a primeira pista e F1 aprofunda")
+	Configuracoes.perfil_ativo = "Explorador"
+	estudo.limpar()
+	conferir(estudo.dica_automatica().is_empty() and estudo.proxima_dica().contains("leia") and
+		estudo.proxima_dica().contains("procure"), "Explorador recebe dicas progressivas sob demanda")
+	Configuracoes.perfil_ativo = "Veterano"
+	conferir(estudo.dica_automatica().is_empty() and estudo.proxima_dica().contains("leia") and
+		estudo.proxima_dica().contains("leia"), "Veterano recebe uma pista a pedido")
+	Configuracoes.perfil_ativo = perfil
 
 
 func _testar_progresso() -> void:

@@ -5,6 +5,7 @@
   "usuario": "penguin",
   "host": "deposito",
   "titulo": "A Home for Everything",
+  "validacao_em_lote": true,
   "preparacao": [
     {
       "como": "penguin",
@@ -231,6 +232,16 @@
         }
       ]
     }
+  ],
+  "sondas": [
+    {"id": "pasta-fotos", "como": "penguin", "comando": ["test", "-d", "/home/penguin/organizado/fotos"], "espera": "sucesso"},
+    {"id": "pasta-notas", "como": "penguin", "comando": ["test", "-d", "/home/penguin/organizado/notas"], "espera": "sucesso"},
+    {"id": "gravavel-fotos", "como": "penguin", "comando": ["test", "-w", "/home/penguin/organizado/fotos"], "espera": "sucesso"},
+    {"id": "gravavel-notas", "como": "penguin", "comando": ["test", "-w", "/home/penguin/organizado/notas"], "espera": "sucesso"},
+    {"id": "bagunca-presente", "como": "penguin", "comando": ["test", "-d", "/home/penguin/bagunca"], "espera": "sucesso"},
+    {"id": "fotos-origem", "como": "penguin", "comando": ["sh", "-c", "r=$(find \"$1\" -name \"$2\" -print -quit) || exit 125; test -n \"$r\"", "--", "/home/penguin/bagunca", "*.png"], "espera": "sucesso"},
+    {"id": "notas-origem", "como": "penguin", "comando": ["sh", "-c", "r=$(find \"$1\" -name \"$2\" -print -quit) || exit 125; test -n \"$r\"", "--", "/home/penguin/bagunca", "*.txt"], "espera": "sucesso"},
+    {"id": "temporarios-restantes", "como": "penguin", "comando": ["sh", "-c", "r=$(find \"$1\" -name \"$2\" -print -quit) || exit 125; test -n \"$r\"", "--", "/home/penguin", "*.tmp"], "espera": "sucesso"}
   ],
   "dicas": [
     "Olhe a bagunça primeiro: ls -l ~/bagunca",

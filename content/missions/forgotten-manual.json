@@ -5,6 +5,7 @@
   "usuario": "penguin",
   "host": "biblioteca",
   "titulo": "The Forgotten Manual",
+  "validacao_em_lote": true,
   "preparacao": [
     {
       "como": "penguin",
@@ -159,6 +160,16 @@
         }
       ]
     }
+  ],
+  "sondas": [
+    {"id": "codigo-presente", "como": "penguin", "comando": ["test", "-e", "/home/penguin/codigo.txt"], "espera": "sucesso"},
+    {"id": "codigo-legivel", "como": "penguin", "comando": ["test", "-r", "/home/penguin/codigo.txt"], "espera": "sucesso"},
+    {"id": "linhas-presente", "como": "penguin", "comando": ["test", "-e", "/home/penguin/linhas.txt"], "espera": "sucesso"},
+    {"id": "linhas-legivel", "como": "penguin", "comando": ["test", "-r", "/home/penguin/linhas.txt"], "espera": "sucesso"},
+    {"id": "linhas-com-numero", "como": "penguin", "comando": ["grep", "-qE", "^[[:blank:]]*[0-9]+([[:blank:]]|$)", "/home/penguin/linhas.txt"], "espera": "sucesso"},
+    {"id": "ordenados-presente", "como": "penguin", "comando": ["test", "-e", "/home/penguin/ordenados.txt"], "espera": "sucesso"},
+    {"id": "ordenados-legivel", "como": "penguin", "comando": ["test", "-r", "/home/penguin/ordenados.txt"], "espera": "sucesso"},
+    {"id": "ordenados-iguais", "como": "penguin", "comando": ["cmp", "-s", "/home/penguin/nomes.txt", "/home/penguin/ordenados.txt"], "espera": "sucesso"}
   ],
   "dicas": [
     "Leia ~/arquivo/LEIA-ME.txt. Depois, man ls abre o manual: / procura uma palavra e q sai.",

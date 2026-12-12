@@ -1,0 +1,89 @@
+class_name DiagnosticoPedagogico
+extends RefCounted
+## Sondas explicam falhas já observadas. Somente os verificadores do manifesto aprovam entregas.
+
+const MANUAL := "forgotten-manual"
+const ORGANIZACAO := "home-for-everything"
+const ENTREGAS_MANUAL := ["codigo", "linhas", "ordenados"]
+
+
+static func explicar(missao: String, estado: Dictionary, texto: Callable) -> Dictionary:
+	var sondas: Variant = estado.get("sondas")
+	if not sondas is Dictionary or sondas.is_empty():
+		return {}
+	var observados: Array = estado.get("observados", [])
+	var cumpridos: Array = estado["objetivos"]
+	var diagnosticos := {}
+	for i in cumpridos.size():
+		if cumpridos[i] or (not observados.is_empty() and not observados[i]):
+			continue
+		var mensagem := _mensagem(missao, i, sondas, cumpridos, texto)
+		if not mensagem.is_empty():
+			diagnosticos[i] = mensagem
+	return diagnosticos
+
+
+static func _mensagem(missao: String, i: int, sondas: Dictionary, cumpridos: Array, texto: Callable) -> String:
+	match missao:
+		PrimeirosPassos.MISSAO:
+			return PrimeirosPassos.diagnostico(i, sondas) if i < PrimeirosPassos.ARQUIVOS.size() else ""
+		DiagnosticoTempestade.MISSAO:
+			var mensagens := PackedStringArray()
+			for chave in DiagnosticoTempestade.causas(i, sondas, cumpridos):
+				if not chave.is_empty():
+					mensagens.append(texto.call(chave))
+			return " ".join(mensagens)
+		MANUAL:
+			return _manual(i, sondas, texto)
+		ORGANIZACAO:
+			var chave := _organizacao(i, sondas)
+			return texto.call(chave) if not chave.is_empty() else ""
+	return ""
+
+
+static func _manual(i: int, sondas: Dictionary, texto: Callable) -> String:
+	if i >= ENTREGAS_MANUAL.size():
+		return ""
+	var id: String = ENTREGAS_MANUAL[i]
+	var existe: Variant = sondas.get(id + "-presente")
+	if existe == false:
+		return str(texto.call("diagnostico_ausente")) % (id + ".txt")
+	if existe != true:
+		return ""
+	var legivel: Variant = sondas.get(id + "-legivel")
+	if legivel == false:
+		return str(texto.call("diagnostico_ilegivel")) % (id + ".txt")
+	if legivel != true:
+		return ""
+	if id == "linhas" and sondas.get("linhas-com-numero") == false:
+		return texto.call("diagnostico_linhas_sem_numero")
+	if id == "ordenados" and sondas.get("ordenados-iguais") == true:
+		return texto.call("diagnostico_ordem_original")
+	return texto.call("diagnostico_" + id + "_divergente")
+
+
+static func _organizacao(i: int, sondas: Dictionary) -> String:
+	match i:
+		0:
+			if sondas.get("pasta-fotos") == false or sondas.get("pasta-notas") == false:
+				return "diagnostico_pastas"
+		1: return _movimento("fotos", sondas)
+		2: return _movimento("notas", sondas)
+		3:
+			if sondas.get("temporarios-restantes") == true:
+				return "diagnostico_temporarios"
+	return ""
+
+
+static func _movimento(tipo: String, sondas: Dictionary) -> String:
+	if sondas.get("pasta-" + tipo) == false:
+		return "diagnostico_destino_" + tipo
+	if sondas.get("gravavel-" + tipo) == false and sondas.get("pasta-" + tipo) == true:
+		return "diagnostico_permissao_" + tipo
+	if sondas.get("bagunca-presente") == false:
+		return "diagnostico_origem_ausente"
+	if sondas.get(tipo + "-origem") == true:
+		return "diagnostico_origem_" + tipo
+	if sondas.get(tipo + "-origem") == false and sondas.get("pasta-" + tipo) == true:
+		return "diagnostico_arquivos_" + tipo
+	return ""

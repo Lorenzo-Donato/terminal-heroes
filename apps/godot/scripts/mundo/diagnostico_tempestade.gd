@@ -6,22 +6,15 @@ const MISSAO := "before-the-storm"
 const MAPAS_ORIGINAIS := ["original-ilha", "original-norte", "original-farol"]
 
 
-static func explicar(estado: Dictionary) -> Dictionary:
-	var sondas: Variant = estado.get("sondas")
-	var cumpridos: Array = estado["objetivos"]
-	if not sondas is Dictionary or sondas.is_empty() or cumpridos.size() != 4:
-		return {}
-	var observados: Array = estado.get("observados", [])
-	var causas := {}
-	for i in cumpridos.size():
-		if cumpridos[i] or (not observados.is_empty() and not observados[i]):
-			continue
-		match i:
-			0: causas[i] = [_mapas(sondas)]
-			1: causas[i] = [_diario(sondas)]
-			2: causas[i] = [_caminho(sondas)]
-			3: causas[i] = _originais(sondas, cumpridos)
-	return causas
+static func causas(indice: int, sondas: Dictionary, cumpridos: Array) -> PackedStringArray:
+	if cumpridos.size() != 4:
+		return PackedStringArray()
+	match indice:
+		0: return PackedStringArray([_mapas(sondas)])
+		1: return PackedStringArray([_diario(sondas)])
+		2: return PackedStringArray([_caminho(sondas)])
+		3: return _originais(sondas, cumpridos)
+	return PackedStringArray()
 
 
 static func _mapas(sondas: Dictionary) -> String:

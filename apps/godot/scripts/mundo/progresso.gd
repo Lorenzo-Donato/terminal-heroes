@@ -6,10 +6,10 @@ extends RefCounted
 const ARQUIVO_PADRAO := "user://progresso.json"
 const VERSAO := 2
 
-## O prólogo é optativo e fica fora da contagem de missões. Os índices identificam
-## etapas já verificadas e, por consequência, as entradas descobertas no Handbook.
+## O prólogo é optativo. Os índices preservam o progresso de saves anteriores.
 var tutorial_ativo := false
 var etapas_tutorial: Array[int] = []
+var conceitos_descobertos: Array[String] = []
 var caminho := ARQUIVO_PADRAO
 var completas: Array[String] = []
 var reinicios_pendentes: Array[String] = []
@@ -54,18 +54,31 @@ static func carregar(arquivo: String = ARQUIVO_PADRAO) -> Progresso:
 			if nome is String and (nome in Campanha.MISSOES or nome == PrimeirosPassos.MISSAO or nome == "two-penguin-review" or nome == "treino"):
 				if not p.reinicios_pendentes.has(nome):
 					p.reinicios_pendentes.append(nome)
+	if dados is Dictionary:
+		p._recuperar_conceitos(dados.get("conceitos_descobertos"))
 	return p
 
 
 static func _ler_etapas(dados: Variant) -> Array[int]:
 	var etapas: Array[int] = []
+	var total := ColecaoHandbook.trilha(PrimeirosPassos.MISSAO).size()
 	if dados is Array:
 		for valor in dados:
-			if (valor is float or valor is int) and valor >= 0 and valor < PrimeirosPassos.CONCEITOS.size() and int(valor) == valor:
+			if (valor is float or valor is int) and valor >= 0 and valor < total and int(valor) == valor:
 				var etapa := int(valor)
 				if not etapas.has(etapa):
 					etapas.append(etapa)
 	return etapas
+
+
+func _recuperar_conceitos(dados: Variant) -> void:
+	if dados is Array:
+		for id in dados:
+			if id is String and not conceitos_descobertos.has(id):
+				conceitos_descobertos.append(id)
+	ColecaoHandbook.incluir(conceitos_descobertos, PrimeirosPassos.MISSAO, etapas_tutorial)
+	for missao in completas:
+		ColecaoHandbook.incluir_missao(conceitos_descobertos, missao)
 
 
 static func identidade_valida(identidade: String) -> bool:
@@ -126,7 +139,8 @@ func salvar() -> bool:
 	var agora := Time.get_datetime_string_from_system()
 	var dados := {"versao": VERSAO, "campanha": campanha, "completas": completas,
 		"atualizado": agora, "reinicios_pendentes": reinicios_pendentes,
-		"tutorial_ativo": tutorial_ativo, "etapas_tutorial": etapas_tutorial}
+		"tutorial_ativo": tutorial_ativo, "etapas_tutorial": etapas_tutorial,
+		"conceitos_descobertos": conceitos_descobertos}
 	arquivo.store_string(JSON.stringify(dados, "\t") + "\n")
 	arquivo.flush()
 	var erro := arquivo.get_error()
@@ -153,14 +167,16 @@ func ativar_tutorial(ativo: bool) -> bool:
 	return false
 
 
-func descobrir_etapas(cumpridas: Array[int]) -> bool:
-	var anterior := etapas_tutorial.duplicate()
-	for etapa in cumpridas:
-		if etapa >= 0 and etapa < PrimeirosPassos.CONCEITOS.size() and not etapas_tutorial.has(etapa):
-			etapas_tutorial.append(etapa)
-	if etapas_tutorial == anterior or salvar():
+func registrar_aprendizado(missao: String, cumpridas: Array[int]) -> bool:
+	var anteriores := conceitos_descobertos.duplicate()
+	var etapas_anteriores := etapas_tutorial.duplicate()
+	ColecaoHandbook.incluir(conceitos_descobertos, missao, cumpridas)
+	if missao == PrimeirosPassos.MISSAO:
+		etapas_tutorial = _ler_etapas(etapas_tutorial + cumpridas)
+	if (conceitos_descobertos == anteriores and etapas_tutorial == etapas_anteriores) or salvar():
 		return true
-	etapas_tutorial = anterior
+	conceitos_descobertos = anteriores
+	etapas_tutorial = etapas_anteriores
 	return false
 
 

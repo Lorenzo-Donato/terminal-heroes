@@ -50,23 +50,40 @@ func introducao() -> String:
 
 func proxima_dica() -> String:
 	if missao == PrimeirosPassos.MISSAO:
-		var etapa := primeiro_pendente()
-		if etapa != etapa_dicas:
-			etapa_dicas = etapa
-			dicas_lidas = 0
-		var nivel := dicas_lidas
-		match Configuracoes.perfil_ativo:
-			"Filhote": nivel += 1
-			"Veterano": nivel = 1
-		dica = PrimeirosPassos.dica(etapa, nivel)
-		dicas_lidas += 1
-		return dica
+		_reiniciar_dicas_da_etapa()
+	var indice := dicas_lidas
+	match Configuracoes.perfil_ativo:
+		"Filhote": indice += 1
+		"Veterano": indice = 0
+		"Explorador":
+			if not dicas.is_empty():
+				indice %= dicas.size()
+	dica = _dica_no_indice(indice)
+	dicas_lidas += 1
+	return dica
+
+
+func dica_automatica() -> String:
+	if Configuracoes.perfil_ativo != "Filhote" or enunciados.is_empty() or primeiro_pendente() < 0:
+		return ""
+	return _dica_no_indice(0)
+
+
+func _dica_no_indice(indice: int) -> String:
+	if missao == PrimeirosPassos.MISSAO:
+		return PrimeirosPassos.dica(primeiro_pendente(), indice)
 	if dicas.is_empty():
 		return ""
-	var indice := dicas_lidas % dicas.size()
-	dicas_lidas += 1
-	dica = Configuracoes.localizar("Dica %d de %d: %s") % [indice + 1, dicas.size(), dicas[indice]]
-	return dica
+	indice = mini(indice, dicas.size() - 1)
+	return Configuracoes.localizar("Dica %d de %d: %s") % [indice + 1, dicas.size(), dicas[indice]]
+
+
+func _reiniciar_dicas_da_etapa() -> void:
+	var etapa := primeiro_pendente()
+	if etapa != etapa_dicas:
+		etapa_dicas = etapa
+		dicas_lidas = 0
+		dica = ""
 
 
 func restantes() -> int:
@@ -91,35 +108,21 @@ func objetivo_atual() -> String:
 
 func observar_validacao(estado: Dictionary) -> Array[int]:
 	var novos := objetivos.atualizar(estado["objetivos"], estado.get("observados", []))
-	if missao == DiagnosticoTempestade.MISSAO:
-		diagnosticos.clear()
-		var causas := DiagnosticoTempestade.explicar(estado)
-		for i in causas:
-			var mensagens := PackedStringArray()
-			for chave in causas[i]:
-				if not chave.is_empty():
-					mensagens.append(texto(chave))
-			if not mensagens.is_empty():
-				diagnosticos[i] = " ".join(mensagens)
+	diagnosticos = DiagnosticoPedagogico.explicar(missao, estado, texto)
+	if missao == PrimeirosPassos.MISSAO:
+		_reiniciar_dicas_da_etapa()
 	return novos
 
 
-func diagnosticar_tutorial(estado: Dictionary) -> Array[int]:
-	var etapa := primeiro_pendente()
-	if etapa_dicas != etapa:
-		dica = ""
-	var observados: Array = estado.get("observados", [])
-	var sondas: Dictionary = estado.get("sondas", {})
+func aprender(estado: Dictionary, progresso: Progresso) -> Dictionary:
+	var novos := observar_validacao(estado)
 	var cumpridas: Array[int] = []
 	for i in enunciados.size():
 		if objetivos.cumprido(i):
 			cumpridas.append(i)
-			diagnosticos.erase(i)
-		elif observados.is_empty() or observados[i]:
-			diagnosticos[i] = PrimeirosPassos.diagnostico(i, sondas)
-		else:
-			diagnosticos.erase(i)
-	return cumpridas
+	if missao == PrimeirosPassos.MISSAO:
+		novos = cumpridas.filter(func(i: int) -> bool: return not progresso.etapas_tutorial.has(i))
+	return {"novos": novos, "salvo": progresso.registrar_aprendizado(missao, cumpridas)}
 
 
 func registrar_objetivo(indice: int) -> String:

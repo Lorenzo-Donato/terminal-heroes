@@ -151,6 +151,21 @@ void recuperarOriginais(LaboratorioPodman& lab, const th::missao::Manifesto& m) 
              "before the storm: a recuperação volta a 4/4 e as sondas confirmam a correção");
 }
 
+void conferirSondasPrimeiroVoo(const Caso& caso, const std::string& errada,
+                               const th::missao::ResultadoValidacao& resultado) {
+    if (caso.nome == "forgotten-manual" && errada == caso.erradas.back()) {
+        conferir(resultado.objetivos == std::vector<bool>{true, true, false} &&
+                 resultado.sondas.at("ordenados-iguais") && resultado.sondas.at("linhas-com-numero"),
+                 "manual: o Linux identifica a lista na ordem original sem apagar os outros acertos");
+    }
+    if (caso.nome == "home-for-everything" && errada == caso.erradas.front()) {
+        conferir(resultado.objetivos == std::vector<bool>{true, false, false, true} &&
+                 resultado.sondas.at("fotos-origem") && resultado.sondas.at("notas-origem") &&
+                 !resultado.sondas.at("temporarios-restantes"),
+                 "depósito: as sondas reconhecem arquivos ainda na origem e temporários removidos");
+    }
+}
+
 void missaoDaCampanha(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais, const Caso& caso) {
     const th::missao::Manifesto m = manifesto(caso.nome);
     conferir(m.validavel() && m.dicas.size() >= 3, caso.nome + ": validável e com dicas");
@@ -177,7 +192,9 @@ void missaoDaCampanha(th::processo::ExecutorPosix& executor, th::processo::Abrid
         }
         for (const std::string& errada : caso.erradas) {
             shell(lab, errada);
-            conferir(!completa(lab, m), caso.nome + ": não passa com " + errada);
+            const auto parcial = th::missao::validar(lab, m);
+            conferir(!parcial.completa, caso.nome + ": não passa com " + errada);
+            conferirSondasPrimeiroVoo(caso, errada, parcial);
             recomecar(lab, m);
         }
         for (const auto& solucao : caso.solucoes) {

@@ -33,6 +33,16 @@ O painel reconhece os backups concluídos e indica, nos objetivos pendentes, o q
 
 As sondas observam o estado que a conta `penguin` consegue ler e rodam em lote. O validador continua conferindo os arquivos e a integridade com as verificações existentes. Observações inconclusivas não geram diagnósticos. A conquista ainda exige o checkpoint validado.
 
+## The First Flight
+
+Os perfis de assistência valem no prólogo e na campanha. Filhote recebe uma pista no painel e aprofunda com F1. Explorador pede pistas progressivas com F1. Veterano recebe uma pista sob demanda. As entregas têm os mesmos critérios em todos os perfis.
+
+O Handbook associa cada objetivo do prólogo e das seis missões principais a fichas em PT/EN. Uma entrega confirmada pelo labd libera as fichas no save. Saves existentes recuperam as fichas das conquistas e das etapas já concluídas do prólogo. A conquista de missão ainda depende da publicação do checkpoint.
+
+The Forgotten Manual explica ausência, leitura, contagem e ordenação dos arquivos de saída. A Home for Everything indica destinos faltando ou inacessíveis, arquivos ainda na origem e temporários restantes. As sondas explicam o resultado da entrega observada.
+
+O painel anuncia o próximo destino após a conquista e mostra o atalho para continuar. Fora do terminal, o CRT indica qual missão vai abrir. O [roteiro de playtest](playtest-first-flight.md) cobre a campanha, teclado ABNT2 e recuperação em uma campanha descartável.
+
 ## Traduções e cooperação com Aurora
 
 O seletor de idioma lê `apps/godot/i18n/idiomas.json`. Para adicionar um idioma, registre o código e o nome nesse arquivo e adicione `<código>.json` ao mesmo diretório. Use `en.json` como referência. Os grupos `estacao`, `apresentacao` e `parabens` usam identificadores, `interface` aceita o texto português como chave para mensagens já existentes e `missoes` usa o identificador do manifesto. Preserve os marcadores de formatação, como `%s` e `%d`, e a ordem das listas de objetivos e dicas. Campos ausentes recorrem aos textos-base em português. Os arquivos de instrução dentro do contêiner ainda são mantidos nos manifestos.

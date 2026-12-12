@@ -66,6 +66,45 @@ def checar_pedagogia(arquivos, catalogo):
     return erros
 
 
+def checar_handbook(arquivos):
+    caminho = TRADUCOES.with_name("curriculo.json")
+    try:
+        curriculo = json.loads(caminho.read_text(encoding="utf-8"))
+        catalogos = {
+            idioma: json.loads(TRADUCOES.with_name(f"{idioma}.json").read_text(encoding="utf-8"))
+            for idioma in ("pt", "en")
+        }
+        missoes = {
+            arquivo.stem: json.loads(arquivo.read_text(encoding="utf-8"))
+            for arquivo in arquivos if arquivo.stem not in ("treino", "two-penguin-review")
+        }
+    except (OSError, ValueError) as erro:
+        return [f"{caminho}: {erro}"]
+    if not isinstance(curriculo, dict) or curriculo.keys() != missoes.keys():
+        return [f"{caminho}: falta ou sobra uma missão no Handbook"]
+    erros = []
+    conceitos = set()
+    for missao, objetivos in curriculo.items():
+        if not isinstance(objetivos, list) or len(objetivos) != len(missoes[missao]["objetivos"]):
+            erros.append(f"{caminho}: número de objetivos divergente para {missao}")
+            continue
+        for i, ids in enumerate(objetivos, start=1):
+            if not isinstance(ids, list) or not ids or any(not isinstance(id, str) or not id for id in ids):
+                erros.append(f"{caminho}: {missao}, objetivo {i}, precisa de IDs de conceitos")
+                continue
+            conceitos.update(ids)
+    for idioma, catalogo in catalogos.items():
+        fichas = catalogo.get("handbook") if isinstance(catalogo, dict) else None
+        if not isinstance(fichas, dict):
+            erros.append(f"{idioma}.json: falta o grupo handbook")
+            continue
+        for id in sorted(conceitos):
+            ficha = fichas.get(id)
+            if not isinstance(ficha, list) or len(ficha) != 4 or any(not isinstance(t, str) or not t.strip() for t in ficha):
+                erros.append(f"{idioma}.json: ficha incompleta para {id}")
+    return erros
+
+
 def main():
     schema = json.loads((PASTA / "missao.schema.json").read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
@@ -76,6 +115,8 @@ def main():
         return 1
 
     erros = [erro for arquivo in arquivos for erro in checar(arquivo, validador)]
+    if not erros and not sys.argv[1:]:
+        erros.extend(checar_handbook(arquivos))
     for idioma in ("pt", "en"):
         erros.extend(checar_pedagogia(arquivos, idioma))
     try:

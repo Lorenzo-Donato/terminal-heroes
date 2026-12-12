@@ -375,6 +375,7 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 func _etapa_12(j: Pinguim, mapa: Mapa) -> void:
 	var aurora := _estacao._aurora_brain
 	if _quadros == 1:
+		conferir(_estacao.aurora.personagem == "peng-003", "Aurora usa o atlas peng-003")
 		j.position = Estacao.centro(mapa.inicio)
 		aurora.iniciar(mapa)
 	if _quadros == 200:
@@ -470,7 +471,8 @@ func _conferir_first_boot() -> void:
 	t.pediu_purista.emit()
 	var idioma := Configuracoes.idioma_ativo
 	Configuracoes.idioma_ativo = "en"
-	conferir(PrimeirosPassos.handbook(_estacao.progresso.etapas_tutorial).contains("Example: echo farol"),
+	var manual := ColecaoHandbook.leitura(_estacao.progresso.conceitos_descobertos)
+	conferir(manual.contains("Example: echo farol") and manual.contains("wc -l < sinal.txt") and manual.contains("echo farol > sinal.txt"),
 		"as fichas têm exemplos em inglês")
 	conferir(TraducoesMissao.aplicar(t.missao, {"objetivos": ["a", "b", "c", "d", "e"]})["objetivos"][0].begins_with("Type"),
 		"o objetivo traduzido usa o mesmo manifesto")
@@ -502,8 +504,9 @@ func _conferir_checkpoint_falho(t: TerminalVivo) -> void:
 
 
 func _conferir_continuidade() -> void:
-	conferir(_estacao.objetivo.proxima.visible, "a próxima atividade está disponível no painel")
-	_estacao.abrir_proxima_atividade()
+	conferir(_estacao.objetivo.proxima.visible and _estacao.objetivo.proxima.text.contains("Ctrl+Shift+N") and
+		_estacao.objetivo.atual.text.contains("The Forgotten Manual"), "o painel anuncia o próximo destino e o atalho")
+	_apertar(KEY_N, true)
 	conferir(_estacao.terminal.missao == "forgotten-manual" and _estacao.roteador.no_terminal()
 		and _estacao.objetivo.intro.text.contains("man ls"), "a segunda missão abre com instruções a partir do terminal")
 
