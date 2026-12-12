@@ -2,12 +2,15 @@
 
 #include "missao/validador.hpp"
 #include "nucleo/identificadores.hpp"
+#include "processo/checkpoints.hpp"
 #include "missoes_embutidas.hpp" // gerado pelo CMake a partir de content/missions/*.json
 
 #include <stdexcept>
 
 namespace th::app {
 namespace {
+
+using namespace std::chrono_literals;
 
 const missao::Manifesto& missaoDe(const std::string& nome) {
     const auto& tabela = missoesConhecidas();
@@ -16,6 +19,46 @@ const missao::Manifesto& missaoDe(const std::string& nome) {
         throw std::invalid_argument("missão desconhecida");
     }
     return it->second;
+}
+
+void exigirSucesso(const nucleo::ResultadoProcesso& resultado, const char* mensagem) {
+    if (!resultado.sucesso()) {
+        throw std::runtime_error(std::string(mensagem) + ": " + resultado.erro.substr(0, 512));
+    }
+}
+
+void restaurar(laboratorio::LaboratorioPodman& lab, std::string arquivo, bool existe) {
+    processo::marcarRestauracao(lab.nome(), true);
+    if (existe) { lab.reiniciar(); }
+    else { lab.criar(); }
+    // Aplica inclusive exclusões do jogador. A raiz continua somente leitura.
+    exigirSucesso(lab.executar({"root", {"find", "/home", "/srv", "-xdev", "-mindepth", "1", "-delete"},
+                               {}, 30s, laboratorio::limiteSaidaPadrao, true}),
+                  "não limpou áreas de trabalho / cannot clear workspace");
+    exigirSucesso(lab.executar({"root", {"tar", "--extract", "--file=-", "--directory=/",
+                                         "--acls", "--numeric-owner", "--same-permissions"},
+                               std::move(arquivo), 30s, laboratorio::limiteSaidaPadrao, true}),
+                  "não restaurou checkpoint / cannot restore checkpoint");
+    processo::marcarRestauracao(lab.nome(), false);
+}
+
+void prepararLaboratorio(laboratorio::LaboratorioPodman& lab, const missao::Manifesto& m, bool campanha) {
+    const bool existe = lab.existe();
+    const bool pendente = campanha && processo::restauracaoPendente(lab.nome());
+    if (existe && lab.rodando() && !pendente) { return; }
+    if (campanha) {
+        if (auto arquivo = processo::lerCheckpoint(lab.nome())) {
+            restaurar(lab, std::move(*arquivo), existe);
+            return;
+        }
+        if (existe || pendente) {
+            throw std::runtime_error("laboratório parado: não foi restaurado; reinicie explicitamente a missão / "
+                                     "lab stopped: restoration unavailable; explicitly reset the mission");
+        }
+    }
+    if (existe) { lab.reiniciar(); }
+    else { lab.criar(); }
+    missao::preparar(lab, m);
 }
 
 } // namespace
@@ -54,18 +97,7 @@ std::unique_ptr<sessao::SessaoTerminal> SessoesDeMissao::abrir(const std::string
     const missao::Manifesto& m = missaoDe(missao);
     const auto perfil = missao::perfilTerminal(m, terminal);
     auto lab = laboratorioDe(m);
-    if (!lab.existe()) {
-        lab.criar();
-        missao::preparar(lab, m);
-    } else if (!lab.rodando()) {
-        if (!campanha_.empty()) {
-            throw std::runtime_error("laboratório parado: não foi restaurado; reinicie explicitamente a missão / "
-                                     "lab stopped: restoration unavailable; explicitly reset the mission");
-        }
-        // O computador (ou o WSL) desligou: o que havia nas áreas em memória se perdeu.
-        lab.reiniciar();
-        missao::preparar(lab, m);
-    }
+    prepararLaboratorio(lab, m, !campanha_.empty());
     return std::make_unique<sessao::SessaoTerminal>(lab.abrirSessao(perfil.usuario, tamanho), emuladores_(tamanho), tamanho);
 }
 
@@ -85,6 +117,9 @@ protocolo::EstadoMissao SessoesDeMissao::validar(const std::string& missao) {
     if (!lab.existe()) {
         return {std::vector<bool>(m.objetivos.size(), false), false};
     }
+    if (!campanha_.empty() && processo::restauracaoPendente(lab.nome())) {
+        throw std::runtime_error("checkpoint em recuperação / checkpoint restore in progress");
+    }
     const missao::ResultadoValidacao r = missao::validar(lab, m);
     return {r.objetivos, r.completa, r.observados, r.sondas};
 }
@@ -94,6 +129,21 @@ void SessoesDeMissao::reiniciar(const std::string& missao) {
     auto lab = laboratorioDe(m);
     lab.reiniciar();
     missao::preparar(lab, m);
+    if (!campanha_.empty()) {
+        processo::apagarCheckpoint(lab.nome());
+    }
 }
 
+void SessoesDeMissao::salvarCheckpoint(const std::string& missao) {
+    if (campanha_.empty()) { throw std::invalid_argument("checkpoint exige campanha / checkpoint needs a campaign"); }
+    auto lab = laboratorioDe(missaoDe(missao));
+    if (processo::restauracaoPendente(lab.nome())) {
+        throw std::runtime_error("checkpoint em recuperação / checkpoint restore in progress");
+    }
+    const auto resultado = lab.executar({"root", {"tar", "--create", "--file=-", "--directory=/",
+                                                 "--acls", "--numeric-owner", "--one-file-system", "home", "srv"},
+                                         {}, 30s, processo::limiteCheckpoint, true});
+    exigirSucesso(resultado, "não capturou checkpoint / cannot capture checkpoint (limit 32 MiB)");
+    processo::gravarCheckpoint(lab.nome(), resultado.saida);
+}
 } // namespace th::app

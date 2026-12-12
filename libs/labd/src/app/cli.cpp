@@ -90,6 +90,19 @@ Comando interpretarServir(const Args& argumentos) {
     return c;
 }
 
+Comando interpretarCampanha(const Args& argumentos) {
+    const bool salvar = argumentos.size() > 1 && argumentos[1] == "salvar";
+    exigirQuantidade(argumentos, salvar ? 4 : 3, "labd campanha remover ID | campanha salvar ID MISSAO");
+    if ((!salvar && argumentos[1] != "remover") || !nucleo::campanhaValida(argumentos[2])) {
+        throw std::invalid_argument("campanha inválida / invalid campaign ID");
+    }
+    Comando c;
+    c.acao = salvar ? Acao::CampanhaSalvar : Acao::CampanhaRemover;
+    c.campanha = argumentos[2];
+    if (salvar) { c.nome = argumentos[3]; }
+    return c;
+}
+
 } // namespace
 
 Comando interpretar(const Args& argumentos) {
@@ -107,14 +120,7 @@ Comando interpretar(const Args& argumentos) {
         return interpretarServir(argumentos);
     }
     if (primeiro == "campanha") {
-        exigirQuantidade(argumentos, 3, "labd campanha remover ID");
-        if (argumentos[1] != "remover" || !nucleo::campanhaValida(argumentos[2])) {
-            throw std::invalid_argument("campanha inválida / invalid campaign ID");
-        }
-        Comando c;
-        c.acao = Acao::CampanhaRemover;
-        c.campanha = argumentos[2];
-        return c;
+        return interpretarCampanha(argumentos);
     }
     if (primeiro == "imagem") {
         return interpretarImagem(argumentos);
@@ -130,6 +136,7 @@ const char* textoDeUso() noexcept {
            "  labd --versao | --diagnostico | --ajuda\n"
            "  labd servir [--campanha ID] [--historico N]\n"
            "  labd campanha remover ID            (descarte explícito; recusa campanha em uso)\n"
+           "  labd campanha salvar ID MISSAO      (checkpoint; recusa campanha em uso)\n"
            "  labd imagem construir <diretório>\n"
            "  labd lab criar <nome>\n"
            "  labd lab executar <nome> <usuário> -- <comando> [argumentos...]\n"

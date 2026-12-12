@@ -91,7 +91,8 @@ set(TH_POSIX OFF)
 if(UNIX)
     set(TH_POSIX ON)
     add_library(processo STATIC src/processo/posix_comum.cpp src/processo/executor_posix.cpp
-        src/processo/pty_posix.cpp src/processo/terminal_local.cpp src/processo/linhas_stdio.cpp src/processo/trava_campanha.cpp)
+        src/processo/pty_posix.cpp src/processo/terminal_local.cpp src/processo/linhas_stdio.cpp src/processo/trava_campanha.cpp
+        src/processo/checkpoints.cpp)
     target_link_libraries(processo PUBLIC nucleo)
 
     add_executable(labd src/app/main.cpp src/app/missoes.cpp)

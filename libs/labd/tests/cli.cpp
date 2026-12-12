@@ -67,6 +67,10 @@ void servir() {
     conferir(lanca([] { interpretar({"servir", "--historico", "5000x"}); }), "histórico com lixo lança");
     conferir(lanca([] { interpretar({"servir", "extra"}); }), "servir com argumento estranho lança");
     const std::string campanha(32, 'a');
+    const auto salvar = interpretar({"campanha", "salvar", campanha, "who-am-i"});
+    conferir(salvar.acao == Acao::CampanhaSalvar && salvar.campanha == campanha && salvar.nome == "who-am-i",
+             "checkpoint recebe a identidade e a missão");
+    conferir(lanca([&] { interpretar({"campanha", "salvar", campanha}); }), "checkpoint exige missão");
     const auto isolado = interpretar({"servir", "--campanha", campanha, "--historico", "5000"});
     conferir(isolado.campanha == campanha && isolado.historico == 5000, "campanha e histórico");
     for (const auto& invalida : {"../save", "abc", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "--root"}) {

@@ -20,6 +20,7 @@ enum class Acao {
     LabLimpar,
     Servir,
     CampanhaRemover,
+    CampanhaSalvar,
 };
 
 struct Comando {

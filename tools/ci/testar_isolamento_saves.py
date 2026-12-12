@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from pathlib import Path
 
 
 def podman(*args, check=True):
@@ -69,7 +70,34 @@ class Cliente:
             self.erros.close()
 
 
-def main(labd):
+def checkpoint(labd, acao, campanha, *args, check=True):
+    return subprocess.run([labd, "campanha", acao, campanha, *args], check=check,
+                          capture_output=True, text=True, timeout=90)
+
+
+def salvar_arquivos(labd, campanha, nome, estado):
+    arquivo = Path(estado) / "terminal-heroes-checkpoints" / f"{nome}.tar"
+    podman("exec", nome, "chmod", "640", "/home/penguin/resposta.txt")
+    podman("exec", nome, "setfacl", "-m", "u:visitante:r", "/home/penguin/resposta.txt")
+    podman("exec", nome, "ln", "-s", "/etc/passwd", "/home/penguin/usuarios")
+    podman("exec", nome, "rm", "/home/penguin/.profile")
+    checkpoint(labd, "salvar", campanha, "who-am-i")
+    assert arquivo.stat().st_mode & 0o777 == 0o600
+    podman("exec", nome, "truncate", "-s", "33M", "/home/penguin/grande")
+    assert checkpoint(labd, "salvar", campanha, "who-am-i", check=False).returncode != 0
+    return arquivo
+
+
+def conferir_recuperacao(nome):
+    assert podman("exec", nome, "cat", "/home/penguin/resposta.txt").stdout.strip() == "aurora"
+    assert podman("exec", nome, "stat", "-c", "%u:%g:%a", "/home/penguin/resposta.txt").stdout.strip() == "1000:1000:640"
+    assert "user:visitante:r--" in podman("exec", nome, "getfacl", "/home/penguin/resposta.txt").stdout
+    assert podman("exec", nome, "readlink", "/home/penguin/usuarios").stdout.strip() == "/etc/passwd"
+    assert podman("exec", nome, "test", "-e", "/home/penguin/.profile", check=False).returncode == 1
+    assert podman("exec", nome, "test", "-e", "/home/penguin/grande", check=False).returncode == 1
+
+
+def main(labd, estado):
     campanhas = [secrets.token_hex(16) for _ in range(3)]
     nomes = [f"th-c-{c}-who-am-i" for c in campanhas]
     clientes = []
@@ -89,7 +117,8 @@ def main(labd):
             assert time.monotonic() < fim, "comando não chegou ao PTY"
             time.sleep(0.1)
         a.enviar(tipo="validar", missao="who-am-i", sessao=sessao_a)
-        assert a.esperar("validacao")["completa"], "A não validou a entrega"
+        entrega = a.esperar("validacao")
+        assert entrega["completa"], f"A não validou a entrega: {entrega}"
         b.enviar(tipo="validar", missao="who-am-i")
         assert not b.esperar("validacao")["completa"], "B herdou a conquista de A"
         assert podman("exec", nomes[1], "test", "-e", "/home/penguin/resposta.txt", check=False).returncode == 1
@@ -119,15 +148,42 @@ def main(labd):
         assert podman("exec", nomes[0], "cat", "/home/penguin/resposta.txt").stdout.strip() == "aurora", "descarte de B afetou A"
         a.fechar()
         clientes.remove(a)
-        identidade = podman("inspect", "--format={{.Id}}", nomes[0]).stdout.strip()
+        arquivo = salvar_arquivos(labd, campanhas[0], nomes[0], estado)
         podman("stop", "--time=0", nomes[0])
         a = cliente(0)
-        a.enviar(tipo="ola", versao=1)
-        a.esperar("ola")
-        a.enviar(tipo="abrir_sessao", missao="who-am-i", colunas=80, linhas=24)
-        assert "restoration unavailable" in a.esperar("erro")["motivo"]
-        assert podman("inspect", "--format={{.Id}}", nomes[0]).stdout.strip() == identidade, "abertura recriou Linux silenciosamente"
-        print("isolamento: slots, PTY, validação, reabertura, reset, descarte, trava e laboratório parado passaram")
+        a.abrir()
+        conferir_recuperacao(nomes[0])
+        a.enviar(tipo="validar", missao="who-am-i")
+        assert a.esperar("validacao")["completa"], "recuperação deve preservar a validação Linux"
+        a.fechar()
+        clientes.remove(a)
+        # Interrupção depois de criar o contêiner, antes de confirmar a recuperação.
+        marcador = arquivo.with_suffix(".restaurando")
+        marcador.write_text("1")
+        podman("exec", nomes[0], "rm", "/home/penguin/resposta.txt")
+        a = cliente(0)
+        a.abrir()
+        conferir_recuperacao(nomes[0])
+        assert not marcador.exists()
+        a.enviar(tipo="reiniciar", missao="who-am-i")
+        a.esperar("missao_reiniciada")
+        assert not arquivo.exists(), "reset deve apagar o checkpoint anterior"
+        a.fechar()
+        clientes.remove(a)
+        checkpoint(labd, "salvar", campanhas[0], "who-am-i")
+        c.fechar()
+        clientes.remove(c)
+        identidade = podman("inspect", "--format={{.Id}}", nomes[2]).stdout.strip()
+        podman("stop", "--time=0", nomes[2])
+        c = cliente(2)
+        c.enviar(tipo="ola", versao=1)
+        c.esperar("ola")
+        c.enviar(tipo="abrir_sessao", missao="who-am-i", colunas=80, linhas=24)
+        assert "restoration unavailable" in c.esperar("erro")["motivo"]
+        assert podman("inspect", "--format={{.Id}}", nomes[2]).stdout.strip() == identidade
+        checkpoint(labd, "remover", campanhas[0])
+        assert not arquivo.exists(), "descarte deve remover o checkpoint"
+        print("isolamento: slots, reset, descarte, checkpoint e recuperação passaram")
     finally:
         for item in clientes:
             item.fechar()
@@ -136,4 +192,6 @@ def main(labd):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    with tempfile.TemporaryDirectory(prefix="th-checkpoints-") as estado:
+        os.environ["XDG_STATE_HOME"] = estado
+        main(sys.argv[1], estado)

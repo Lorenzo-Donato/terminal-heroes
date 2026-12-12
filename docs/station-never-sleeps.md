@@ -14,7 +14,7 @@ O adaptador POSIX mantém uma trava não bloqueante por campanha, com arquivo pr
 
 ## Limites desta etapa
 
-**Ainda não há restauração durável do Linux após parar o contêiner ou reiniciar o WSL/host.** Os arquivos persistem entre sessões enquanto o laboratório permanece ativo. Para campanhas identificadas, abrir um laboratório parado agora retorna erro bilíngue e preserva o contêiner; somente reset explícito recria a missão. Não se apresenta um Linux reinicializado como se fosse uma restauração.
+Os arquivos persistem entre sessões enquanto o laboratório permanece ativo. Com um [checkpoint manual](thinking-station.md#checkpoint-manual), o labd também restaura os arquivos de trabalho após uma parada. Um laboratório parado sem checkpoint retorna erro bilíngue e exige reset explícito.
 
 Saves antigos mantêm as conquistas e recebem identidade própria na primeira entrada. O Linux legado era compartilhado, portanto não pode ser atribuído automaticamente a um slot. Os laboratórios legados não são importados nem apagados por esta migração. Copiar um save versão 2 copia a identidade: a trava impede abri-lo simultaneamente; isso não cria uma campanha independente.
 
@@ -53,7 +53,8 @@ O perfil sintético permaneceu em 0 linhas reconstruídas para 12 atualizações
 - [x] Identidade persistida por campanha, namespace Linux e reset independente.
 - [x] Bloquear duas instâncias concorrentes da mesma campanha.
 - [x] Proteger campanhas da limpeza genérica e detectar perda do tmpfs sem reset implícito.
-- [ ] Restauração durável com checkpoints limitados, escrita atômica, permissões/autoria preservadas e revisão de segurança. Não substituir tmpfs por volume sem cota ou montagem do host.
+- [x] Checkpoint manual limitado com restauração após parar o laboratório, escrita atômica, permissões e autoria preservadas.
+- [ ] Checkpoints automáticos a partir do jogo.
 - [ ] Sincronização entre confirmação do checkpoint, conquistas e consequências do mundo; recuperação após falhas de escrita, queda do labd e reinício do WSL.
 - [x] Comando explícito de descarte no labd, com trava, seleção por identidade, inspeção e regressão real de preservação de outro slot.
 - [x] Integrar descarte à interface com fila em disco e execução assíncrona.

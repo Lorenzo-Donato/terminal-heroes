@@ -3,6 +3,7 @@
 #include "app/missoes.hpp"
 #include "laboratorio/laboratorio_podman.hpp"
 #include "processo/executor_posix.hpp"
+#include "processo/checkpoints.hpp"
 #include "processo/linhas_stdio.hpp"
 #include "processo/pty_posix.hpp"
 #include "processo/terminal_local.hpp"
@@ -131,11 +132,19 @@ int limpar(nucleo::ExecutorDeProcessos& executor) {
 int executarLab(Adaptadores& a, const app::Comando& comando) {
     using app::Acao;
     switch (comando.acao) {
+    case Acao::CampanhaSalvar: {
+        processo::TravaCampanha trava(comando.campanha);
+        app::SessoesDeMissao missoes(a.executor, a.terminais, {}, comando.campanha);
+        missoes.salvarCheckpoint(comando.nome);
+        std::cout << "checkpoint salvo / checkpoint saved\n";
+        return EXIT_SUCCESS;
+    }
     case Acao::CampanhaRemover: {
         processo::TravaCampanha trava(comando.campanha);
         for (const auto& nome : laboratorio::removerCampanha(a.executor, a.terminais, comando.campanha)) {
             std::cout << "removido / removed: " << nome << '\n';
         }
+        processo::apagarCheckpointsDaCampanha(comando.campanha);
         return EXIT_SUCCESS;
     }
     case Acao::ImagemConstruir:

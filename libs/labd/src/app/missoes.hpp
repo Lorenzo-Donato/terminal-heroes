@@ -32,6 +32,7 @@ public:
     [[nodiscard]] protocolo::ContextoMissao contexto(const std::string& missao, std::string_view terminal) override;
     [[nodiscard]] protocolo::EstadoMissao validar(const std::string& missao) override;
     void reiniciar(const std::string& missao) override;
+    void salvarCheckpoint(const std::string& missao);
 
 private:
     laboratorio::LaboratorioPodman laboratorioDe(const missao::Manifesto& m);
