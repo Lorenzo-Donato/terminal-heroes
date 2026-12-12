@@ -88,7 +88,7 @@ std::vector<std::string> argumentosCriar(const EspecificacaoLaboratorio& especif
 }
 
 std::vector<std::string> argumentosExecutar(const std::string& nome, const std::string& usuario,
-                                            const std::vector<std::string>& comando, bool interativo) {
+                                            const std::vector<std::string>& comando, bool interativo, bool naRaiz) {
     exigirNome(nome);
     if (!nucleo::usuarioValido(usuario)) {
         throw std::invalid_argument("usuário de laboratório inválido");
@@ -102,6 +102,7 @@ std::vector<std::string> argumentosExecutar(const std::string& nome, const std::
         argumentos.emplace_back("--tty");
     }
     argumentos.push_back("--user=" + usuario);
+    if (naRaiz) { argumentos.emplace_back("--workdir=/"); }
     argumentos.push_back(nome);
     argumentos.insert(argumentos.end(), comando.begin(), comando.end());
     return argumentos;

@@ -13,6 +13,8 @@
 // Podman agora; QEMU no M6. Quem usa um laboratório não sabe qual backend está por trás.
 namespace th::laboratorio {
 
+inline constexpr std::size_t limiteSaidaPadrao = 1024 * 1024;
+
 class ErroLaboratorio : public std::runtime_error {
 public:
     using std::runtime_error::runtime_error;
@@ -23,6 +25,8 @@ struct Execucao {
     std::vector<std::string> comando;  // vetor de argumentos, nunca uma string de shell
     std::string entrada;               // stdin opcional
     std::chrono::milliseconds prazo{std::chrono::seconds(10)};
+    std::size_t limiteSaida = limiteSaidaPadrao;
+    bool naRaiz = false;
 };
 
 class Laboratorio {

@@ -46,7 +46,7 @@ std::vector<std::string> argumentosCriar(const EspecificacaoLaboratorio& especif
 // Executa um comando como `usuario` dentro do laboratório. `interativo` pede um PTY (-it).
 // O comando é passado como vetor; o primeiro elemento não pode começar com '-'.
 std::vector<std::string> argumentosExecutar(const std::string& nome, const std::string& usuario,
-                                            const std::vector<std::string>& comando, bool interativo);
+                                            const std::vector<std::string>& comando, bool interativo, bool naRaiz = false);
 
 // Abre um shell de login interativo (bash --login) como `usuario`, com PTY e TERM definido.
 // É a sessão de terminal do jogador (M2): o diretório inicial é o WORKDIR da imagem.
