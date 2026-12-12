@@ -45,6 +45,7 @@ struct EstadoMissao {
     bool completa = false;
     std::vector<bool> observados{};
     std::map<std::string, bool> sondas{};
+    std::string erroCheckpoint{};
 };
 
 struct Pedido {

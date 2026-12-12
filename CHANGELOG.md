@@ -4,6 +4,7 @@
 
 ### The Thinking Station
 
+- O labd publica um checkpoint validado antes de confirmar a conclusão de uma missão. Se a captura ou gravação falhar, os objetivos verificados aparecem e a conquista continua pendente.
 - O comando `labd campanha salvar ID MISSAO` guarda os arquivos de trabalho para recuperar o laboratório após uma parada. A captura manual tem limite de 32 MiB e preserva permissões, donos e ACLs.
 
 - A conclusão aparece imediatamente. Se gravar o save falhar, a estação informa o problema e conserva o progresso anterior.

@@ -304,7 +304,10 @@ std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estad
         resposta["observados"] = estado.observados;
     }
     resposta["sondas"] = estado.sondas;
-    return resposta.dump();
+    if (!estado.erroCheckpoint.empty()) {
+        resposta["erro_checkpoint"] = estado.erroCheckpoint;
+    }
+    return resposta.dump(-1, ' ', false, json::error_handler_t::replace);
 }
 
 std::string mensagemMissaoReiniciada(std::string_view missao) {

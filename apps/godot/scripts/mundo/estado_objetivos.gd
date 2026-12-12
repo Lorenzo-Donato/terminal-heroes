@@ -30,3 +30,21 @@ func cumprido(indice: int) -> bool:
 
 func limpar() -> void:
 	_situacoes.clear()
+
+
+## Confere a forma da resposta antes de alterar objetivos ou progresso.
+static func validacao_valida(estado: Dictionary, quantidade: int) -> bool:
+	var cumpridos: Variant = estado.get("objetivos")
+	var completa: Variant = estado.get("completa")
+	if not completa is bool or not _lista_booleana(cumpridos, quantidade):
+		return false
+	if completa and (quantidade == 0 or cumpridos.has(false) or estado.has("erro_checkpoint")):
+		return false
+	if not estado.has("observados"):
+		return true
+	var observados: Variant = estado["observados"]
+	return _lista_booleana(observados, quantidade) and (not completa or not observados.has(false))
+
+
+static func _lista_booleana(valores: Variant, quantidade: int) -> bool:
+	return valores is Array and valores.size() == quantidade and valores.all(func(v: Variant) -> bool: return v is bool)

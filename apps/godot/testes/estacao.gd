@@ -313,6 +313,7 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		conferir(_estacao._lista_objetivo.text.count("✓") == 1, "o painel marca os objetivos cumpridos")
 		conferir(_estacao._comemorar.visible and _estacao._comemorar.text == "✓ a", "cumprir um objetivo dá um aviso na hora")
 		_conferir_observacao_inconclusiva(t)
+		_conferir_checkpoint_falho(t)
 		t.validacao.emit({"missao": t.missao, "objetivos": [true, true], "completa": true})
 		conferir(_estacao.progresso.completa("who-am-i") and _estacao.missao_atual() == "forgotten-manual", "concluída, o CRT passa à próxima")
 		conferir(_estacao._comemorar.text.contains("Missão concluída"), "a conclusão aparece antes dos avisos de passos na fila")
@@ -358,6 +359,13 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		print("estacao: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 		quit(0 if _falhas == 0 else 1)
 		_etapa = -1
+
+
+func _conferir_checkpoint_falho(t: TerminalVivo) -> void:
+	t.validacao.emit({"missao": t.missao, "objetivos": [true, true], "completa": false, "erro_checkpoint": "limite"})
+	conferir(_estacao._lista_objetivo.text.count("✓") == 2 and not _estacao.progresso.completa(t.missao),
+		"falha no checkpoint mantém os objetivos visíveis sem registrar a conquista")
+	conferir(_estacao._comemorar.text.contains("Falhou ao guardar"), "o jogador recebe feedback sobre a gravação")
 
 
 func _conferir_observacao_inconclusiva(t: TerminalVivo) -> void:
