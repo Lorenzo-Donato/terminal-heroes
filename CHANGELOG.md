@@ -2,6 +2,11 @@
 
 ## [Não lançado]
 
+### Atualização no Linux
+
+- `th` atualiza e abre o jogo instalado. O canal opcional `dev-main` distribui o último pacote Linux que passou no CI da `main`.
+- `tools/instalador/jogar-dev.sh` automatiza a preparação do checkout e reaproveita a compilação, a importação de recursos e a imagem do laboratório.
+
 ### No Penguin Left Behind
 
 - Todas as bancadas apresentam a atividade no painel da estação, com introdução, objetivos, conceitos, dicas compartilhadas com o NPC e explicação de cada objetivo cumprido. A próxima missão pode ser aberta a partir do próprio terminal.

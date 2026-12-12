@@ -18,6 +18,8 @@ Para jogar era preciso o editor da Godot, GCC, CMake e Zig para compilar o labd,
 - O instalador não pede root para o jogo. Só usa `sudo apt-get` para instalar o Podman e o que ele precisa, uma vez, e recusa rodar como root. No Windows, se não houver WSL, chama `wsl --install` (que pede permissão de administrador) e para, pedindo para criar o usuário do Linux.
 - O jogo exportado procura o labd em `~/.local/share/terminal-heroes/labd` (Linux) ou nesse mesmo caminho dentro do WSL (Windows, [ADR 0011](0011-labd-no-wsl.md)). No menu, ele pergunta ao GitHub qual é o release mais novo e só avisa; quem atualiza é o instalador.
 - Atalhos "Terminal Heroes" e "Atualizar Terminal Heroes" ficam no menu de aplicativos (Linux) ou na área de trabalho e no menu Iniciar (Windows).
+- No Linux, a pré-release `dev-main` é publicada quando o CI da `main` passa. Ela contém a revisão testada em `revisao.txt` e pode ser escolhida com `--main`. As tags `v*` continuam publicando o canal estável para Linux e Windows.
+- O comando `th` atualiza o canal escolhido e abre o jogo. Em `th jogar`, abre diretamente a cópia local. O instalador reaproveita a imagem pelo hash do pacote e pela identidade da imagem no Podman. O arquivo `imagem-lab.txt` registra a tag usada pelo `labd`.
 
 ## Alternativas consideradas
 
@@ -30,4 +32,5 @@ Para jogar era preciso o editor da Godot, GCC, CMake e Zig para compilar o labd,
 - O jogador só precisa do Podman (Linux) ou do WSL 2 (Windows). O resto chega pronto.
 - O instalador do Windows fica em ASCII: o PowerShell 5.1 lê scripts sem BOM como ANSI. O release confere isso, a sintaxe do PowerShell e o shellcheck dos scripts.
 - `tools/windows/preparar.cmd` continua para quem desenvolve e quer o labd compilado do repositório.
+- Quem desenvolve no Linux pode usar `bash tools/instalador/jogar-dev.sh --atualizar` para atualizar a `main`, recompilar e jogar. O script só aceita fast-forward e usa o cache da compilação, da importação e da imagem do laboratório.
 - Publicar uma versão é mudar `config/version` no `project.godot` (e o `VERSION` do CMake), fazer o merge e criar a tag; o release confere que a tag bate com a versão.
