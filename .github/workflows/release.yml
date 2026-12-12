@@ -2,7 +2,7 @@ name: release
 
 # Release do Terminal Heroes (ADR 0012): jogo exportado para Windows e Linux, labd portátil, imagem do
 # laboratório e os instaladores, com SHA256SUMS. Uma tag v* publica; um PR que mexe na distribuição
-# só monta tudo (para conferir), sem publicar.
+# só monta tudo (para conferir). O CI verde da main publica o canal Linux dev-main.
 #
 #   git tag v0.2.0 && git push origin v0.2.0
 
@@ -10,6 +10,10 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+  workflow_run:
+    workflows: [testes]
+    types: [completed]
+    branches: [main]
   pull_request:
     paths:
       - .github/workflows/release.yml
@@ -24,10 +28,16 @@ env:
 
 jobs:
   labd:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Instala o Zig
         run: |
@@ -39,8 +49,11 @@ jobs:
       - name: Chaves de cache
         id: chaves
         run: |
-          echo "ghostty=$(sed -n 's/^set(TH_GHOSTTY_COMMIT \([0-9a-f]*\).*/\1/p' libs/labd/CMakeLists.txt)" >> "$GITHUB_OUTPUT"
-          echo "mes=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+          {
+            echo "ghostty=$(sed -n 's/^set(TH_GHOSTTY_COMMIT \([0-9a-f]*\).*/\1/p' libs/labd/CMakeLists.txt)"
+            echo "mes=$(date -u +%Y-%m)"
+            echo "tag=$(sed -n 's/.*imagemPadrao = "\(.*\)";/\1/p' libs/labd/src/laboratorio/laboratorio_podman.hpp)"
+          } >> "$GITHUB_OUTPUT"
 
       # As mesmas chaves do testes.yml: a libghostty-vt e a imagem já prontas pelo CI de cada PR.
       - name: Restaura a libghostty-vt compilada
@@ -53,7 +66,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/imagem-lab.tar
-          key: lab-debian-${{ hashFiles('environments/lab-debian/**') }}-${{ steps.chaves.outputs.mes }}
+          key: lab-debian-${{ hashFiles('environments/lab-debian/**') }}-${{ steps.chaves.outputs.tag }}-${{ steps.chaves.outputs.mes }}
 
       - name: Compila o labd portátil
         run: |
@@ -71,15 +84,17 @@ jobs:
           build/libs/labd/labd --diagnostico
 
       - name: Imagem do laboratório
+        env:
+          IMAGEM: ${{ steps.chaves.outputs.tag }}
         run: |
-          tag=$(sed -n 's/.*imagemPadrao = "\(.*\)";/\1/p' libs/labd/src/laboratorio/laboratorio_podman.hpp)
-          if [ -f ~/imagem-lab.tar ]; then
-            podman load --quiet --input ~/imagem-lab.tar
-          else
+          test -n "$IMAGEM"
+          if [ ! -s ~/imagem-lab.tar ]; then
             build/libs/labd/labd imagem construir environments/lab-debian
+            podman save --quiet --output ~/imagem-lab.tar "$IMAGEM"
           fi
           mkdir -p saida
-          podman save --quiet "$tag" | gzip -9 > saida/lab-debian.tar.gz
+          gzip -n -9 -c ~/imagem-lab.tar > saida/lab-debian.tar.gz
+          printf '%s\n' "$IMAGEM" > saida/imagem-lab.txt
           cp build/libs/labd/labd saida/labd-linux-x86_64
           ls -la saida
 
@@ -90,10 +105,16 @@ jobs:
           retention-days: 7
 
   jogo:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: A tag bate com a versão do jogo
         if: startsWith(github.ref, 'refs/tags/v')
@@ -105,8 +126,9 @@ jobs:
 
       - name: Confere os instaladores
         run: |
-          bash -n tools/instalador/instalar.sh tools/instalador/instalar-labd.sh
-          shellcheck -S warning tools/instalador/instalar.sh tools/instalador/instalar-labd.sh
+          for script in tools/instalador/*.sh; do bash -n "$script"; done
+          shellcheck -S warning tools/instalador/*.sh
+          # shellcheck disable=SC2016
           pwsh -NoProfile -Command '
             $erros = $null
             [System.Management.Automation.Language.Parser]::ParseFile("tools/instalador/instalar.ps1", [ref]$null, [ref]$erros) | Out-Null
@@ -137,15 +159,19 @@ jobs:
           cp templates/* "$destino/"
 
       - name: Exporta o jogo
+        env:
+          MONTAR_WINDOWS: ${{ github.event_name != 'workflow_run' }}
         run: |
           godot=~/godot-cache/godot
           $godot --headless --path apps/godot --import
           mkdir -p build/export/windows build/export/linux saida
-          $godot --headless --path apps/godot --export-release Windows
+          if [ "$MONTAR_WINDOWS" = true ]; then
+            $godot --headless --path apps/godot --export-release Windows
+            test -s build/export/windows/TerminalHeroes.exe
+            (cd build/export/windows && zip -q -9 ../../../saida/terminal-heroes-windows.zip TerminalHeroes.exe)
+          fi
           $godot --headless --path apps/godot --export-release Linux
-          test -s build/export/windows/TerminalHeroes.exe
           test -s build/export/linux/terminal-heroes.x86_64
-          (cd build/export/windows && zip -q -9 ../../../saida/terminal-heroes-windows.zip TerminalHeroes.exe)
           (cd build/export/linux && zip -q -9 ../../../saida/terminal-heroes-linux.zip terminal-heroes.x86_64)
           ls -la saida
 
@@ -160,14 +186,19 @@ jobs:
           retention-days: 7
 
   publicar:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_run'
     needs: [labd, jogo]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write
+    concurrency:
+      group: release-terminal-heroes-${{ github.event_name == 'workflow_run' && 'dev-main' || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
 
       - uses: actions/download-artifact@v4
         with:
@@ -175,15 +206,22 @@ jobs:
           merge-multiple: true
 
       - name: Junta os arquivos e o SHA256SUMS
+        env:
+          CANAL_MAIN: ${{ github.event_name == 'workflow_run' }}
         run: |
           mkdir -p release
           cp artefatos/* release/
-          cp tools/instalador/instalar.sh tools/instalador/instalar-labd.sh tools/instalador/instalar.ps1 \
-             tools/instalador/Instalar-Terminal-Heroes.cmd release/
-          (cd release && sha256sum * > SHA256SUMS)
+          cp tools/instalador/{instalar.sh,instalar-labd.sh} release/
+          if [ "$CANAL_MAIN" = true ]; then
+            git rev-parse HEAD > release/revisao.txt
+          else
+            cp tools/instalador/{instalar.ps1,Instalar-Terminal-Heroes.cmd} release/
+          fi
+          (cd release && sha256sum -- * > SHA256SUMS)
           cat release/SHA256SUMS
 
       - name: Publica o release
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -191,3 +229,35 @@ jobs:
             --title "Terminal Heroes $GITHUB_REF_NAME" \
             --notes "Windows: baixe e abra **Instalar-Terminal-Heroes.cmd**. Linux: \`curl -fsSL https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/instalar.sh | bash\`. Os mesmos comandos atualizam. Novidades no CHANGELOG.md." \
             --verify-tag
+
+      - name: Publica o pacote Linux da main
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISAO: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$REVISAO" ]; then
+            echo 'A main avançou enquanto este pacote era montado. A revisão nova tem a própria execução.'
+            exit 0
+          fi
+          notas="Build Linux de $REVISAO. Instale com: \`curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/download/dev-main/instalar.sh | bash -s -- --main\`. Depois use \`th\` para atualizar e jogar."
+          if gh release view dev-main >/dev/null 2>&1; then
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/dev-main" \
+              --jq '.assets[] | [.digest, .name] | @tsv' > "$RUNNER_TEMP/dev-main-somas"
+            alterados=()
+            while read -r hash nome; do
+              if ! grep -Fxq "$(printf 'sha256:%s\t%s' "$hash" "$nome")" "$RUNNER_TEMP/dev-main-somas"; then
+                alterados+=("release/$nome")
+              fi
+            done < release/SHA256SUMS
+            if [ "${#alterados[@]}" -gt 0 ]; then
+              gh release upload dev-main "${alterados[@]}" --clobber
+            fi
+            # Troca o manifesto por último. O instalador rejeita arquivos que não batem com o manifesto.
+            gh release upload dev-main release/SHA256SUMS --clobber
+            gh api "repos/$GITHUB_REPOSITORY/git/refs/tags/dev-main" --method PATCH -f sha="$REVISAO" -F force=true >/dev/null
+            gh release edit dev-main --notes "$notas"
+          else
+            gh release create dev-main release/* --target "$REVISAO" --title 'Terminal Heroes · main (Linux)' \
+              --notes "$notas" --prerelease --latest=false
+          fi

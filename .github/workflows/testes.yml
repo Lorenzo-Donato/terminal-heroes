@@ -24,6 +24,9 @@ jobs:
       - name: Verifica referências e imports dos assets
         run: python3 tools/ci/checar_assets.py
 
+      - name: Testa atualização e recuperação do instalador Linux
+        run: bash tools/instalador/testar-linux.sh
+
       - name: Confere a arquitetura do labd (ADR 0007)
         run: |
           pip install --user lizard==1.26.1
@@ -57,14 +60,18 @@ jobs:
       # Debian em dia); nas outras vezes, carregada do cache em segundos.
       - name: Chave do cache da imagem
         id: imagem
-        run: echo "mes=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+        run: |
+          {
+            echo "mes=$(date -u +%Y-%m)"
+            echo "tag=$(sed -n 's/.*imagemPadrao = "\(.*\)";/\1/p' libs/labd/src/laboratorio/laboratorio_podman.hpp)"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Restaura a imagem do laboratório
         id: imagem-cache
         uses: actions/cache/restore@v4
         with:
           path: ~/imagem-lab.tar
-          key: lab-debian-${{ hashFiles('environments/lab-debian/**') }}-${{ steps.imagem.outputs.mes }}
+          key: lab-debian-${{ hashFiles('environments/lab-debian/**') }}-${{ steps.imagem.outputs.tag }}-${{ steps.imagem.outputs.mes }}
 
       - name: Confere o Podman
         run: |

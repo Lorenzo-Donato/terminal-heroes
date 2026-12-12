@@ -42,9 +42,19 @@ A Godot desenha o mundo e o terminal; um processo C++20 separado, o **labd**, cu
 Não precisa compilar nada nem instalar a Godot ([ADR 0012](docs/adr/0012-distribuicao-por-release.md)). O mesmo comando instala e atualiza, e só baixa o que mudou.
 
 - **Windows 10/11:** baixe [Instalar-Terminal-Heroes.cmd](https://github.com/Lorenzo-Donato/terminal-heroes/releases/latest/download/Instalar-Terminal-Heroes.cmd) e abra. Se o WSL ainda não estiver instalado, ele instala, pede para reiniciar e criar o usuário do Ubuntu; rode de novo depois disso. Ou, no PowerShell: `irm https://github.com/Lorenzo-Donato/terminal-heroes/releases/latest/download/instalar.ps1 | iex`
-- **Linux (Ubuntu/Debian):** `curl -fsSL https://github.com/Lorenzo-Donato/terminal-heroes/releases/latest/download/instalar.sh | bash`
+- **Linux x86-64:** `curl -fsSL https://github.com/Lorenzo-Donato/terminal-heroes/releases/latest/download/instalar.sh | bash`
 
-Depois, abra "Terminal Heroes" pelo atalho. Para atualizar, use o atalho "Atualizar Terminal Heroes" (o menu do jogo avisa quando sai versão nova).
+No Arch Linux, instale os pré-requisitos uma vez com `sudo pacman -S --needed podman curl unzip`. Rode o instalador e o jogo com seu usuário comum para usar o Podman rootless.
+
+Para acompanhar a **main** no Linux com o jogo e o laboratório já compilados, instale o canal de teste:
+
+```bash
+curl -fsSL https://github.com/Lorenzo-Donato/terminal-heroes/releases/download/dev-main/instalar.sh | bash -s -- --main
+```
+
+A pré-release Linux é atualizada depois que o CI passa na `main`. Depois de instalar, `th` busca atualizações e abre o jogo. `th jogar` abre a versão local sem consultar o GitHub, `th versao` mostra a revisão instalada e `th atualizar --stable` volta ao canal estável. Caso `th` fique fora do seu `PATH`, execute `~/.local/bin/th`. O menu de aplicativos também tem atalhos para jogar e atualizar.
+
+No Windows, use os atalhos "Terminal Heroes" e "Atualizar Terminal Heroes". O jogo avisa quando sai uma nova versão estável.
 
 ## Compilar o labd
 
@@ -71,7 +81,15 @@ Para usar um laboratório na mão:
 
 ## Abrir o jogo
 
-Instale a [Godot 4.7](https://godotengine.org/download), compile o labd com o emulador (`-DTH_GHOSTTY=ON`, veja o [CONTRIBUTING](CONTRIBUTING.md)) e construa a imagem do laboratório. Depois abra `apps/godot/project.godot` e rode. Na tela inicial, Enter entra na estação: WASD ou setas para andar, E ou espaço para interagir. O CRT bege abre o terminal ligado a um laboratório Linux de verdade, por cima da estação: F11 alterna entre acoplado e tela cheia, F10 volta à estação (a sessão continua) e Esc ou F12 pausam. A Godot procura o labd em `build/libs/labd/labd`; para usar outro caminho, defina `TH_LABD`.
+No Linux, com [Godot 4.7](https://godotengine.org/download), Git, Podman rootless, CMake, compilador C++20 e Zig 0.17.1 (veja o [CONTRIBUTING](CONTRIBUTING.md)), rode a partir da raiz do checkout:
+
+```bash
+bash tools/instalador/jogar-dev.sh --atualizar
+```
+
+O script atualiza a `main` por fast-forward, compila o `labd` incrementalmente, prepara a imagem se a receita ou a imagem local mudou, confere o ambiente e importa os recursos da Godot quando necessário. Omita `--atualizar` para jogar na branch atual ou adicione `--preparar` para apenas preparar. Se o executável da Godot tiver outro nome, use `TH_GODOT=/caminho/da/godot`. No editor, abra `apps/godot/project.godot`. A Godot procura o `labd` em `build/libs/labd/labd` por padrão e aceita `TH_LABD` para usar outro caminho.
+
+Na tela inicial, Enter entra na estação. Use WASD ou setas para andar e E ou espaço para interagir. O CRT bege abre um terminal ligado ao laboratório Linux. F11 alterna entre acoplado e tela cheia, F10 volta à estação mantendo a sessão e Esc ou F12 pausam.
 
 No Windows, o labd roda dentro do WSL 2 ([ADR 0011](docs/adr/0011-labd-no-wsl.md)). Para desenvolver com o labd compilado do repositório, com uma distribuição Ubuntu ou Debian instalada, prepare uma vez com `tools\windows\preparar.cmd` (instala o Podman e o compilador no WSL, compila o labd e constrói a imagem) e abra o jogo normalmente.
 
