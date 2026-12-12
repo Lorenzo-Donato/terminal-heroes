@@ -15,6 +15,7 @@ var arquivo_configuracoes := Configuracoes.ARQUIVO_PADRAO
 var configuracoes: Configuracoes
 ## A tela de espaços está escolhendo onde começar um jogo novo (true) ou o que carregar (false).
 var escolhendo_novo := false
+var escolhendo_apagar := false
 ## O espaço que pediu confirmação para ser apagado por um jogo novo (0: nenhum).
 var confirmar_espaco := 0
 
@@ -27,6 +28,8 @@ var _cursor_visivel := true
 
 func _ready() -> void:
 	Saves.migrar(Saves.ANTIGO, pasta_saves)
+	if pasta_saves == Saves.PASTA:
+		_ativar_descarte.call_deferred()
 	configuracoes = Configuracoes.carregar(arquivo_configuracoes)
 	configuracoes.aplicar()
 	_menu = VBoxContainer.new()
@@ -85,6 +88,7 @@ func opcoes() -> PackedStringArray:
 
 func mostrar_principal() -> void:
 	confirmar_espaco = 0
+	escolhendo_apagar = false
 	_limpar()
 	var tem_jogo := Saves.algum(pasta_saves)
 	if tem_jogo:
@@ -97,35 +101,75 @@ func mostrar_principal() -> void:
 	_focar()
 
 
-func mostrar_espacos(novo: bool) -> void:
+func mostrar_espacos(novo: bool, apagar := false) -> void:
 	escolhendo_novo = novo
+	escolhendo_apagar = apagar
 	_limpar()
-	_rotulo(Configuracoes.texto("Onde começar o jogo novo?", "Where should the new game start?") if novo
-		else Configuracoes.texto("Qual jogo carregar?", "Which game should load?"))
+	if apagar:
+		_rotulo(Configuracoes.texto("Qual jogo apagar?", "Which game should be deleted?"))
+	else:
+		_rotulo(Configuracoes.texto("Onde começar o jogo novo?", "Where should the new game start?") if novo
+			else Configuracoes.texto("Qual jogo carregar?", "Which game should load?"))
 	for espaco in range(1, Saves.QUANTOS + 1):
 		var texto := Saves.texto(espaco, pasta_saves)
 		if novo and confirmar_espaco == espaco:
 			texto = Configuracoes.texto("Apagar o espaço %d e começar de novo? Enter confirma",
 				"Erase slot %d and start again? Press Enter to confirm") % espaco
+		elif apagar and confirmar_espaco == espaco:
+			texto = Configuracoes.texto("Apagar o espaço %d e seu laboratório? Enter confirma",
+				"Delete slot %d and its lab? Press Enter to confirm") % espaco
 		var botao := _botao(texto, escolher_espaco.bind(espaco))
 		botao.disabled = not novo and not Saves.existe(espaco, pasta_saves)
+	if not novo and not apagar:
+		_botao(Configuracoes.texto("Apagar jogo", "Delete game"), func() -> void:
+			confirmar_espaco = 0
+			mostrar_espacos(false, true))
 	_botao(Configuracoes.texto("Voltar", "Back"), mostrar_principal)
 	_focar()
 
 
 func escolher_espaco(espaco: int) -> void:
-	if not escolhendo_novo:
+	if not escolhendo_novo and not escolhendo_apagar:
 		jogar(espaco)
 		return
 	if Saves.existe(espaco, pasta_saves) and confirmar_espaco != espaco:
 		confirmar_espaco = espaco # primeiro aperto avisa; o segundo apaga
-		mostrar_espacos(true)
-		_menu.get_child(espaco).grab_focus()
+		mostrar_espacos(escolhendo_novo, escolhendo_apagar)
+		_focar_espaco.bind(espaco).call_deferred()
+		return
+	if escolhendo_apagar:
+		if Saves.apagar(espaco, pasta_saves):
+			_tentar_descarte()
+			mostrar_principal()
+		else:
+			_rotulo(Configuracoes.texto("Não foi possível apagar o jogo.", "Could not delete the game."))
 		return
 	if Saves.novo(espaco, pasta_saves).is_empty():
 		_rotulo(Configuracoes.texto("Não foi possível gravar o novo jogo.", "Could not save the new game."))
 		return
+	_tentar_descarte()
 	jogar(espaco)
+
+
+func _ativar_descarte() -> void:
+	var raiz := get_tree().root
+	if not raiz.has_node("DescarteCampanhas"):
+		var descarte := DescarteCampanhas.new()
+		descarte.name = "DescarteCampanhas"
+		raiz.add_child(descarte)
+
+
+func _tentar_descarte() -> void:
+	var descarte := get_tree().root.get_node_or_null("DescarteCampanhas") as DescarteCampanhas
+	if pasta_saves == Saves.PASTA and descarte != null:
+		descarte.solicitar_tentativa()
+
+
+func _focar_espaco(espaco: int) -> void:
+	if confirmar_espaco == espaco and (escolhendo_novo or escolhendo_apagar):
+		var botao := _menu.get_child(espaco) as Button
+		if botao != null and botao.is_inside_tree():
+			botao.grab_focus()
 
 
 func continuar() -> void:

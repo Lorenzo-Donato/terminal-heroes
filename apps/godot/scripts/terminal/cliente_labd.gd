@@ -25,6 +25,7 @@ var _no_wsl := false
 var _respondeu := false
 var _ultima_revisao_validacao := 0
 var campanha := ""
+var progresso_da_campanha: Progresso
 
 
 ## Caminho do labd: variável TH_LABD, ou o padrão de cada sistema. No Windows o labd roda dentro do
@@ -76,18 +77,30 @@ static func comando(sistema: String, caminho: String, distro := "", linhas := HI
 		servir.append_array(["--campanha", identidade])
 	if linhas != HISTORICO_PADRAO:
 		servir.append_array(["--historico", str(linhas)])
+	return _comando_labd(sistema, caminho, distro, servir)
+
+
+static func comando_descarte(sistema: String, caminho: String, distro: String, identidade: String) -> PackedStringArray:
+	return _comando_labd(sistema, caminho, distro, PackedStringArray(["campanha", "remover", identidade]))
+
+
+static func _comando_labd(sistema: String, caminho: String, distro: String, argumentos: PackedStringArray) -> PackedStringArray:
 	if not pelo_wsl(sistema, caminho):
-		return PackedStringArray([caminho]) + servir
+		return PackedStringArray([caminho]) + argumentos
 	var partes := PackedStringArray(["wsl.exe"])
 	if not distro.is_empty():
 		partes.append_array(["--distribution", distro])
 	partes.append_array(["--cd", "~", "--exec", caminho])
-	partes.append_array(servir)
+	partes.append_array(argumentos)
 	return partes
 
 
 func iniciar(caminho: String = caminho_padrao()) -> bool:
 	encerrar()
+	if progresso_da_campanha != null and not progresso_da_campanha.ainda_no_slot():
+		desconectado.emit(Configuracoes.texto("O save foi substituído ou apagado. Volte ao menu.",
+			"The save was replaced or deleted. Return to the menu."))
+		return false
 	_respondeu = false
 	_no_wsl = pelo_wsl(OS.get_name(), caminho)
 	if not _no_wsl and not FileAccess.file_exists(caminho):

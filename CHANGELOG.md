@@ -8,7 +8,7 @@
 - Trava por campanha evita duas instâncias concorrentes. A limpeza genérica preserva campanhas e o save JSON usa substituição atômica.
 - Laboratórios parados não são mais recriados silenciosamente para campanhas identificadas. Restauração durável após reinício e descarte dos recursos de campanhas apagadas ainda estão pendentes.
 - Regressão real de isolamento no CI e [plano de continuidade](docs/station-never-sleeps.md).
-- O labd oferece descarte explícito por identidade (`campanha remover ID`), recusando campanha em uso e preservando outros slots. A integração automática com apagar/sobrescrever save continua pendente.
+- Apagar ou substituir um slot agenda o descarte do laboratório por identidade. O jogo repete a tentativa em segundo plano quando a campanha está em uso e preserva as campanhas ainda referenciadas nos slots locais.
 
 ### A Living Station
 

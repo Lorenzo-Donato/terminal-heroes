@@ -154,6 +154,7 @@ func _ready() -> void:
 	_ao_redimensionar_tela()
 	_cliente_labd = ClienteLabd.new()
 	_cliente_labd.campanha = progresso.campanha
+	_cliente_labd.progresso_da_campanha = progresso
 	_cliente_labd.mensagem_recebida.connect(_ao_receber_labd)
 	_cliente_labd.desconectado.connect(func(_motivo: String) -> void: _finalizar_reinicio())
 	add_child(_cliente_labd)
