@@ -336,11 +336,7 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		for missao in ["forgotten-manual", "home-for-everything", "before-the-storm", "silent-radio", Campanha.PORTA]:
 			_estacao.abrir_terminal(_estacao.missao_atual())
 			conferir(_estacao.terminal.missao == missao, "o CRT abre %s" % missao)
-			if missao == ObservadorRadio.MISSAO:
-				_conferir_radio(j)
-			else:
-				_estacao.terminal.missao_aberta.emit({"objetivos": ["Objetivo de teste"]})
-				_estacao.terminal.validacao.emit({"missao": missao, "objetivos": [true], "completa": true})
+			_conferir_validacao_missao(missao, j)
 			if missao == "before-the-storm":
 				conferir(_estacao.clima.atual == Clima.TEMPESTADE, "Before the Storm concluída: a nevasca começa")
 				conferir(_estacao.fala_do_npc().contains("rádio caiu"), "e o pinguim da estação comenta na próxima conversa")
@@ -371,6 +367,38 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		print("estacao: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 		quit(0 if _falhas == 0 else 1)
 		_etapa = -1
+
+
+func _conferir_validacao_missao(missao: String, j: Pinguim) -> void:
+	match missao:
+		ObservadorRadio.MISSAO:
+			_conferir_radio(j)
+		DiagnosticoTempestade.MISSAO:
+			_conferir_diagnostico_tempestade(_estacao.terminal)
+		_:
+			_estacao.terminal.missao_aberta.emit({"objetivos": ["Objetivo de teste"]})
+			_estacao.terminal.validacao.emit({"missao": missao, "objetivos": [true], "completa": true})
+
+
+func _conferir_diagnostico_tempestade(t: TerminalVivo) -> void:
+	t.missao_aberta.emit({"objetivos": ["Mapas", "Diário", "Caminho", "Originais"], "validavel": true})
+	var validacao := {"missao": t.missao, "objetivos": [true, true, false, false], "completa": false,
+		"observados": [true, true, true, true],
+		"sondas": {"caminho-na-copia": true, "original-ilha": false}}
+	t.validacao.emit(validacao)
+	conferir(_estacao.objetivo.atual.text.begins_with("2/4") and _estacao.objetivo.lista.text.count("✓") == 2,
+		"Before the Storm preserva os dois backups aprovados")
+	conferir(_estacao.objetivo.lista.text.contains("caminho do backup") and _estacao.objetivo.lista.text.contains("cópia validada"),
+		"cada objetivo pendente mostra sua causa e a ação de recuperação")
+	validacao["objetivos"] = [true, true, true, true]
+	validacao["checkpoint_pendente"] = true
+	t.validacao.emit(validacao)
+	conferir(not _estacao.objetivo.lista.text.contains("↳") and _estacao.objetivo.atual.text.begins_with("4/4"),
+		"corrigir o caminho e restaurar os arquivos remove os diagnósticos na mesma bancada")
+	conferir(not _estacao.progresso.completa(t.missao), "o feedback não antecipa a conquista")
+	validacao.erase("checkpoint_pendente")
+	validacao["completa"] = true
+	t.validacao.emit(validacao)
 
 
 func _conferir_first_boot() -> void:

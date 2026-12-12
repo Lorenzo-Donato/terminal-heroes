@@ -536,7 +536,7 @@ func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
 	if not EstadoObjetivos.validacao_valida(estado, objetivos.size()):
 		return
 	var estudo := bancada.estudo
-	var novos := estudo.objetivos.atualizar(estado["objetivos"], estado.get("observados", []))
+	var novos := estudo.observar_validacao(estado)
 	if missao == PrimeirosPassos.MISSAO:
 		var descobertas := estudo.diagnosticar_tutorial(estado)
 		novos = descobertas.filter(func(i: int) -> bool: return not progresso.etapas_tutorial.has(i))
