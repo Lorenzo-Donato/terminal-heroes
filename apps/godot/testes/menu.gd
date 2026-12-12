@@ -71,6 +71,16 @@ func _process(_delta: float) -> bool:
 		_menu.continuar()
 	elif _quadros == 8:
 		conferir(current_scene is Estacao and (current_scene as Estacao).progresso.completa("who-am-i"), "continuar abre o último espaço jogado")
+		current_scene.queue_free()
+		_menu = _abrir_menu()
+	elif _quadros == 10:
+		var identidade := Progresso.carregar(Saves.caminho(2, PASTA)).campanha
+		_menu.mostrar_espacos(false, true)
+		_menu.escolher_espaco(2)
+		conferir(Saves.existe(2, PASTA), "apagar aguarda confirmação")
+		_menu.escolher_espaco(2)
+		conferir(not Saves.existe(2, PASTA) and DescarteCampanhas.pendentes(PASTA).has(identidade),
+			"confirmação apaga o save e agenda o descarte")
 		for espaco in range(1, Saves.QUANTOS + 1):
 			Saves.apagar(espaco, PASTA)
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(CONFIG))

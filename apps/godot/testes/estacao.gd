@@ -315,6 +315,7 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		_conferir_observacao_inconclusiva(t)
 		t.validacao.emit({"missao": t.missao, "objetivos": [true, true], "completa": true})
 		conferir(_estacao.progresso.completa("who-am-i") and _estacao.missao_atual() == "forgotten-manual", "concluída, o CRT passa à próxima")
+		conferir(_estacao._comemorar.text.contains("Missão concluída"), "a conclusão aparece antes dos avisos de passos na fila")
 		_estacao._comemorar.limpar()
 		t.validacao.emit({"missao": t.missao, "objetivos": [true, true], "completa": true})
 		conferir(not _estacao._comemorar.ocupado(), "a mesma conclusão não toca outra comemoração")

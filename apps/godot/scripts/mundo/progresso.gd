@@ -10,6 +10,7 @@ var caminho := ARQUIVO_PADRAO
 var completas: Array[String] = []
 ## Identidade da campanha, independente do número do slot e do caminho do save.
 var campanha := Crypto.new().generate_random_bytes(16).hex_encode()
+var identidade_gravada := false
 ## Quando foi salvo pela última vez (data e hora local, ISO 8601).
 var atualizado := ""
 
@@ -28,8 +29,9 @@ static func carregar(arquivo: String = ARQUIVO_PADRAO) -> Progresso:
 	if dados is Dictionary:
 		p.atualizado = str(dados.get("atualizado", ""))
 		var identidade := str(dados.get("campanha", ""))
-		if identidade.length() == 32 and identidade.to_lower() == identidade and identidade.is_valid_hex_number(false):
+		if identidade_valida(identidade):
 			p.campanha = identidade
+			p.identidade_gravada = true
 		elif dados.get("versao", 1) != 1:
 			p.campanha = ""
 		if dados.get("versao", 1) != 1 and dados.get("versao", 1) != 2:
@@ -43,31 +45,57 @@ static func carregar(arquivo: String = ARQUIVO_PADRAO) -> Progresso:
 	return p
 
 
+static func identidade_valida(identidade: String) -> bool:
+	if identidade.length() != 32:
+		return false
+	for caractere in identidade:
+		if not "0123456789abcdef".contains(caractere):
+			return false
+	return true
+
+
 func completa(missao: String) -> bool:
 	return completas.has(missao)
 
 
-func marcar(missao: String, feita: bool) -> void:
+func marcar(missao: String, feita: bool) -> bool:
+	var anterior := completas.duplicate()
 	if feita and not completas.has(missao):
 		completas.append(missao)
 	elif not feita:
 		completas.erase(missao)
-	salvar()
+	if salvar():
+		return true
+	completas = anterior
+	return false
 
 
 func salvar() -> bool:
-	if campanha.length() != 32 or not campanha.is_valid_hex_number(false):
+	if not identidade_valida(campanha):
+		return false
+	if identidade_gravada and not ainda_no_slot():
 		return false
 	var temporario := caminho + ".tmp-%d" % OS.get_process_id()
 	var arquivo := FileAccess.open(temporario, FileAccess.WRITE)
 	if arquivo == null:
 		push_warning("não deu para salvar o progresso em %s" % caminho)
 		return false
-	atualizado = Time.get_datetime_string_from_system()
-	arquivo.store_string(JSON.stringify({"versao": VERSAO, "campanha": campanha, "completas": completas, "atualizado": atualizado}, "\t") + "\n")
+	var agora := Time.get_datetime_string_from_system()
+	arquivo.store_string(JSON.stringify({"versao": VERSAO, "campanha": campanha, "completas": completas, "atualizado": agora}, "\t") + "\n")
 	arquivo.flush()
 	var erro := arquivo.get_error()
 	arquivo.close()
 	if erro != OK:
 		return false
-	return DirAccess.rename_absolute(ProjectSettings.globalize_path(temporario), ProjectSettings.globalize_path(caminho)) == OK
+	var salvo := DirAccess.rename_absolute(ProjectSettings.globalize_path(temporario), ProjectSettings.globalize_path(caminho)) == OK
+	if salvo:
+		identidade_gravada = true
+		atualizado = agora
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporario))
+	return salvo
+
+
+func ainda_no_slot() -> bool:
+	var atual := carregar(caminho)
+	return atual.identidade_gravada and atual.campanha == campanha

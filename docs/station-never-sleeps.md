@@ -18,7 +18,7 @@ O adaptador POSIX mantém uma trava não bloqueante por campanha, com arquivo pr
 
 Saves antigos mantêm as conquistas e recebem identidade própria na primeira entrada. O Linux legado era compartilhado, portanto não pode ser atribuído automaticamente a um slot. Os laboratórios legados não são importados nem apagados por esta migração. Copiar um save versão 2 copia a identidade: a trava impede abri-lo simultaneamente; isso não cria uma campanha independente.
 
-Campanhas apagadas ou sobrescritas conservam seus laboratórios antigos. A coleta precisa ser explícita e limitada às identidades que o jogador decidiu remover. Nenhuma limpeza global deve deduzir que uma campanha de outra instalação está abandonada. O encerramento do wrapper WSL e a liberação de PTYs precisam de ensaio adicional no Windows; o teste automatizado cobre o processo Linux por EOF.
+O encerramento do wrapper WSL e a liberação de PTYs precisam de ensaio adicional no Windows. O teste automatizado cobre o processo Linux por EOF.
 
 ### Descarte explícito disponível no labd
 
@@ -26,7 +26,9 @@ Campanhas apagadas ou sobrescritas conservam seus laboratórios antigos. A colet
 
 O comando adquire a mesma trava usada por `servir --campanha`, recusa campanha em uso, exige Podman rootless e lista somente contêineres com o rótulo do jogo. O filtro exige o prefixo completo `th-c-ID-`. Cada candidato tem nome e rótulo conferidos novamente e é removido pelo ID inspecionado. Isso inclui laboratórios de missões antigas daquela identidade; outros slots e laboratórios legados ficam preservados. Repetir o comando é seguro quando os recursos já foram removidos. Se houver falha no meio, o comando retorna erro; a repetição completa o descarte restante.
 
-A interface de apagar/sobrescrever save ainda não chama esse comando. A próxima integração deve manter uma fila durável por identidade, executar o descarte fora do loop de renderização e confirmar a remoção antes de retirar a pendência, inclusive após falha de comunicação ou campanha ocupada. Não há coleta automática por ausência de arquivo de save.
+Ao confirmar exclusão ou substituição de um slot, a interface registra uma pendência por identidade em `user://saves/descarte` antes de alterar o JSON. Se o jogo fechar entre essas etapas, o slot ainda referencia a campanha e protege seu Linux. Cópias em outros slots também adiam o descarte. A fila protege os arquivos de save dessa instalação e não tem como detectar cópias exportadas para fora dela.
+
+O jogo reprocessa a fila ao abrir o menu, após confirmar a alteração e a cada 30 segundos. O labd roda em um processo separado, um descarte por vez. Se a campanha estiver ocupada ou o comando falhar, a pendência fica no disco. Apenas a saída com código zero retira a pendência. Slots já removidos antes desta versão só podem ser descartados pelo comando explícito com a identidade conhecida.
 
 ## Verificação
 
@@ -54,7 +56,8 @@ O perfil sintético permaneceu em 0 linhas reconstruídas para 12 atualizações
 - [ ] Restauração durável com checkpoints limitados, escrita atômica, permissões/autoria preservadas e revisão de segurança. Não substituir tmpfs por volume sem cota ou montagem do host.
 - [ ] Sincronização entre confirmação do checkpoint, conquistas e consequências do mundo; recuperação após falhas de escrita, queda do labd e reinício do WSL.
 - [x] Comando explícito de descarte no labd, com trava, seleção por identidade, inspeção e regressão real de preservação de outro slot.
-- [ ] Integrar descarte à interface com fila durável e execução assíncrona; migração assistida do Linux legado.
+- [x] Integrar descarte à interface com fila em disco e execução assíncrona.
+- [ ] Migração assistida do Linux legado.
 - [ ] Encerramento supervisionado no Windows/WSL, sem respostas antigas após trocar save.
 - [ ] Abstração reutilizável de equipamentos, IDs semânticos dos objetivos e escalonamento das observações. Rádio como primeiro consumidor.
 - [ ] Penguin Brain determinístico com ações autorizadas pelo labd, sessão própria e explicações bilíngues.

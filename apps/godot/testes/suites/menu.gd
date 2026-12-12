@@ -4,6 +4,7 @@ extends "res://testes/suites/base.gd"
 func executar(_raiz: Window) -> int:
 	_testar_atualizacao()
 	_testar_saves()
+	_testar_descarte()
 	return falhas
 
 
@@ -21,6 +22,7 @@ func _testar_atualizacao() -> void:
 
 func _testar_saves() -> void:
 	var pasta := "user://teste-saves"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(pasta.path_join(Saves.MIGRACAO)))
 	for espaco in range(1, Saves.QUANTOS + 1):
 		Saves.apagar(espaco, pasta)
 	conferir(not Saves.algum(pasta) and Saves.texto(2, pasta) == "Espaço 2 — vazio", "saves: começa sem jogos")
@@ -52,6 +54,7 @@ func _testar_saves() -> void:
 	conferir(Progresso.carregar(Saves.caminho(2, pasta)).campanha == segundo.campanha, "sobrescrever não afeta outro slot")
 	Saves.apagar(2, pasta)
 	Saves.apagar(1, pasta)
+	conferir(not Saves.migrar(antigo, pasta), "apagar o slot 1 não restaura o save legado")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(antigo))
 	var invalido := FileAccess.open(antigo, FileAccess.WRITE)
 	invalido.store_string('{"versao":2,"campanha":"../save","completas":[]}')
@@ -59,6 +62,35 @@ func _testar_saves() -> void:
 	conferir(not Progresso.carregar(antigo).salvar(), "save v2 inválido não troca de Linux nem é sobrescrito")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(antigo))
 	_testar_configuracoes(pasta, identidade)
+
+
+func _testar_descarte() -> void:
+	var pasta := "user://teste-descarte-%d" % OS.get_process_id()
+	var caminho := Saves.novo(1, pasta)
+	var primeira := Progresso.carregar(caminho)
+	var identidade := primeira.campanha
+	conferir(ClienteLabd.comando_descarte("Windows", "/labd", "Ubuntu", identidade) == PackedStringArray(
+		["wsl.exe", "--distribution", "Ubuntu", "--cd", "~", "--exec", "/labd", "campanha", "remover", identidade]),
+		"descarte usa os mesmos argumentos de WSL que a campanha")
+	conferir(DescarteCampanhas.registrar(identidade, pasta), "registra intenção antes de trocar o save")
+	conferir(not DescarteCampanhas.pode_descartar(identidade, pasta), "interrupção antes da troca preserva o save")
+	var copia := Saves.caminho(2, pasta)
+	conferir(DirAccess.copy_absolute(ProjectSettings.globalize_path(caminho),
+		ProjectSettings.globalize_path(copia)) == OK, "copia identidade para outro slot")
+	Saves.novo(1, pasta)
+	conferir(not primeira.marcar("who-am-i", true) and not primeira.completa("who-am-i"),
+		"janela antiga não sobrescreve o save novo nem marca conquista em memória")
+	conferir(not DescarteCampanhas.pode_descartar(identidade, pasta), "a cópia em outro slot protege o Linux")
+	conferir(Saves.apagar(2, pasta), "apaga a última referência")
+	conferir(DescarteCampanhas.pendentes(pasta).has(identidade) and DescarteCampanhas.pode_descartar(identidade, pasta),
+		"a fila em disco encontra a campanha removida")
+	DescarteCampanhas.confirmar(identidade, pasta)
+	conferir(not DescarteCampanhas.pendentes(pasta).has(identidade), "confirmação retira a pendência")
+	var nova := Progresso.carregar(caminho).campanha
+	Saves.apagar(1, pasta)
+	DescarteCampanhas.confirmar(nova, pasta)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(pasta.path_join(DescarteCampanhas.PASTA_FILA)))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(pasta))
 
 
 func _testar_configuracoes(pasta: String, identidade: String) -> void:

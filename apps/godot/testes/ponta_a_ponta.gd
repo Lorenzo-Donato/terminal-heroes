@@ -15,10 +15,15 @@ var _contexto := {}
 var _validacao := {}
 var _encerradas := 0
 var _arquivo_dupla := ""
+var _pasta_saves := ""
 var _checkpoint := ""
 
 
 func _initialize() -> void:
+	if OS.get_cmdline_user_args().has("descarte"):
+		_etapa = 14
+		_testar_so_descarte.call_deferred()
+		return
 	_terminal = TerminalVivo.new()
 	_terminal.conectar_ao_abrir = false
 	_terminal.size = Vector2(640, 360)
@@ -137,7 +142,8 @@ func _testar_dupla() -> void:
 	_terminal.liberar_sessao()
 	_terminal.queue_free()
 	var e: Estacao = preload("res://cenas/estacao.tscn").instantiate()
-	_arquivo_dupla = "user://ponta-a-ponta-dupla-%d.json" % OS.get_process_id()
+	_pasta_saves = "user://ponta-a-ponta-dupla-%d" % OS.get_process_id()
+	_arquivo_dupla = Saves.novo(1, _pasta_saves)
 	e.arquivo_progresso = _arquivo_dupla
 	e.teclado_move_jogador = false
 	root.add_child(e)
@@ -272,7 +278,48 @@ func _testar_radio(e: Estacao) -> void:
 	if houve_recuperacao.size() != 1 or not Progresso.carregar(_arquivo_dupla).completa(ObservadorRadio.MISSAO):
 		_terminar(false, "a recaída precisa preservar a conquista e o reparo deve ter uma única recuperação")
 		return
-	_terminar(true, "Treino, Permission Gate, Revisão em Dupla e rádio (degradação, recuperação e recaída sem PTY)")
+	await _testar_descarte(e)
+
+
+func _testar_descarte(e: Estacao) -> void:
+	var campanha := e.progresso.campanha
+	var fila := DescarteCampanhas.new()
+	fila.pasta_saves = _pasta_saves
+	# O labd da estação mantém a trava mesmo após exit do PTY.
+	if not Saves.apagar(1, _pasta_saves):
+		_terminar(false, "não conseguiu apagar o save descartável")
+		return
+	root.add_child(fila)
+	await process_frame
+	if not await _esperar(func() -> bool: return fila._atual == campanha and fila._pid == -1,
+			"primeira tentativa com a campanha em uso"):
+		return
+	if not DescarteCampanhas.pendentes(_pasta_saves).has(campanha):
+		_terminar(false, "descarte da campanha em uso não pode ser confirmado")
+		return
+	e.queue_free()
+	await process_frame
+	fila.solicitar_tentativa()
+	if not await _esperar(func() -> bool: return DescarteCampanhas.pendentes(_pasta_saves).is_empty(),
+			"descartar a campanha após fechar o labd"):
+		return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(_pasta_saves.path_join(DescarteCampanhas.PASTA_FILA)))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(_pasta_saves))
+	var resumo := "fila de descarte com campanha ocupada e depois encerrada"
+	if not OS.get_cmdline_user_args().has("descarte"):
+		resumo = "Treino, Permission Gate, Revisão em Dupla, rádio e " + resumo
+	_terminar(true, resumo)
+
+
+func _testar_so_descarte() -> void:
+	var e: Estacao = preload("res://cenas/estacao.tscn").instantiate()
+	_pasta_saves = "user://ponta-a-ponta-descarte-%d" % OS.get_process_id()
+	_arquivo_dupla = Saves.novo(1, _pasta_saves)
+	e.arquivo_progresso = _arquivo_dupla
+	root.add_child(e)
+	e.abrir_terminal("who-am-i")
+	if await _esperar(func() -> bool: return e.terminal != null and e.terminal.sessao > 0, "abrir o laboratório descartável"):
+		await _testar_descarte(e)
 
 
 func _esperar(condicao: Callable, descricao: String) -> bool:

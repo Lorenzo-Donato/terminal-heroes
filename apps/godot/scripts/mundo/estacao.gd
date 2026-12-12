@@ -154,6 +154,7 @@ func _ready() -> void:
 	_ao_redimensionar_tela()
 	_cliente_labd = ClienteLabd.new()
 	_cliente_labd.campanha = progresso.campanha
+	_cliente_labd.progresso_da_campanha = progresso
 	_cliente_labd.mensagem_recebida.connect(_ao_receber_labd)
 	_cliente_labd.desconectado.connect(func(_motivo: String) -> void: _finalizar_reinicio())
 	add_child(_cliente_labd)
@@ -551,9 +552,11 @@ static func _lista_booleana(valores: Variant, quantidade: int) -> bool:
 
 ## Guarda a conquista e aplica os eventos da campanha quando for uma missão do CRT.
 func concluir_missao(missao: String) -> void:
-	progresso.marcar(missao, true)
+	if not progresso.marcar(missao, true):
+		_comemorar.destacar(Configuracoes.texto("Objetivos validados. Não foi possível gravar a conquista.", "Objectives verified. Could not save the achievement."))
+		return
 	var titulo := str(Campanha.TITULOS.get(missao, Configuracoes.texto(TITULO_REVISAO, "Two-Penguin Review")))
-	_comemorar.avisar(Configuracoes.texto("★ Missão concluída: %s ★", "★ Mission complete: %s ★") % titulo, true)
+	_comemorar.destacar(Configuracoes.texto("★ Missão concluída: %s ★", "★ Mission complete: %s ★") % titulo)
 	if missao == REVISAO:
 		return
 	npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
@@ -634,7 +637,9 @@ func _finalizar_reinicio() -> void:
 
 
 func _repor_progresso(missao: String) -> void:
-	progresso.marcar(missao, false)
+	if not progresso.marcar(missao, false):
+		_comemorar.destacar(Configuracoes.texto("Não foi possível gravar o progresso após o reset.", "Could not save progress after the reset."))
+		return
 	aplicar_mundo(false)
 	if _bancada != null and _bancada.contexto.get("missao", "") == missao:
 		_bancada.objetivos.limpar()
