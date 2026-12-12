@@ -10,6 +10,7 @@ REAL_CURL="$(command -v curl)"
 export HOME="$teste/home" REGISTRO="$teste/execucoes" RELEASES="$teste/releases"
 export PATH="$teste/bin:$PATH"
 export LC_ALL=C
+export TH_BUILD_DIR="$teste/build-dev" TH_GODOT=godot
 unset TH_VERSAO TH_BASE TH_FORCAR
 mkdir -p "$HOME" "$teste/bin" "$RELEASES"/{dev-main,v1.2.3}
 

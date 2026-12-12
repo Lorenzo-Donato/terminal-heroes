@@ -21,7 +21,7 @@ if [ "$(id -u)" = 0 ]; then
 fi
 
 faltam=()
-if command -v dpkg-query >/dev/null; then
+if command -v apt-get >/dev/null && command -v dpkg-query >/dev/null; then
     for pacote in podman uidmap passt fuse-overlayfs curl ca-certificates; do
         dpkg-query -W -f='${Status}' "$pacote" 2>/dev/null | grep -q 'ok installed' || faltam+=("$pacote")
     done
