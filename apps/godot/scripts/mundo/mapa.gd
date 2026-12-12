@@ -81,6 +81,29 @@ func sala(nome: String) -> Dictionary:
 	return {}
 
 
+## Caminho mínimo até uma célula livre adjacente à bancada.
+func caminho_ate_bancada(origem: Vector2i, bancada: Vector2i) -> Array[Vector2i]:
+	var fila: Array[Vector2i] = [origem]
+	var anterior := {origem: origem}
+	var caminho: Array[Vector2i] = []
+	var indice := 0
+	while indice < fila.size():
+		var atual := fila[indice]
+		if (atual - bancada).length_squared() == 1:
+			caminho.append(atual)
+			while atual != origem:
+				atual = anterior[atual]
+				caminho.push_front(atual)
+			return caminho
+		indice += 1
+		for direcao in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var vizinha: Vector2i = atual + direcao
+			if andavel(vizinha) and not anterior.has(vizinha):
+				anterior[vizinha] = atual
+				fila.append(vizinha)
+	return caminho
+
+
 func objetos_da(categoria: String) -> Array[Dictionary]:
 	var lista: Array[Dictionary] = []
 	for o in objetos:

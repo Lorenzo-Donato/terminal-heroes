@@ -30,15 +30,13 @@ class Evento:
 class Acao:
 	var tipo: TipoAcao
 	var valor: String
-	var ingles: String
 
-	func _init(acao: TipoAcao, argumento := "", traducao := "") -> void:
+	func _init(acao: TipoAcao, argumento := "") -> void:
 		tipo = acao
 		valor = argumento
-		ingles = traducao
 
 	func mensagem() -> String:
-		return Configuracoes.texto(valor, ingles) if not ingles.is_empty() else valor
+		return Configuracoes.localizar(valor)
 
 	func valida() -> bool:
 		match tipo:
@@ -81,28 +79,28 @@ class Estado:
 static var _regras: Array[Regra] = [
 	Regra.new(Evento.new("before-the-storm", Gatilho.MISSAO_CONCLUIDA), [
 		Acao.new(TipoAcao.DEFINIR_CLIMA, Clima.TEMPESTADE),
-		Acao.new(TipoAcao.AVISO, "Lá fora, a nevasca começou.\nO rádio da base chiou e ficou mudo.", "The blizzard has started.\nThe station radio crackled and went silent."),
-		Acao.new(TipoAcao.FALA, "Viu a nevasca? Bem na hora do backup! Mas o rádio caiu com a tempestade. Volta ao CRT, precisamos dele de novo.", "The blizzard knocked out the radio just after the backup. Return to the CRT to investigate."),
+		Acao.new(TipoAcao.AVISO, "Lá fora, a nevasca começou.\nO rádio da base chiou e ficou mudo."),
+		Acao.new(TipoAcao.FALA, "Viu a nevasca? Bem na hora do backup! Mas o rádio caiu com a tempestade. Volta ao CRT, precisamos dele de novo."),
 	]),
 	Regra.new(Evento.new("silent-radio", Gatilho.OBJETIVO_CONCLUIDO, 0), [
-		Acao.new(TipoAcao.AVISO, "O registro mostra os erros: a antena perde o sinal o tempo todo.", "The error log shows repeated signal loss at the antenna."),
+		Acao.new(TipoAcao.AVISO, "O registro mostra os erros: a antena perde o sinal o tempo todo."),
 	]),
 	Regra.new(Evento.new("silent-radio", Gatilho.MISSAO_CONCLUIDA), [
 		Acao.new(TipoAcao.DEFINIR_CLIMA, Clima.LIMPO),
-		Acao.new(TipoAcao.AVISO, "A tempestade passou.", "The storm has passed."),
-		Acao.new(TipoAcao.FALA, "Relatório conferido. Agora só falta a porta do servidor, que travou com essa confusão toda.", "Report confirmed. The server door is still locked after the storm."),
+		Acao.new(TipoAcao.AVISO, "A tempestade passou."),
+		Acao.new(TipoAcao.FALA, "Relatório conferido. Agora só falta a porta do servidor, que travou com essa confusão toda."),
 	]),
 	Regra.new(Evento.new("silent-radio", Gatilho.RADIO_RESTAURADO), [
-		Acao.new(TipoAcao.FALA_RADIO, "Técnico: ouvi a base! O rádio voltou em 147.30 MHz.", "Technician: I hear the station! Radio is back on 147.30 MHz."),
+		Acao.new(TipoAcao.FALA_RADIO, "Técnico: ouvi a base! O rádio voltou em 147.30 MHz."),
 	]),
 	Regra.new(Evento.new("silent-radio", Gatilho.RADIO_INDISPONIVEL), [
-		Acao.new(TipoAcao.AVISO_RADIO, "Rádio sem sinal. Confira a frequência.", "Radio off air. Check the frequency."),
+		Acao.new(TipoAcao.AVISO_RADIO, "Rádio sem sinal. Confira a frequência."),
 	]),
 	Regra.new(Evento.new("silent-radio", Gatilho.RADIO_DEGRADADO), [
-		Acao.new(TipoAcao.AVISO_RADIO, "Sinal fraco. Confira o restante de radio.conf.", "Weak signal. Check the remaining settings in radio.conf."),
+		Acao.new(TipoAcao.AVISO_RADIO, "Sinal fraco. Confira o restante de radio.conf."),
 	]),
 	Regra.new(Evento.new("silent-radio", Gatilho.RADIO_RECUPERANDO), [
-		Acao.new(TipoAcao.AVISO_RADIO, "Sinal localizado. Confirmando estabilidade…", "Signal found. Checking stability…"),
+		Acao.new(TipoAcao.AVISO_RADIO, "Sinal localizado. Confirmando estabilidade…"),
 	]),
 	Regra.new(Evento.new(Campanha.PORTA, Gatilho.MISSAO_CONCLUIDA), [
 		Acao.new(TipoAcao.ABRIR_SERVIDOR),

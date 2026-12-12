@@ -5,7 +5,7 @@ extends SceneTree
 ## Precisa do labd compilado com TH_GHOSTTY=ON (TH_LABD aponta para ele) e do Podman.
 ## godot --headless --path apps/godot --script res://testes/ponta_a_ponta.gd
 
-const PRAZO_SEGUNDOS := 120.0
+const PRAZO_SEGUNDOS := 200.0
 
 var _terminal: TerminalVivo
 var _etapa := -1
@@ -147,6 +147,13 @@ func _testar_dupla() -> void:
 	e.arquivo_progresso = _arquivo_dupla
 	e.teclado_move_jogador = false
 	root.add_child(e)
+	var origem_aurora := e.aurora.position
+	e.jogador.position = origem_aurora
+	if e.interagir() != "aurora":
+		_terminar(false, "a conversa deve iniciar o diagnóstico de Aurora")
+		return
+	e.fechar_fala()
+	e.jogador.position = Estacao.centro(e.mapa.inicio)
 	e.abrir_terminal(Estacao.REVISAO, "pc-edicao")
 	var edicao := e.terminal
 	edicao.falha.connect(func(motivo: String) -> void: _falha = motivo)
@@ -159,8 +166,14 @@ func _testar_dupla() -> void:
 	if edicao.sessao == revisao.sessao or edicao.cliente != revisao.cliente:
 		_terminar(false, "as bancadas precisam de PTYs distintos no mesmo cliente")
 		return
-	if not e._titulo_objetivo.text.contains("Revisão · visitante"):
+	if not e.objetivo.titulo.text.contains("Revisão · visitante"):
 		_terminar(false, "o painel da revisão não mostra o perfil visitante")
+		return
+	if not await _esperar(func() -> bool: return e._aurora_brain.estado == AuroraBrain.Estado.AMOSTRA,
+			"Aurora caminha até a bancada e confirma a amostra no Podman"):
+		return
+	if e.aurora.position.distance_to(origem_aurora) <= 1.0 or e.progresso.completa(Estacao.REVISAO):
+		_terminar(false, "o diagnóstico da Aurora deve exigir deslocamento e deixar a entrega com o jogador")
 		return
 
 	if await _editar_e_revisar(e, edicao, revisao):
@@ -171,7 +184,7 @@ func _editar_e_revisar(e: Estacao, edicao: TerminalVivo, revisao: TerminalVivo) 
 	e.sair_do_terminal()
 	e.abrir_terminal(Estacao.REVISAO, "pc-edicao")
 	var sessao_edicao := edicao.sessao
-	if e.terminal != edicao or not e._titulo_objetivo.text.contains("Edição · penguin"):
+	if e.terminal != edicao or not e.objetivo.titulo.text.contains("Edição · penguin"):
 		_terminar(false, "ao voltar à edição, seu PTY e contexto devem ser preservados")
 		return false
 	e.alternar_terminal()
@@ -182,10 +195,13 @@ func _editar_e_revisar(e: Estacao, edicao: TerminalVivo, revisao: TerminalVivo) 
 			"conta, permissões e script corrigido", edicao.texto_visivel):
 		return false
 	edicao.validar()
-	if not await _esperar(func() -> bool: return e._lista_objetivo.text.count("✓") == 1, "validação parcial"):
+	if not await _esperar(func() -> bool: return e.objetivo.lista.text.count("✓") == 1, "validação parcial"):
 		return false
 	if e.progresso.completa(Estacao.REVISAO):
 		_terminar(false, "a edição sozinha completou a missão")
+		return false
+	if e._aurora_brain.estado != AuroraBrain.Estado.ENTREGA:
+		_terminar(false, "Aurora deve reconhecer a validação do script e orientar a revisão")
 		return false
 
 	e.sair_do_terminal()
@@ -203,7 +219,7 @@ func _editar_e_revisar(e: Estacao, edicao: TerminalVivo, revisao: TerminalVivo) 
 	e.sair_do_terminal()
 	e.abrir_terminal(Estacao.REVISAO, "pc-edicao")
 	if not await _esperar(func() -> bool: return e.progresso.completa(Estacao.REVISAO),
-			"concluir com o PC de Revisão escondido", func() -> String: return e._comemorar.text):
+			"concluir com o PC de Revisão escondido", func() -> String: return e._comemorar.text, 65000):
 		return false
 	if edicao.sessao != sessao_edicao or not edicao.texto_visivel().contains("EDICAO-42") or not Progresso.carregar(_arquivo_dupla).completa(Estacao.REVISAO):
 		_terminar(false, "o PTY de edição perdeu a saída ou a conquista não foi salva")
@@ -260,18 +276,20 @@ func _testar_radio(e: Estacao) -> void:
 	equipamento.mudou.connect(func(_antes: int, atual: int) -> void:
 		if atual == ESTADO.EM_RECUPERACAO:
 			houve_recuperacao.append(true))
-	if not await _esperar(func() -> bool: return equipamento.estado == ESTADO.INOPERANTE, "observar o rádio fora do ar"):
+	if not await _esperar(func() -> bool: return equipamento.estado == ESTADO.INOPERANTE, "observar o rádio fora do ar",
+			func() -> String: return "estado=%s, PTY=%d" % [equipamento.estado, t.sessao], 55000):
 		return
 	_digitar_em(t, "sed -i -e 's/142[.]80/147.30/' -e 's/potencia=alta/potencia=baixa/' ~/radio/radio.conf")
 	e.sair_do_terminal()
-	if not await _esperar(func() -> bool: return equipamento.estado == ESTADO.DEGRADADO, "observar portadora com configuração parcial"):
+	if not await _esperar(func() -> bool: return equipamento.estado == ESTADO.DEGRADADO,
+			"observar portadora com configuração parcial", Callable(), 55000):
 		return
 	e.abrir_terminal(ObservadorRadio.MISSAO)
 	_digitar_em(t, "grep ' ERRO ' /srv/radio/registro.log > ~/erros.log; wc -l < ~/erros.log > ~/total.txt; " +
 		"echo norte > ~/antena.txt; sed -i 's/potencia=baixa/potencia=alta/' ~/radio/radio.conf")
 	e.sair_do_terminal()
 	if not await _esperar(func() -> bool: return equipamento.estado == ESTADO.OPERACIONAL,
-			"confirmar o reparo fora do terminal"):
+			"confirmar o reparo fora do terminal", Callable(), 55000):
 		return
 	if not await _esperar(func() -> bool: return e.progresso.completa(ObservadorRadio.MISSAO),
 			"gravar o checkpoint e a conquista do rádio", func() -> String: return e._comemorar.text, 90000):
@@ -303,8 +321,11 @@ func _testar_descarte(e: Estacao) -> void:
 	if not DescarteCampanhas.pendentes(_pasta_saves).has(campanha):
 		_terminar(false, "descarte da campanha em uso não pode ser confirmado")
 		return
+	var pid_labd := e._cliente_labd._pid
 	e.queue_free()
 	await process_frame
+	if not await _esperar(func() -> bool: return not OS.is_process_running(pid_labd), "fechar o labd após terminar o autosave"):
+		return
 	fila.solicitar_tentativa()
 	if not await _esperar(func() -> bool: return DescarteCampanhas.pendentes(_pasta_saves).is_empty(),
 			"descartar a campanha após fechar o labd"):

@@ -54,14 +54,14 @@ func instalar_interface(rotulo: Aviso) -> void:
 func consultar() -> String:
 	match observador.equipamento.estado:
 		ESTADO.INOPERANTE:
-			return Configuracoes.texto("Rádio da estação: sem sinal. Confira a frequência.", "Station radio: off air. Check the frequency.")
+			return Configuracoes.localizar("Rádio da estação: sem sinal. Confira a frequência.")
 		ESTADO.DEGRADADO:
-			return Configuracoes.texto("Rádio da estação: sinal fraco. Confira o restante de radio.conf.", "Station radio: weak signal. Check the remaining settings in radio.conf.")
+			return Configuracoes.localizar("Rádio da estação: sinal fraco. Confira o restante de radio.conf.")
 		ESTADO.EM_RECUPERACAO:
-			return Configuracoes.texto("Rádio da estação: recuperando o sinal. Aguardando nova leitura.", "Station radio: recovering. Waiting for a second reading.")
+			return Configuracoes.localizar("Rádio da estação: recuperando o sinal. Aguardando nova leitura.")
 		ESTADO.OPERACIONAL:
-			return Configuracoes.texto("Rádio da estação: operacional em 147.30 MHz.", "Station radio: operational on 147.30 MHz.")
-	return Configuracoes.texto("Rádio da estação: estado desconhecido. Aguardando uma leitura.", "Station radio: status unknown. Waiting for a reading.")
+			return Configuracoes.localizar("Rádio da estação: operacional em 147.30 MHz.")
+	return Configuracoes.localizar("Rádio da estação: estado desconhecido. Aguardando uma leitura.")
 
 
 func acompanhar(terminal: TerminalVivo) -> void:

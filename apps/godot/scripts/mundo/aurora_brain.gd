@@ -1,0 +1,130 @@
+class_name AuroraBrain
+extends Node
+## Uma ação de laboratório autorizada pelo manifesto. A resposta real orienta a fala.
+
+const SONDA := "amostra-aurora"
+const COMPUTADOR := "pc-aurora"
+const DURACAO_DIGITACAO := 1.2
+enum Estado { INICIO, ANDANDO, AGUARDANDO, PROGRAMANDO, TESTANDO, AMOSTRA, ENTREGA, INDISPONIVEL }
+
+var estado := Estado.INICIO
+var pinguim: Pinguim
+var cliente: ClienteLabd
+var missao: String
+var _trajeto: Array[Vector2i] = []
+var _laboratorio_aberto := false
+var _prazo := 0.0
+var _visor: Label
+
+
+func _ready() -> void:
+	if pinguim == null:
+		return
+	_visor = Label.new()
+	_visor.text = "awk '$2 == \"ativa\" { print $1 }'"
+	_visor.position = Vector2(-66, -46)
+	_visor.add_theme_font_size_override("font_size", 8)
+	_visor.add_theme_color_override("font_outline_color", Color("#112825"))
+	_visor.add_theme_constant_override("outline_size", 4)
+	_visor.hide()
+	pinguim.add_child(_visor)
+
+
+func iniciar(mapa: Mapa) -> void:
+	if estado == Estado.INDISPONIVEL and _laboratorio_aberto:
+		_testar()
+	if estado != Estado.INICIO:
+		return
+	var pc := Vector2i.ZERO
+	for objeto in mapa.objetos_da("terminal"):
+		if objeto["interacao"] == COMPUTADOR:
+			pc = objeto["celula"]
+			break
+	_trajeto = mapa.caminho_ate_bancada(mapa.aurora, pc)
+	if not _trajeto.is_empty():
+		estado = Estado.ANDANDO
+
+
+func laboratorio_aberto() -> void:
+	_laboratorio_aberto = true
+	if estado == Estado.AGUARDANDO or estado == Estado.INDISPONIVEL:
+		_testar()
+
+
+func _physics_process(delta: float) -> void:
+	if estado == Estado.PROGRAMANDO or estado == Estado.TESTANDO:
+		_prazo -= delta
+		if estado == Estado.PROGRAMANDO:
+			_visor.visible_ratio = 1.0 - clampf(_prazo / DURACAO_DIGITACAO, 0.0, 1.0)
+			if _prazo <= 0.0:
+				_executar_sonda()
+		elif _prazo <= 0.0:
+			estado = Estado.INDISPONIVEL
+			_visor.hide()
+	if estado != Estado.ANDANDO:
+		return
+	var destino := Estacao.centro(_trajeto.front())
+	var deslocamento := destino - pinguim.position
+	if deslocamento.length() > 1.0:
+		pinguim.entrada = deslocamento.limit_length(pinguim.velocidade * delta) / (pinguim.velocidade * delta)
+		return
+	_trajeto.pop_front()
+	if _trajeto.is_empty():
+		pinguim.entrada = Vector2.ZERO
+		estado = Estado.AGUARDANDO
+		if _laboratorio_aberto:
+			_testar()
+
+
+func _testar() -> void:
+	if not cliente.conectado():
+		estado = Estado.INDISPONIVEL
+		return
+	estado = Estado.PROGRAMANDO
+	_prazo = DURACAO_DIGITACAO
+	_visor.visible_characters = 0
+	_visor.show()
+
+
+func _executar_sonda() -> void:
+	estado = Estado.TESTANDO
+	_prazo = 20.0
+	cliente.enviar(ProtocoloLabd.validar(missao))
+
+
+func observar(resposta: Dictionary) -> void:
+	if estado < Estado.TESTANDO or resposta.get("missao") != missao or resposta.get("tipo") != "validacao":
+		return
+	var sondas: Variant = resposta.get("sondas")
+	if not sondas is Dictionary:
+		return
+	if sondas.get(SONDA) == true:
+		var objetivos: Variant = resposta.get("objetivos")
+		var observados: Variant = resposta.get("observados")
+		if EstadoObjetivos.validacao_valida(resposta, 2) and observados is Array and observados[0]:
+			estado = Estado.ENTREGA if objetivos[0] else Estado.AMOSTRA
+			_visor.hide()
+	elif sondas.get(SONDA) == false:
+		estado = Estado.INDISPONIVEL
+		_visor.hide()
+
+
+func reiniciar() -> void:
+	_laboratorio_aberto = false
+	if estado >= Estado.PROGRAMANDO:
+		estado = Estado.AGUARDANDO
+		_visor.hide()
+
+
+func fala(concluida: bool) -> String:
+	if concluida:
+		return Configuracoes.localizar("", "estacao", "aurora.entregue")
+	var chave: String = ["inicio", "andando", "aguardando", "testando", "testando", "amostra", "revisar", "indisponivel"][estado]
+	return Configuracoes.localizar("", "estacao", "aurora." + chave)
+
+
+func orientacao(identidade: String) -> String:
+	var chave := "revisar"
+	if identidade == "pc-edicao" and estado != Estado.ENTREGA:
+		chave = "editar"
+	return Configuracoes.localizar("", "estacao", "aurora.painel." + chave)

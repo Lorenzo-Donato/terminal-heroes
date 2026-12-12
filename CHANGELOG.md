@@ -2,8 +2,16 @@
 
 ## [Não lançado]
 
+### No Penguin Left Behind
+
+- Todas as bancadas apresentam a atividade no painel da estação, com introdução, objetivos, conceitos, dicas compartilhadas com o NPC e explicação de cada objetivo cumprido. A próxima missão pode ser aberta a partir do próprio terminal.
+- Primeiros Passos é uma prática opcional em Who Am I?. The Forgotten Manual ensina a navegar em `man` e `less` e propõe um rascunho em vi/Vim.
+- A roda navega no programa quando a tela é alternativa e percorre o histórico na tela principal. As teclas de navegação chegam ao programa real.
+- O labd guarda o trabalho parcial e edições posteriores à conquista. Pedidos de reset são registrados no save e no labd para retomar operações interrompidas. O painel de Revisão em Dupla suporta o intervalo entre o fechamento dos PTYs e a confirmação do reset.
+
 ### The Thinking Station
 
+- Catálogos carregados por idioma centralizam os textos do jogo e usam português como fallback. Revisão em Dupla agora mostra Aurora caminhando até a bancada, executando um diagnóstico de amostra no Linux e orientando a próxima etapa após a validação.
 - O labd publica um checkpoint validado antes de confirmar a conclusão de uma missão. Se a captura ou gravação falhar, os objetivos verificados aparecem e a conquista continua pendente.
 - O comando `labd campanha salvar ID MISSAO` guarda os arquivos de trabalho para recuperar o laboratório após uma parada. A captura manual tem limite de 32 MiB e preserva permissões, donos e ACLs.
 

@@ -56,6 +56,7 @@ void conferirHistorico(std::istream& entrada) {
     conferir(proximo(entrada, TipoPedido::Ocultar, "ocultar").sessao == sessao, "ocultar sessão");
     conferir(proximo(entrada, TipoPedido::Mostrar, "mostrar").sessao == sessao, "mostrar sessão");
     conferir(proximo(entrada, TipoPedido::Fechar, "fechar").sessao == sessao, "fechar sessão");
+    (void)proximo(entrada, TipoPedido::Encerrar, "encerrar");
 }
 
 void escreverRespostas(std::ostream& saida) {

@@ -1,112 +1,324 @@
 {
-  "before-the-storm": {
-    "title": "Before the Storm",
-    "objectives": [
-      "Copy the entire ~/estacao/mapas directory to /srv/backup",
-      "Copy the newest journal entry to /srv/backup/diario.txt",
-      "Write the absolute path of the lighthouse map directory to ~/caminho.txt",
-      "Keep the original files in place"
-    ],
-    "hints": [
-      "Read ~/estacao/README-en.txt. Use ls to see what is nearby and pwd to see your current directory.",
-      "cp copies a file. To copy a directory and its contents, look for the recursive option in cp --help.",
-      "An absolute path starts with /. Journal filenames contain dates, so compare them before choosing the newest one.",
-      "Try cp -r ~/estacao/mapas /srv/backup/ and copy the newest journal to /srv/backup/diario.txt. Use pwd inside the lighthouse directory to record its path."
-    ]
+  "apresentacao": {
+    "before-the-storm": "A storm is coming and the station's disk may fail. Copy the maps and newest journal to the backup disk. Keep the originals.",
+    "forgotten-manual": "The librarian left a code in a hidden file. You do not need to memorize every command; knowing how to read the manual is the real skill.",
+    "home-for-everything": "The supply room is a mess of photos, notes, and temporary files. Give each kind its own place.",
+    "permission-gate": "The server door is stuck after someone changed its file permissions. The controller needs to read its configuration, while outsiders must not.",
+    "silent-radio": "The storm knocked out the base radio. Its log has too many lines to inspect by eye; let the commands find the pattern.",
+    "who-am-i": "Welcome to Antarctica Station, recruit! The base radio needs to know who is calling. Use the beige CRT and read the message left for you. Press F1 for a hint if you get stuck."
   },
-  "forgotten-manual": {
-    "title": "The Forgotten Manual",
-    "objectives": [
-      "Find the hidden file in ~/arquivo and save its code to ~/codigo.txt",
-      "Count lines in /srv/biblioteca/registro.log and save the number to ~/linhas.txt",
-      "Save the names from ~/nomes.txt in alphabetical order to ~/ordenados.txt"
-    ],
-    "hints": [
-      "Read ~/arquivo/README-en.txt. man ls opens the manual; / searches within it and q exits.",
-      "Names beginning with a dot are hidden. Find the ls option that also shows hidden entries.",
-      "Many tools explain themselves: try wc --help and sort --help before writing output files.",
-      "Use ls -a ~/arquivo, then cat on the hidden file. wc -l counts lines; sort ~/nomes.txt > ~/ordenados.txt writes sorted names."
-    ]
+  "estacao": {
+    "aberta.painel": "ACCESS GRANTED. The light is green.",
+    "aberta.porta": "Open. You can go through.",
+    "aurora.aguardando": "Aurora · I'm at my bench. Open Editing so we can start the lab.",
+    "aurora.amostra": "Aurora · The sample passed. I programmed awk to print the first column only when the second says ativa. The sample returned costa. Now fix the copy at Editing so it works with any inventory.",
+    "aurora.andando": "Aurora · I'll walk over to my bench and prepare a test for you.",
+    "aurora.entregue": "Aurora · Operations engineering\nI received the report. The active antennas are confirmed, and both accounts have signed the delivery.",
+    "aurora.indisponivel": "Aurora · I couldn't confirm the sample test yet. Check that Editing is connected.",
+    "aurora.inicio": "Aurora · Operations engineering\nI left a script in /srv/antenas/listar.sh. At Editing, copy it to entrega/ and correct the filter to list active antennas. At Review, run the copy and save its output to revisao/relatorio.txt. Read /srv/antenas/README-en.txt for the full brief.",
+    "aurora.painel.editar": "Read /srv/antenas/listar.sh. Fix a copy in entrega/.",
+    "aurora.painel.revisar": "At Review, run the delivery and save revisao/relatorio.txt.",
+    "aurora.revisar": "Aurora · Your script passed the sample review. Switch to Review and generate the report with the real inventory.",
+    "aurora.testando": "Aurora · I'm checking the sample with awk. You can read /srv/antenas/listar.sh at Editing in the meantime.",
+    "bancada.pc-edicao": "Editing",
+    "bancada.pc-revisao": "Review",
+    "dica.aurora": "E: talk to Aurora",
+    "dica.crt": "E: use the terminal",
+    "dica.npc": "E: talk",
+    "dica.painel": "E: read the panel",
+    "dica.pc-edicao": "E: use the Editing bench",
+    "dica.pc-revisao": "E: use the Review bench",
+    "dica.porta": "E: open the door",
+    "dica.radio": "E: check the radio",
+    "fala.painel": "The panel flashes ACCESS DENIED. The controller cannot read its configuration.",
+    "fala.porta": "Locked. A sign reads: Server room. Authorized access only.",
+    "fim": "You fixed everything the station needed! Want to practice again? The CRT opens The Permission Gate, and R in the pause menu resets the mission."
   },
-  "home-for-everything": {
-    "title": "A Home for Everything",
-    "objectives": [
-      "Create ~/organizado with fotos and notas directories",
-      "Move the .png photos from ~/bagunca to ~/organizado/fotos",
-      "Move the .txt notes from ~/bagunca to ~/organizado/notas",
-      "Remove the temporary .tmp files"
-    ],
-    "hints": [
-      "Read ~/README-en.txt, then inspect the clutter with ls -l ~/bagunca.",
-      "mkdir creates directories; its -p option creates a whole path at once.",
-      "mv moves files. The * wildcard matches any text, so *.png selects the photos.",
-      "Create the two directories with mkdir -p, move the .png and .txt files into them, then remove only ~/bagunca/*.tmp. rm has no recycle bin."
-    ]
+  "interface": {
+    "Próxima atividade (Ctrl+Shift+N)": "Next activity (Ctrl+Shift+N)",
+    "Primeiros passos (Ctrl+Shift+B)": "First steps (Ctrl+Shift+B)",
+    "Fechar primeiros passos": "Close first steps",
+    "Ler painel: Ctrl+Shift+PgUp/PgDn": "Read panel: Ctrl+Shift+PgUp/PgDn",
+    "Missão concluída": "Mission complete",
+    "Objetivos verificados": "Objectives verified",
+    "Prática livre": "Free practice",
+    "Agora: %s": "Now: %s",
+    "Concluindo o reset pendente. Tente abrir a bancada novamente.": "Finishing the pending reset. Try opening the desk again.",
+    "Não foi possível registrar o reset no save.": "Could not record the reset in the save.",
+    "Falhou ao guardar o trabalho. O jogo vai tentar novamente.": "Could not save your work. The game will try again.",
+    "Guardando o trabalho…": "Saving your work…",
+    "  dica · estação · tela cheia · pausa  |  Ctrl+Shift+H atalhos": "  hint · station · full screen · pause  |  Ctrl+Shift+H shortcuts",
+    " (procurei em %s)": " (searched %s)",
+    "%d de %d": "%d of %d",
+    "A frequência da calibração devolveu o sinal. Filtrar registros e preservar as outras opções também ajuda a diagnosticar serviços reais.": "The calibration frequency restored the signal. Filtering logs and retaining other settings also helps diagnose real services.",
+    "A tempestade passou.": "The storm has passed.",
+    "Abrindo terminal…": "Opening terminal…",
+    "Apagar jogo": "Delete game",
+    "Apagar o espaço %d e começar de novo? Enter confirma": "Erase slot %d and start again? Press Enter to confirm",
+    "Apagar o espaço %d e seu laboratório? Enter confirma": "Delete slot %d and its lab? Press Enter to confirm",
+    "Atalhos do terminal (qualquer tecla fecha)": "Terminal shortcuts (any key closes)",
+    "Carregar jogo": "Load game",
+    "Configurações": "Settings",
+    "Continuar": "Continue",
+    "Contraste alto: %s": "High contrast: %s",
+    "Ctrl+C copia o texto selecionado: %s": "Ctrl+C copies selected text: %s",
+    "Ctrl+Shift+Espaço": "Ctrl+Shift+Space",
+    "Cursor do terminal: %s": "Terminal cursor: %s",
+    "Cursor pisca: %s": "Blinking cursor: %s",
+    "Dica %d de %d: %s": "Hint %d of %d: %s",
+    "ESTAÇÃO POLAR\nA base recebeu o sinal": "POLAR STATION\nBase received the signal",
+    "Espaço %d — %d de %d missões%s": "Slot %d — %d of %d missions%s",
+    "Espaço %d — vazio": "Slot %d — empty",
+    "Guardando os arquivos da missão…": "Saving mission files…",
+    "Histórico do terminal: %d linhas": "Terminal scrollback: %d lines",
+    "Idioma: %s": "Language: %s",
+    "Letra do terminal: %d   (← diminui, → aumenta)": "Terminal font: %d   (← smaller, → larger)",
+    "Lá fora, a nevasca começou.\nO rádio da base chiou e ficou mudo.": "The blizzard has started.\nThe station radio crackled and went silent.",
+    "Modo purista (só o terminal, Ctrl+Shift+P): %s": "Terminal only (Ctrl+Shift+P): %s",
+    "Novo jogo": "New game",
+    "Não foi possível apagar o jogo.": "Could not delete the game.",
+    "Não foi possível gravar o novo jogo.": "Could not save the new game.",
+    "Não foi possível gravar o progresso após o reset.": "Could not save progress after the reset.",
+    "Não foi possível gravar o save. Laboratório indisponível.": "Could not write save. Laboratory unavailable.",
+    "O registro mostra os erros: a antena perde o sinal o tempo todo.": "The error log shows repeated signal loss at the antenna.",
+    "O save foi substituído ou apagado. Volte ao menu.": "The save was replaced or deleted. Return to the menu.",
+    "Objetivos cumpridos. Falhou ao guardar os arquivos do laboratório. Confira o espaço e valide novamente.": "Objectives met. Could not save the lab files. Check available space and validate again.",
+    "Objetivos validados. Não foi possível gravar a conquista.": "Objectives verified. Could not save the achievement.",
+    "Onde começar o jogo novo?": "Where should the new game start?",
+    "PAUSA\n\nEsc ou %s para voltar\nR para reiniciar a missão\nM para salvar e ir ao menu principal": "PAUSED\n\nEsc or %s to return\nR to restart the mission\nM to save and return to the main menu",
+    "Porta aberta!": "Door open!",
+    "Procurar:": "Search:",
+    "Qual jogo apagar?": "Which game should be deleted?",
+    "Qual jogo carregar?": "Which game should load?",
+    "Relatório conferido. Agora só falta a porta do servidor, que travou com essa confusão toda.": "Report confirmed. The server door is still locked after the storm.",
+    "Relatório entregue a Aurora.": "Report delivered to Aurora.",
+    "Rádio da estação: estado desconhecido. Aguardando uma leitura.": "Station radio: status unknown. Waiting for a reading.",
+    "Rádio da estação: operacional em 147.30 MHz.": "Station radio: operational on 147.30 MHz.",
+    "Rádio da estação: recuperando o sinal. Aguardando nova leitura.": "Station radio: recovering. Waiting for a second reading.",
+    "Rádio da estação: sem sinal. Confira a frequência.": "Station radio: off air. Check the frequency.",
+    "Rádio da estação: sinal fraco. Confira o restante de radio.conf.": "Station radio: weak signal. Check the remaining settings in radio.conf.",
+    "Rádio sem sinal. Confira a frequência.": "Radio off air. Check the frequency.",
+    "SELEÇÃO  setas/hjkl movem · v marca · y copia · Esc sai": "SELECTION  arrows/hjkl move · v marks · y copies · Esc exits",
+    "Sair": "Quit",
+    "Sinais sonoros da estação: %s": "Station audio cues: %s",
+    "Sinal fraco. Confira o restante de radio.conf.": "Weak signal. Check the remaining settings in radio.conf.",
+    "Sinal localizado. Confirmando estabilidade…": "Signal found. Checking stability…",
+    "Teclas F da estação: %s": "Station function keys: %s",
+    "Tela cheia: %s": "Full screen: %s",
+    "Terminal e atalhos": "Terminal and shortcuts",
+    "Técnico: ouvi a base! O rádio voltou em 147.30 MHz.": "Technician: I hear the station! Radio is back on 147.30 MHz.",
+    "Técnico: perdi o contato com a base. Compare os erros e a calibração no registro. A luz do rádio ajuda a verificar o reparo.": "Technician: I lost contact with base. Compare the errors and calibration in the log. The radio light helps verify the repair.",
+    "Viu a nevasca? Bem na hora do backup! Mas o rádio caiu com a tempestade. Volta ao CRT, precisamos dele de novo.": "The blizzard knocked out the radio just after the backup. Return to the CRT to investigate.",
+    "Voltar": "Back",
+    "barra": "bar",
+    "bloco": "block",
+    "copiar / colar": "copy / paste",
+    "desligados": "off",
+    "dica / estação / tela cheia / pausa": "hint / station / full screen / pause",
+    "fechar esta referência": "close this reference",
+    "histórico · Shift+End volta ao fim": "scrollback · Shift+End jumps to the end",
+    "letra maior / menor / normal": "increase / decrease / reset font size",
+    "ligados": "on",
+    "modo purista: só o terminal, sem painéis": "purist mode",
+    "nada": "none",
+    "não": "no",
+    "não foi possível iniciar o labd": "could not start labd",
+    "não, sempre interrompe": "no, always interrupt",
+    "o labd não está instalado. Rode o instalador do Terminal Heroes (instalar.sh) e tente de novo.": "labd is not installed. Run the Terminal Heroes installer (instalar.sh) and try again.",
+    "o terminal ainda não foi preparado neste Windows. Rode \"Atualizar Terminal Heroes\" (o instalador) e tente de novo.": "the terminal has not been set up on this Windows computer. Run the Terminal Heroes updater and try again.",
+    "procurar no histórico (Enter ↑, Shift+Enter ↓)": "search scrollback (Enter ↑, Shift+Enter ↓)",
+    "rolar uma linha": "scroll a line",
+    "rolar uma tela do histórico": "scroll a page",
+    "selecionar pelo teclado (hjkl, v marca, y copia)": "keyboard selection (hjkl, v marks, y copies)",
+    "sim": "yes",
+    "sublinhado": "underline",
+    "topo do histórico / voltar ao fim": "scroll to top / end",
+    "v%s   ·   saiu a versão %s: rode \"Atualizar Terminal Heroes\"": "v%s   ·   version %s is available: run \"Update Terminal Heroes\"",
+    "↓ nova saída abaixo · Shift+End volta ao fim": "↓ new output below · Shift+End jumps to the end",
+    "★ Missão concluída: %s ★": "★ Mission complete: %s ★"
   },
-  "permission-gate": {
-    "title": "The Permission Gate",
-    "objectives": [
-      "Let the door controller account (porta) read the configuration",
-      "Keep visitors outside the workshop from reading it",
-      "Allow only you to modify the file",
-      "Keep the configuration content unchanged"
-    ],
-    "hints": [
-      "Inspect the file and read ~/oficina/README-en.txt. Start with ls -l ~/oficina.",
-      "id and groups show your groups. The door controller belongs to the oficina group.",
-      "chgrp changes the file group; chmod controls reading and writing. Giving access to everyone will fail the safety check.",
-      "The owner needs read and write, the group read only, and others no access. Try chgrp oficina ~/oficina/porta.conf and chmod 640 ~/oficina/porta.conf."
-    ]
+  "missoes": {
+    "before-the-storm": {
+      "hints": [
+        "Read ~/estacao/README-en.txt. Use ls to see what is nearby and pwd to see your current directory.",
+        "cp copies a file. To copy a directory and its contents, look for the recursive option in cp --help.",
+        "An absolute path starts with /. Journal filenames contain dates, so compare them before choosing the newest one.",
+        "Try cp -r ~/estacao/mapas /srv/backup/ and copy the newest journal to /srv/backup/diario.txt. Use pwd inside the lighthouse directory to record its path."
+      ],
+      "objectives": [
+        "Copy the entire ~/estacao/mapas directory to /srv/backup",
+        "Copy the newest journal entry to /srv/backup/diario.txt",
+        "Write the absolute path of the lighthouse map directory to ~/caminho.txt",
+        "Keep the original files in place"
+      ],
+      "title": "Before the Storm"
+    },
+    "forgotten-manual": {
+      "hints": [
+        "Read ~/arquivo/README-en.txt. man ls opens the manual; / searches within it and q exits.",
+        "Names beginning with a dot are hidden. Find the ls option that also shows hidden entries.",
+        "Many tools explain themselves: try wc --help and sort --help before writing output files.",
+        "Use ls -a ~/arquivo, then cat on the hidden file. wc -l counts lines; sort ~/nomes.txt > ~/ordenados.txt writes sorted names."
+      ],
+      "objectives": [
+        "Find the hidden file in ~/arquivo and save its code to ~/codigo.txt",
+        "Count lines in /srv/biblioteca/registro.log and save the number to ~/linhas.txt",
+        "Save the names from ~/nomes.txt in alphabetical order to ~/ordenados.txt"
+      ],
+      "title": "The Forgotten Manual"
+    },
+    "home-for-everything": {
+      "hints": [
+        "Read ~/README-en.txt, then inspect the clutter with ls -l ~/bagunca.",
+        "mkdir creates directories; its -p option creates a whole path at once.",
+        "mv moves files. The * wildcard matches any text, so *.png selects the photos.",
+        "Create the two directories with mkdir -p, move the .png and .txt files into them, then remove only ~/bagunca/*.tmp. rm has no recycle bin."
+      ],
+      "objectives": [
+        "Create ~/organizado with fotos and notas directories",
+        "Move the .png photos from ~/bagunca to ~/organizado/fotos",
+        "Move the .txt notes from ~/bagunca to ~/organizado/notas",
+        "Remove the temporary .tmp files"
+      ],
+      "title": "A Home for Everything"
+    },
+    "permission-gate": {
+      "hints": [
+        "Inspect the file and read ~/oficina/README-en.txt. Start with ls -l ~/oficina.",
+        "id and groups show your groups. The door controller belongs to the oficina group.",
+        "chgrp changes the file group; chmod controls reading and writing. Giving access to everyone will fail the safety check.",
+        "The owner needs read and write, the group read only, and others no access. Try chgrp oficina ~/oficina/porta.conf and chmod 640 ~/oficina/porta.conf."
+      ],
+      "objectives": [
+        "Let the door controller account (porta) read the configuration",
+        "Keep visitors outside the workshop from reading it",
+        "Allow only you to modify the file",
+        "Keep the configuration content unchanged"
+      ],
+      "title": "The Permission Gate"
+    },
+    "silent-radio": {
+      "hints": [
+        "Read ~/radio/README-en.txt. Look at the first few log lines with head.",
+        "Find how the log labels errors. grep selects lines, and > writes the result to a file.",
+        "Use grep -c or wc -l to count. A pipe lets the next command read the first command's output.",
+        "Find the calibration entry. Edit only the frequency with nano or sed, then check the radio indicator."
+      ],
+      "objectives": [
+        "Save only the radio log's error lines in ~/erros.log",
+        "Count the errors and record the number in ~/total.txt",
+        "Record the antenna with the most failures in ~/antena.txt",
+        "Restore the frequency in ~/radio/radio.conf and retain the other settings"
+      ],
+      "title": "The Silent Radio"
+    },
+    "treino": {
+      "hints": [],
+      "objectives": [
+        "Find out who you are: whoami",
+        "See your current directory: pwd",
+        "List the files here: ls"
+      ],
+      "title": "First contact"
+    },
+    "two-penguin-review": {
+      "hints": [
+        "Aurora left instructions in /srv/antenas/README-en.txt. Use whoami to check the account on each bench.",
+        "At Editing, use cp to copy listar.sh to entrega/. Edit that copy to list ativa instead of pendente.",
+        "At Review, run sh /srv/antenas/entrega/listar.sh > /srv/antenas/revisao/relatorio.txt."
+      ],
+      "objectives": [
+        "The penguin account delivers a script that lists active antennas.",
+        "The visitante account saves a report with the review output."
+      ],
+      "title": "Two-Penguin Review"
+    },
+    "who-am-i": {
+      "hints": [
+        "Read the message with cat welcome-en.txt. cat prints a file's contents.",
+        "echo prints text, and > writes it to a file: echo aurora > resposta.txt. Check it with cat resposta.txt.",
+        "whoami prints your username, and id shows numeric identifiers. The uid is your user ID.",
+        "> also saves a command's output: whoami > identidade.txt writes your username.",
+        "One possible set: echo aurora > resposta.txt, whoami > identidade.txt, and id -u > uid.txt."
+      ],
+      "objectives": [
+        "Read ~/bem-vindo.txt and save today's code word in ~/resposta.txt",
+        "Save your username in ~/identidade.txt",
+        "Save your user ID (uid) in ~/uid.txt"
+      ],
+      "title": "Who Am I?"
+    }
   },
-  "silent-radio": {
-    "title": "The Silent Radio",
-    "objectives": [
-      "Save only the radio log's error lines in ~/erros.log",
-      "Count the errors and record the number in ~/total.txt",
-      "Record the antenna with the most failures in ~/antena.txt",
-      "Restore the frequency in ~/radio/radio.conf and retain the other settings"
-    ],
-    "hints": [
-      "Read ~/radio/README-en.txt. Look at the first few log lines with head.",
-      "Find how the log labels errors. grep selects lines, and > writes the result to a file.",
-      "Use grep -c or wc -l to count. A pipe lets the next command read the first command's output.",
-      "Find the calibration entry. Edit only the frequency with nano or sed, then check the radio indicator."
-    ]
+  "parabens": {
+    "before-the-storm": "Backup complete, with the originals still in place. You found your way around the directories just in time.",
+    "forgotten-manual": "You found the code by reading the manual. Finding information beats memorizing it. Next, the supply room.",
+    "home-for-everything": "Everything has a place now. Look at the sky: we need a backup before the storm.",
+    "permission-gate": "The controller can read the configuration, outsiders cannot, and the door is open. These are precise permissions.",
+    "silent-radio": "The radio is tuned again. Filtering logs and connecting commands also helps diagnose real services. Next, the server door.",
+    "who-am-i": "The radio recognizes you, penguin! The library needs help next. Return to the CRT."
   },
-  "treino": {
-    "title": "First contact",
-    "objectives": [
-      "Find out who you are: whoami",
-      "See your current directory: pwd",
-      "List the files here: ls"
-    ],
-    "hints": []
-  },
-  "two-penguin-review": {
-    "title": "Two-Penguin Review",
-    "objectives": [
-      "The penguin account delivers a script that lists active antennas.",
-      "The visitante account saves a report with the review output."
-    ],
-    "hints": [
-      "Aurora left instructions in /srv/antenas/README-en.txt. Use whoami to check the account on each bench.",
-      "At Editing, use cp to copy listar.sh to entrega/. Edit that copy to list ativa instead of pendente.",
-      "At Review, run sh /srv/antenas/entrega/listar.sh > /srv/antenas/revisao/relatorio.txt."
-    ]
-  },
-  "who-am-i": {
-    "title": "Who Am I?",
-    "objectives": [
-      "Read ~/bem-vindo.txt and save today's code word in ~/resposta.txt",
-      "Save your username in ~/identidade.txt",
-      "Save your user ID (uid) in ~/uid.txt"
-    ],
-    "hints": [
-      "Read the message with cat welcome-en.txt. cat prints a file's contents.",
-      "echo prints text, and > writes it to a file: echo aurora > resposta.txt. Check it with cat resposta.txt.",
-      "whoami prints your username, and id shows numeric identifiers. The uid is your user ID.",
-      "> also saves a command's output: whoami > identidade.txt writes your username.",
-      "One possible set: echo aurora > resposta.txt, whoami > identidade.txt, and id -u > uid.txt."
-    ]
+  "pedagogia": {
+    "who-am-i": {
+      "entrada": "Type cat welcome-en.txt and press Enter to read the message from base. Use whoami and id to learn your identity.",
+      "conceitos": "The shell interprets what you type. Its prompt tells you it is ready. ~ points to your home directory. > writes a command’s output to a file.",
+      "primeiros_passos": "First contact\n1. Away from the terminal, use WASD or the arrow keys to move. Use E at a desk. F10 returns to the station.\n2. At the terminal, type pwd and press Enter. The answer is the current folder’s path. A path tells you where something is.\n3. Type ls and press Enter. It lists file and folder names. Use cat welcome-en.txt to read the file.\n4. Try ls folder-that-does-not-exist. The error means that name isn’t in the current folder. Check the spelling with ls and try again. You can return to the exercise at any time.",
+      "feedback_0": "You read a message and wrote a reply into a file base can read.",
+      "feedback_1": "The account name identifies who is using the shell.",
+      "feedback_2": "The UID is the number Linux uses to identify the account, independently of its name."
+    },
+    "forgotten-manual": {
+      "entrada": "Start with man ls. Press g to go to the top, search for /all with Enter, and use n to find the option that lists hidden names in ~/arquivo.",
+      "conceitos": "Names beginning with a dot are hidden in a normal listing. wc counts lines, sort orders lines, and > saves output without copying it by hand.",
+      "programas": "In man or less: ↑/↓ move one line, PgUp/PgDn move a page, /word then Enter searches, n repeats, and q quits. Shift+PgUp at the shell scrolls terminal history. Ctrl+Shift+F searches that history.\n\nOptional practice: open vi ~/rascunho.txt. Press i to insert, write a note about the manual, press Esc, then type :wq and press Enter to save and quit. Check with cat ~/rascunho.txt. :q! quits and discards the current edit.",
+      "feedback_0": "The manual showed you an option for finding files a normal listing omits.",
+      "feedback_1": "You saved a count Linux calculated from the log.",
+      "feedback_2": "You sorted the result while keeping the original list."
+    },
+    "home-for-everything": {
+      "entrada": "List ~/bagunca to see the files. Create the destinations before moving the photos and notes.",
+      "conceitos": "mkdir creates directories, mv changes a file’s path, and patterns like *.png match names. Check what a pattern matches before using rm.",
+      "feedback_0": "The directory structure now has a destination for each file type.",
+      "feedback_1": "You moved the images without naming every file.",
+      "feedback_2": "The same workflow applies to the notes.",
+      "feedback_3": "You removed only the set of temporary files."
+    },
+    "before-the-storm": {
+      "entrada": "Locate the maps and journal. The backup destination is /srv/backup.",
+      "conceitos": "An absolute path starts at /. cd changes your current directory and pwd shows where you are. cp preserves the original, including when copying a directory recursively.",
+      "feedback_0": "You copied the directory with its structure intact.",
+      "feedback_1": "The journal copy can now be read in the backup location.",
+      "feedback_2": "An absolute path can be used from any starting directory.",
+      "feedback_3": "The team can recover the backup and keep working on the originals."
+    },
+    "silent-radio": {
+      "entrada": "Read the radio log. Compare the errors with the calibration before editing radio.conf.",
+      "conceitos": "grep filters lines, and | sends one command’s output to another command’s input. Make a small configuration change and check the radio’s state.",
+      "programas": "Use less for long files: arrows or PgUp/PgDn to navigate, / to search, and q to return to the shell. If you prefer an editor that displays its shortcuts, use nano.",
+      "feedback_0": "The file now contains only the entries relevant to the diagnosis.",
+      "feedback_1": "The count turns the log into something you can compare.",
+      "feedback_2": "You identified which piece of equipment to investigate first.",
+      "feedback_3": "The frequency fix preserved the radio’s other settings."
+    },
+    "permission-gate": {
+      "entrada": "Inspect the configuration and its permissions. Consider the owner, the group, and outsiders separately.",
+      "conceitos": "Linux decides access from the user, groups, and effective permissions. chmod changes mode bits and chgrp changes the owning group. Grant only what each account needs.",
+      "feedback_0": "The controller account has the working access it needs.",
+      "feedback_1": "The same file can be available to the right account and protected from visitors.",
+      "feedback_2": "Read and write access are independent permissions.",
+      "feedback_3": "You repaired access while preserving the contents the controller needs."
+    },
+    "two-penguin-review": {
+      "intro": "Aurora needs a list of active antennas. The station has separate Editing and Review desks.",
+      "entrada": "Prepare the script at Editing. Run it and save the report as the visitor at Review.",
+      "conceitos": "Each desk has its own account and session in the same Linux environment. Another account can read the script without receiving write access to the handoff directory.",
+      "feedback_0": "The Editing script now filters antennas by state.",
+      "feedback_1": "The Review account confirmed the result and published the report."
+    },
+    "treino": {
+      "titulo": "Practice",
+      "intro": "This is your practice space at Antarctica Station.",
+      "entrada": "Try pwd, ls, and whoami, pressing Enter after each.",
+      "conceitos": "The prompt tells you the shell is waiting for a command. Use the up arrow to recall a command and Ctrl+C to interrupt a running one."
+    }
   }
 }

@@ -37,12 +37,17 @@ public:
     [[nodiscard]] protocolo::EstadoMissao validar(const std::string& missao) override;
     void reiniciar(const std::string& missao) override;
     void salvarCheckpoint(const std::string& missao);
+    void trabalhoAlterado(const std::string& missao) override;
+    [[nodiscard]] std::optional<std::string> salvarAutomaticamente();
+    [[nodiscard]] bool salvarAntesDeSair();
 
 private:
     laboratorio::LaboratorioPodman laboratorioDe(const missao::Manifesto& m);
     std::optional<std::string> consultarCheckpoint(const missao::Manifesto& m);
     std::string produzirCheckpoint(const missao::Manifesto& m);
     void terminarCheckpoint(const std::string& missao);
+    std::string gravarTrabalho(const std::string& missao);
+    std::optional<std::string> colherTrabalho();
 
     struct MarcoConclusao {
         bool confirmado = false;
@@ -57,6 +62,9 @@ private:
     std::string campanha_;
     std::mutex travaMarcos_;
     std::map<std::string, MarcoConclusao> marcos_;
+    std::map<std::string, std::chrono::steady_clock::time_point> trabalhos_;
+    std::string missaoEmGravacao_;
+    std::shared_future<std::string> trabalhoEmGravacao_;
 };
 
 } // namespace th::app

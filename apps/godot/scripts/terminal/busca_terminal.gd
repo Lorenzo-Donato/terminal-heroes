@@ -19,7 +19,7 @@ const COR_SEM_RESULTADO := Color("#f0a090")
 
 func _ready() -> void:
 	campo.max_length = ProtocoloLabd.MAXIMO_BUSCA
-	get_node("Linha/Rotulo").text = Configuracoes.texto("Procurar:", "Search:")
+	get_node("Linha/Rotulo").text = Configuracoes.localizar("Procurar:")
 
 
 func abrir(largura_terminal: float) -> void:
@@ -63,8 +63,8 @@ static func texto_do_contador(resposta: Dictionary) -> String:
 	if str(resposta.get("texto", "")).is_empty():
 		return ""
 	if int(resposta.get("linha", -1)) < 0:
-		return Configuracoes.texto("nada", "none")
-	return Configuracoes.texto("%d de %d", "%d of %d") % [int(resposta.get("indice", 0)), int(resposta.get("total", 0))]
+		return Configuracoes.localizar("nada")
+	return Configuracoes.localizar("%d de %d") % [int(resposta.get("indice", 0)), int(resposta.get("total", 0))]
 
 
 func _ao_teclar(evento: InputEvent) -> void:

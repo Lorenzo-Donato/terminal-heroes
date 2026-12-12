@@ -13,7 +13,7 @@ namespace {
 
 using json = nlohmann::json;
 
-constexpr std::array<std::pair<std::string_view, TipoPedido>, 13> tipos{{
+constexpr std::array<std::pair<std::string_view, TipoPedido>, 14> tipos{{
     {"ola", TipoPedido::Ola},
     {"abrir_sessao", TipoPedido::AbrirSessao},
     {"teclar", TipoPedido::Teclar},
@@ -27,6 +27,7 @@ constexpr std::array<std::pair<std::string_view, TipoPedido>, 13> tipos{{
     {"reiniciar", TipoPedido::Reiniciar},
     {"buscar", TipoPedido::Buscar},
     {"trecho", TipoPedido::Trecho},
+    {"encerrar", TipoPedido::Encerrar},
 }};
 
 TipoPedido tipoDe(const json& j) {
@@ -141,6 +142,8 @@ void lerCampos(const json& j, Pedido& p) {
     case TipoPedido::Ola:
         p.versao = static_cast<int>(inteiro(j, "versao", 1000));
         return;
+    case TipoPedido::Encerrar:
+        return;
     case TipoPedido::AbrirSessao:
         p.missao = texto(j, "missao", 64, true);
         p.terminal = terminalDe(j);
@@ -246,7 +249,7 @@ Pedido interpretarPedido(std::string_view linha) {
 }
 
 std::string mensagemOla(std::string_view versaoLabd) {
-    return json{{"tipo", "ola"}, {"versao", versaoProtocolo}, {"labd", versaoLabd}}.dump();
+    return json{{"tipo", "ola"}, {"versao", versaoProtocolo}, {"labd", versaoLabd}, {"encerramento", true}}.dump();
 }
 
 std::string mensagemSessaoAberta(std::uint32_t sessao, const ContextoMissao& contexto, nucleo::TamanhoTerminal t,
@@ -313,6 +316,10 @@ std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estad
     return resposta.dump(-1, ' ', false, json::error_handler_t::replace);
 }
 
+std::string mensagemFalhaAutosave(std::string_view motivo) {
+    return json{{"tipo", "falha_autosave"}, {"motivo", motivo}}.dump();
+}
+
 std::string mensagemMissaoReiniciada(std::string_view missao) {
     return json{{"tipo", "missao_reiniciada"}, {"missao", missao}}.dump();
 }
@@ -326,10 +333,11 @@ std::string mensagemGrade(std::uint32_t sessao, std::uint64_t revisao, const nuc
     const json rolagem{{"total", grade.rolagem.total},
                        {"deslocamento", grade.rolagem.deslocamento},
                        {"visivel", grade.rolagem.visivel}};
-    const json mensagem{{"tipo", "grade"},  {"sessao", sessao},
+    json mensagem{{"tipo", "grade"},  {"sessao", sessao},
                         {"revisao", revisao}, {"colunas", grade.tamanho.colunas},
                         {"linhas", grade.tamanho.linhas}, {"cursor", cursor},
                         {"rolagem", rolagem}, {"conteudo", linhas}};
+    if (grade.alternativa) { mensagem["alternativa"] = true; }
     // UTF-8 inválido vindo do programa não derruba o labd: vira U+FFFD.
     return mensagem.dump(-1, ' ', false, json::error_handler_t::replace);
 }

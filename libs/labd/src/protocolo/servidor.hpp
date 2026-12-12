@@ -38,6 +38,9 @@ public:
     // sem proteção; abrir e reiniciar continuam na thread do servidor.
     [[nodiscard]] virtual EstadoMissao validar(const std::string& missao) = 0;
 
+    // Entrada do jogador pode alterar arquivos inclusive em editores ou fora de um prompt.
+    virtual void trabalhoAlterado(const std::string&) {}
+
     // Volta o laboratório da missão ao estado inicial. Quem chama já fechou as sessões dela.
     virtual void reiniciar(const std::string& missao) = 0;
 };
@@ -57,6 +60,7 @@ public:
 
     [[nodiscard]] std::size_t sessoes() const noexcept { return sessoes_.size(); }
     [[nodiscard]] bool validando() const noexcept { return !validacoes_.empty(); }
+    [[nodiscard]] bool encerrando() const noexcept { return encerrando_; }
 
 private:
     // Uma validação em andamento. Cada uma pode levar vários `podman exec`: se rodasse na thread do
@@ -87,6 +91,7 @@ private:
     AbridorDeSessoes& abridor_;
     std::string versaoLabd_;
     bool cumprimentado_ = false;
+    bool encerrando_ = false;
     std::uint32_t proximoId_ = 1;
     std::uint32_t revisaoValidacao_ = 0;
     std::map<std::uint32_t, Estado> sessoes_;

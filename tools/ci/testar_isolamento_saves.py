@@ -9,6 +9,7 @@ import secrets
 import selectors
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 from pathlib import Path
@@ -54,6 +55,10 @@ class Cliente:
         self.esperar("ola")
         self.enviar(tipo="abrir_sessao", missao="who-am-i", colunas=80, linhas=24)
         return self.esperar("sessao_aberta")["sessao"]
+
+    def comando(self, sessao, texto):
+        self.enviar(tipo="teclar", sessao=sessao, texto=texto)
+        self.enviar(tipo="teclar", sessao=sessao, tecla="Enter")
 
     def fechar(self):
         if self.processo.stdin and not self.processo.stdin.closed:
@@ -109,10 +114,41 @@ def conferir_checkpoint_automatico(cliente, sessao, nome, estado):
         assert time.monotonic() < fim, f"falha de captura não foi reportada: {resposta}"
         cliente.enviar(tipo="validar", missao="who-am-i", sessao=sessao)
         resposta = cliente.esperar("validacao")
-    assert resposta.get("erro_checkpoint") and not arquivo.exists(), resposta
+    assert resposta.get("erro_checkpoint"), resposta
+    if arquivo.exists():
+        with tarfile.open(arquivo) as anterior:
+            assert "home/penguin/grande" not in anterior.getnames()
     podman("exec", nome, "rm", "/home/penguin/grande")
     esperar_checkpoint(cliente, sessao)
     assert arquivo.is_file(), "conclusão chegou antes do checkpoint durável"
+
+
+def esperar_arquivo(arquivo, caminho, esperado):
+    fim = time.monotonic() + 35
+    while time.monotonic() < fim:
+        if arquivo.exists():
+            with tarfile.open(arquivo) as tar:
+                try:
+                    with tar.extractfile(caminho) as salvo:
+                        if salvo.read().strip() == esperado:
+                            return
+                except KeyError:
+                    pass
+        time.sleep(0.2)
+    raise AssertionError(f"o checkpoint automático não guardou {caminho}")
+
+
+def conferir_falha_escrita(cliente, sessao, arquivo):
+    anterior = arquivo.read_bytes()
+    bloqueio = arquivo.with_suffix(".tar.novo")
+    bloqueio.mkdir()
+    try:
+        cliente.comando(sessao, "echo recuperado > apos-falha.txt")
+        cliente.esperar("falha_autosave", prazo=35)
+        assert arquivo.read_bytes() == anterior, "falha de publicação alterou a captura anterior"
+    finally:
+        bloqueio.rmdir()
+    esperar_arquivo(arquivo, "home/penguin/apos-falha.txt", b"recuperado")
 
 
 def esperar_checkpoint(cliente, sessao=0):
@@ -132,6 +168,7 @@ def esperar_checkpoint(cliente, sessao=0):
 def main(labd, estado):
     campanhas = [secrets.token_hex(16) for _ in range(3)]
     nomes = [f"th-c-{c}-who-am-i" for c in campanhas]
+    arquivos = [Path(estado) / "terminal-heroes-checkpoints" / f"{nome}.tar" for nome in nomes]
     clientes = []
 
     def cliente(indice):
@@ -141,14 +178,25 @@ def main(labd, estado):
 
     try:
         a, b = cliente(0), cliente(1)
-        sessao_a, _ = a.abrir(), b.abrir()
-        a.enviar(tipo="teclar", sessao=sessao_a, texto="echo aurora > resposta.txt; whoami > identidade.txt; id -u > uid.txt")
-        a.enviar(tipo="teclar", sessao=sessao_a, tecla="Enter")
+        sessao_a, sessao_b = a.abrir(), b.abrir()
+        b.comando(sessao_b, "echo parcial > rascunho.txt")
+        esperar_arquivo(arquivos[1], "home/penguin/rascunho.txt", b"parcial")
+        b.processo.kill()  # só a captura anterior pode sobreviver
+        b.fechar()
+        clientes.remove(b)
+        podman("stop", "--time=0", nomes[1])
+        b = cliente(1)
+        sessao_b = b.abrir()
+        assert podman("exec", nomes[1], "cat", "/home/penguin/rascunho.txt").stdout.strip() == "parcial"
+        conferir_falha_escrita(b, sessao_b, arquivos[1])
+        a.comando(sessao_a, "echo aurora > resposta.txt; whoami > identidade.txt; id -u > uid.txt")
         fim = time.monotonic() + 30
         while podman("exec", nomes[0], "test", "-f", "/home/penguin/uid.txt", check=False).returncode:
             assert time.monotonic() < fim, "comando não chegou ao PTY"
             time.sleep(0.1)
         conferir_checkpoint_automatico(a, sessao_a, nomes[0], estado)
+        a.comando(sessao_a, "echo depois > apos-a-entrega.txt")
+        esperar_arquivo(arquivos[0], "home/penguin/apos-a-entrega.txt", b"depois")
         b.enviar(tipo="validar", missao="who-am-i")
         assert not b.esperar("validacao")["completa"], "B herdou a conquista de A"
         assert podman("exec", nomes[1], "test", "-e", "/home/penguin/resposta.txt", check=False).returncode == 1
@@ -158,9 +206,11 @@ def main(labd, estado):
         clientes.remove(duplicado)
         a.fechar()
         clientes.remove(a)
+        podman("stop", "--time=0", nomes[0])
         a = cliente(0)
         a.abrir()
         assert podman("exec", nomes[0], "cat", "/home/penguin/resposta.txt").stdout.strip() == "aurora"
+        assert podman("exec", nomes[0], "cat", "/home/penguin/apos-a-entrega.txt").stdout.strip() == "depois"
         c = cliente(2)  # nova campanha: substituição de um slot
         c.abrir()
         assert podman("exec", nomes[2], "test", "-e", "/home/penguin/resposta.txt", check=False).returncode == 1
@@ -194,6 +244,15 @@ def main(labd, estado):
         a.abrir()
         conferir_recuperacao(nomes[0])
         assert not marcador.exists()
+        a.fechar()
+        clientes.remove(a)
+        # O reset já foi registrado no disco, mas o processo caiu antes de limpar o laboratório.
+        reinicio = arquivo.with_suffix(".reiniciando")
+        reinicio.write_text("1")
+        a = cliente(0)
+        a.abrir()
+        assert not reinicio.exists() and not arquivo.exists()
+        assert podman("exec", nomes[0], "test", "-e", "/home/penguin/resposta.txt", check=False).returncode == 1
         a.enviar(tipo="reiniciar", missao="who-am-i")
         a.esperar("missao_reiniciada")
         assert not arquivo.exists(), "reset deve apagar o checkpoint anterior"

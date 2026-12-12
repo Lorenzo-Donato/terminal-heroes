@@ -67,7 +67,21 @@ void restaurar(laboratorio::LaboratorioPodman& lab, const std::string& arquivo, 
     processo::marcarRestauracao(lab.nome(), false);
 }
 
+void reiniciarLaboratorio(laboratorio::LaboratorioPodman& lab, const missao::Manifesto& m, bool campanha) {
+    if (campanha) { processo::marcarReinicio(lab.nome(), true); }
+    lab.reiniciar();
+    missao::preparar(lab, m);
+    if (campanha) {
+        processo::apagarCheckpoint(lab.nome());
+        processo::marcarReinicio(lab.nome(), false);
+    }
+}
+
 void prepararLaboratorio(laboratorio::LaboratorioPodman& lab, const missao::Manifesto& m, bool campanha) {
+    if (campanha && processo::reinicioPendente(lab.nome())) {
+        reiniciarLaboratorio(lab, m, true);
+        return;
+    }
     const bool existe = lab.existe();
     const bool pendente = campanha && processo::restauracaoPendente(lab.nome());
     if (existe && lab.rodando() && !pendente) { return; }
@@ -142,7 +156,7 @@ protocolo::EstadoMissao SessoesDeMissao::validar(const std::string& missao) {
     if (!lab.existe()) {
         return {std::vector<bool>(m.objetivos.size(), false), false};
     }
-    if (!campanha_.empty() && processo::restauracaoPendente(lab.nome())) {
+    if (!campanha_.empty() && (processo::restauracaoPendente(lab.nome()) || processo::reinicioPendente(lab.nome()))) {
         throw std::runtime_error("checkpoint em recuperação / checkpoint restore in progress");
     }
     const missao::ResultadoValidacao r = missao::validar(lab, m);
@@ -166,7 +180,11 @@ std::optional<std::string> SessoesDeMissao::consultarCheckpoint(const missao::Ma
     if (marco.confirmado || Relogio::now() < marco.tentarDepois) {
         return marco.erro;
     }
-    marco.gravacao = std::async(std::launch::async, [this, nome = m.nome] { return produzirCheckpoint(missaoDe(nome)); });
+    const auto anterior = missaoEmGravacao_ == m.nome ? trabalhoEmGravacao_ : std::shared_future<std::string>{};
+    marco.gravacao = std::async(std::launch::async, [this, nome = m.nome, anterior] {
+        if (anterior.valid()) { anterior.wait(); }
+        return produzirCheckpoint(missaoDe(nome));
+    });
     return {};
 }
 
@@ -189,34 +207,100 @@ std::string SessoesDeMissao::produzirCheckpoint(const missao::Manifesto& m) {
 
 void SessoesDeMissao::terminarCheckpoint(const std::string& missao) {
     std::future<std::string> gravacao;
+    std::shared_future<std::string> trabalho;
     {
         const std::lock_guard trava(travaMarcos_);
         auto marco = marcos_.extract(missao);
         if (!marco.empty()) {
             gravacao = std::move(marco.mapped().gravacao);
         }
+        trabalhos_.erase(missao);
+        if (missaoEmGravacao_ == missao) {
+            trabalho = std::move(trabalhoEmGravacao_);
+            missaoEmGravacao_.clear();
+        }
     }
     // Impossível publicar o checkpoint antigo depois de apagar os arquivos do reset.
     if (gravacao.valid()) { gravacao.wait(); }
+    if (trabalho.valid()) { trabalho.wait(); }
 }
 
 void SessoesDeMissao::reiniciar(const std::string& missao) {
     const missao::Manifesto& m = missaoDe(missao);
     terminarCheckpoint(missao);
     auto lab = laboratorioDe(m);
-    lab.reiniciar();
-    missao::preparar(lab, m);
-    if (!campanha_.empty()) {
-        processo::apagarCheckpoint(lab.nome());
-    }
+    reiniciarLaboratorio(lab, m, !campanha_.empty());
 }
 
 void SessoesDeMissao::salvarCheckpoint(const std::string& missao) {
     if (campanha_.empty()) { throw std::invalid_argument("checkpoint exige campanha / checkpoint needs a campaign"); }
     auto lab = laboratorioDe(missaoDe(missao));
-    if (processo::restauracaoPendente(lab.nome())) {
+    if (processo::restauracaoPendente(lab.nome()) || processo::reinicioPendente(lab.nome())) {
         throw std::runtime_error("checkpoint em recuperação / checkpoint restore in progress");
     }
     processo::gravarCheckpoint(lab.nome(), capturarArquivos(lab));
+}
+
+void SessoesDeMissao::trabalhoAlterado(const std::string& missao) {
+    if (campanha_.empty()) { return; }
+    const std::lock_guard trava(travaMarcos_);
+    trabalhos_.try_emplace(missao, std::chrono::steady_clock::now() + 6s);
+}
+
+std::string SessoesDeMissao::gravarTrabalho(const std::string& missao) {
+    try {
+        salvarCheckpoint(missao);
+        return {};
+    } catch (const std::exception& erro) {
+        return erro.what();
+    }
+}
+
+// Chamado sob a trava. Um erro mantém o trabalho na fila e preserva a última captura publicada.
+std::optional<std::string> SessoesDeMissao::colherTrabalho() {
+    if (!trabalhoEmGravacao_.valid() || trabalhoEmGravacao_.wait_for(0s) != std::future_status::ready) {
+        return {};
+    }
+    auto erro = trabalhoEmGravacao_.get();
+    trabalhoEmGravacao_ = {};
+    if (!erro.empty()) {
+        trabalhos_.insert_or_assign(missaoEmGravacao_, std::chrono::steady_clock::now() + 12s);
+    }
+    missaoEmGravacao_.clear();
+    return erro.empty() ? std::nullopt : std::optional(std::move(erro));
+}
+
+std::optional<std::string> SessoesDeMissao::salvarAutomaticamente() {
+    if (campanha_.empty()) { return {}; }
+    const std::lock_guard trava(travaMarcos_);
+    auto erro = colherTrabalho();
+    if (trabalhoEmGravacao_.valid()) { return erro; }
+    const auto agora = std::chrono::steady_clock::now();
+    for (auto it = trabalhos_.begin(); it != trabalhos_.end(); ++it) {
+        const auto marco = marcos_.find(it->first);
+        if (it->second > agora || (marco != marcos_.end() && marco->second.gravacao.valid() &&
+                marco->second.gravacao.wait_for(0s) != std::future_status::ready)) {
+            continue;
+        }
+        missaoEmGravacao_ = it->first;
+        trabalhoEmGravacao_ = std::async(std::launch::async, [this, nome = it->first] { return gravarTrabalho(nome); });
+        trabalhos_.erase(it);
+        break;
+    }
+    return erro;
+}
+
+bool SessoesDeMissao::salvarAntesDeSair() {
+    // O servidor e os seus PTYs já foram encerrados. Só os trabalhos de checkpoint ainda podem rodar.
+    if (trabalhoEmGravacao_.valid()) { trabalhoEmGravacao_.wait(); }
+    (void)colherTrabalho();
+    for (auto& [nome, marco] : marcos_) {
+        if (marco.gravacao.valid()) { marco.gravacao.wait(); }
+    }
+    bool sucesso = true;
+    for (const auto& [nome, prazo] : trabalhos_) {
+        if (!gravarTrabalho(nome).empty()) { sucesso = false; }
+    }
+    return sucesso;
 }
 } // namespace th::app

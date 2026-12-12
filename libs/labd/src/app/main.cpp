@@ -15,6 +15,7 @@
 #endif
 
 #include <chrono>
+#include <csignal>
 #include <cstdlib>
 #include <unistd.h>
 #include <filesystem>
@@ -77,19 +78,9 @@ void limparLaboratoriosSemMissao(nucleo::ExecutorDeProcessos& executor) {
         std::cerr << "labd: limpeza de órfãos não rodou: " << e.what() << '\n';
     }
 }
-#endif
 
-// Protocolo local por stdin/stdout (a Godot inicia o labd como filho). stdout é só do protocolo;
-// diagnósticos vão para stderr. Termina quando o stdin fecha.
-int servir(Adaptadores& a, const app::Comando& comando) {
-#ifdef TH_COM_GHOSTTY
+void atenderCampanha(app::SessoesDeMissao& missoes) {
     using namespace std::chrono_literals;
-    processo::TravaCampanha trava(comando.campanha);
-    app::SessoesDeMissao missoes(a.executor, a.terminais, [&comando](nucleo::TamanhoTerminal t) {
-        return std::make_unique<vt::EmuladorGhostty>(t, comando.historico);
-    }, comando.campanha);
-    // A manutenção só toca laboratórios fora da campanha. O handshake e a sessão podem abrir em paralelo.
-    const std::jthread limpeza([&a] { limparLaboratoriosSemMissao(a.executor); });
     protocolo::Servidor servidor(missoes, TH_VERSAO);
     processo::LeitorDeLinhas entrada(STDIN_FILENO, protocolo::maximoLinha);
     const auto emitir = [](const std::vector<std::string>& mensagens) {
@@ -97,16 +88,44 @@ int servir(Adaptadores& a, const app::Comando& comando) {
             processo::escreverLinha(STDOUT_FILENO, m);
         }
     };
+    auto proximoSalvamento = std::chrono::steady_clock::now();
     for (;;) {
         const auto linhas = entrada.ler(servidor.sessoes() > 0 || servidor.validando() ? 1ms : 100ms);
-        if (!linhas) {
-            return EXIT_SUCCESS;
-        }
+        if (!linhas) { return; }
         for (const std::string& linha : *linhas) {
             emitir(servidor.receber(linha));
+            if (servidor.encerrando()) { return; }
         }
         emitir(servidor.bombear(15ms));
+        const auto agora = std::chrono::steady_clock::now();
+        if (agora >= proximoSalvamento) {
+            proximoSalvamento = agora + 250ms;
+            if (const auto erro = missoes.salvarAutomaticamente()) {
+                processo::escreverLinha(STDOUT_FILENO, protocolo::mensagemFalhaAutosave(*erro));
+            }
+        }
     }
+}
+#endif
+
+// Protocolo local por stdin/stdout (a Godot inicia o labd como filho). stdout é só do protocolo;
+// diagnósticos vão para stderr. Termina quando o stdin fecha.
+int servir(Adaptadores& a, const app::Comando& comando) {
+#ifdef TH_COM_GHOSTTY
+    // O frontend pode fechar os dois lados do pipe. Ainda precisamos processar o EOF e guardar o trabalho.
+    std::signal(SIGPIPE, SIG_IGN);
+    processo::TravaCampanha trava(comando.campanha);
+    app::SessoesDeMissao missoes(a.executor, a.terminais, [&comando](nucleo::TamanhoTerminal t) {
+        return std::make_unique<vt::EmuladorGhostty>(t, comando.historico);
+    }, comando.campanha);
+    // A manutenção só toca laboratórios fora da campanha. O handshake e a sessão podem abrir em paralelo.
+    const std::jthread limpeza([&a] { limparLaboratoriosSemMissao(a.executor); });
+    atenderCampanha(missoes);
+    if (!missoes.salvarAntesDeSair()) {
+        std::cerr << "labd: falha ao guardar trabalho pendente / could not save pending work\n";
+        return EXIT_FAILURE;
+    }
+    return EXIT_SUCCESS;
 #else
     (void)a;
     (void)comando;

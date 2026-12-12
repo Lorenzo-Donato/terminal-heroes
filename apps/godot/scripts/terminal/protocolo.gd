@@ -28,6 +28,10 @@ static func ola() -> Dictionary:
 	return {"tipo": "ola", "versao": VERSAO}
 
 
+static func encerrar() -> Dictionary:
+	return {"tipo": "encerrar"}
+
+
 static func abrir_sessao(missao: String, colunas: int, linhas: int, terminal := "") -> Dictionary:
 	var pedido := {"tipo": "abrir_sessao", "missao": missao, "colunas": colunas, "linhas": linhas}
 	if not terminal.is_empty():

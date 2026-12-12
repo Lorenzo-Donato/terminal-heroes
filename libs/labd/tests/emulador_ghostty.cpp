@@ -126,6 +126,11 @@ void historico() {
     conferir(e.grade().textoDaLinha(0) == "linha 1", "topo é a primeira linha");
     conferir(e.rolarParaFim() && e.grade().rolagem.noFim(), "volta ao fim");
     conferir(!e.rolarParaFim(), "já no fim");
+    conferir(!e.grade().alternativa, "o shell usa a grade principal");
+    e.alimentar("\x1b[?1049hmanual");
+    conferir(e.grade().alternativa, "o paginador usa a grade alternativa");
+    e.alimentar("\x1b[?1049l");
+    conferir(!e.grade().alternativa && e.grade().rolagem.total >= 30, "sair do paginador restaura o histórico");
 }
 
 int main() {

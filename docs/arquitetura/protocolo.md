@@ -40,11 +40,13 @@ O frontend envia o nome da missão e, ao abrir um PC identificado, o ID físico 
 | labd → jogo | `trecho` | `sessao`, `de`, `linhas` (texto de cada linha, sem espaços à direita; até 20.000 linhas e 1 MiB) |
 | jogo → labd | `ocultar` / `mostrar` | `sessao`. Oculta, a sessão continua viva, mas não manda grade; `mostrar` manda a grade atual. |
 | jogo → labd | `fechar` | `sessao` |
+| jogo → labd | `encerrar` | Disponível quando `ola` anuncia `encerramento: true`. Fecha os PTYs e tenta guardar o trabalho pendente antes de liberar a trava da campanha |
 | jogo → labd | `validar` | `missao` e `sessao` opcional. O labd confere os objetivos no laboratório, de fora da sessão do jogador ([ADR 0006](../adr/0006-validacao-por-estado-de-fora.md)). Roda em segundo plano: o terminal continua respondendo, a resposta chega quando acabar, e pedidos que chegam no meio viram uma só conferência a mais |
 | labd → jogo | `validacao` | `missao`, `objetivos` (um booleano por objetivo), `completa`, `observados` (quando disponível), `sondas` (leituras nomeadas declaradas no manifesto), `revisao` (ordem de publicação na conexão) e `sessao` se informada no pedido. Durante a gravação da conclusão, `checkpoint_pendente` vale verdadeiro. Em caso de falha, `erro_checkpoint` traz o diagnóstico. Nos dois casos `completa` é falso, e as sondas continuam disponíveis. O labd descarta a resposta se a sessão tiver encerrado |
 | jogo → labd | `reiniciar` | `missao`. Fecha as sessões da missão (cada uma recebe `sessao_encerrada`) e volta o laboratório ao estado inicial do manifesto |
 | labd → jogo | `missao_reiniciada` | `missao` |
-| labd → jogo | `grade` | `sessao`, `revisao`, `colunas`, `linhas`, `cursor` (`coluna`, `linha`, `visivel`), `rolagem` (`total`, `deslocamento`, `visivel`), `conteudo` |
+| labd → jogo | `grade` | `sessao`, `revisao`, `colunas`, `linhas`, `cursor` (`coluna`, `linha`, `visivel`), `rolagem` (`total`, `deslocamento`, `visivel`), `conteudo`. `alternativa: true` indica a tela de um programa interativo, quando ativa |
+| labd → jogo | `falha_autosave` | `motivo`. A gravação de trabalho parcial permanece na fila para nova tentativa |
 | labd → jogo | `sessao_encerrada` | `sessao`, `codigo` (código de saída do shell) |
 | labd → jogo | `erro` | `motivo` |
 

@@ -25,7 +25,7 @@ public:
     using std::invalid_argument::invalid_argument;
 };
 
-enum class TipoPedido { Ola, AbrirSessao, Teclar, Colar, Redimensionar, Rolar, Ocultar, Mostrar, Fechar, Validar, Reiniciar, Buscar, Trecho };
+enum class TipoPedido { Ola, AbrirSessao, Teclar, Colar, Redimensionar, Rolar, Ocultar, Mostrar, Fechar, Validar, Reiniciar, Buscar, Trecho, Encerrar };
 
 // O que o jogo mostra sobre a missão. Vem do labd, nunca do frontend: o jogo só manda o nome.
 struct ContextoMissao {
@@ -79,6 +79,7 @@ inline constexpr std::size_t maximoBusca = 256; // bytes do termo de busca
 [[nodiscard]] std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estado,
                                              std::uint32_t sessao, std::uint32_t revisao);
 [[nodiscard]] std::string mensagemMissaoReiniciada(std::string_view missao);
+[[nodiscard]] std::string mensagemFalhaAutosave(std::string_view motivo);
 
 // Resultado de uma busca no histórico: linha (-1 = nada), coluna, comprimento, índice e total.
 [[nodiscard]] std::string mensagemBusca(std::uint32_t sessao, std::string_view termo, const nucleo::ResultadoBusca& o);

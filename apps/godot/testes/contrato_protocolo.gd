@@ -48,6 +48,7 @@ func _emitir(caminho: String) -> void:
 		ProtocoloLabd.simples("ocultar", SESSAO),
 		ProtocoloLabd.simples("mostrar", SESSAO),
 		ProtocoloLabd.simples("fechar", SESSAO),
+		ProtocoloLabd.encerrar(),
 	]
 	for pedido in pedidos:
 		arquivo.store_string(ProtocoloLabd.codificar(pedido))
@@ -60,7 +61,7 @@ func _conferir_respostas(caminho: String) -> void:
 		_conferir(false, "não foi possível ler as respostas")
 		return
 	var expectativas := {
-		"ola": {"versao": ProtocoloLabd.VERSAO, "labd": "contrato"},
+		"ola": {"versao": ProtocoloLabd.VERSAO, "labd": "contrato", "encerramento": true},
 		"sessao_aberta": {"sessao": SESSAO, "host": "radio", "titulo": "O rádio", "colunas": 80,
 			"missao": MISSAO, "terminal": "pc-edicao", "usuario": "penguin", "papel": "Edição",
 			"linhas": 24, "objetivos": ["Conferir"], "validavel": true, "dicas": ["Dica"]},
