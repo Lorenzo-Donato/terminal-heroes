@@ -1,0 +1,23 @@
+{
+  "first-boot": [
+    ["entrada", "saida", "entrada-arquivo"], ["caminhos"], ["lista"], ["leitura"], ["erros"]
+  ],
+  "who-am-i": [
+    ["entrada", "leitura", "saida", "entrada-arquivo"], ["identidade"], ["uid"]
+  ],
+  "forgotten-manual": [
+    ["manuais", "ocultos"], ["contagem", "entrada-arquivo", "saida"], ["ordenacao"]
+  ],
+  "home-for-everything": [
+    ["pastas"], ["mover", "padroes"], ["mover", "padroes"], ["remover"]
+  ],
+  "before-the-storm": [
+    ["copias-recursivas"], ["copias"], ["caminhos", "saida"], ["recuperacao"]
+  ],
+  "silent-radio": [
+    ["filtros"], ["contagem-filtro"], ["tubos"], ["edicao"]
+  ],
+  "permission-gate": [
+    ["permissoes", "grupos"], ["permissoes"], ["modos"], ["integridade"]
+  ]
+}

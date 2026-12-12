@@ -2,6 +2,7 @@ class_name PainelPedagogico
 extends Panel
 
 var handbook_aberto := false
+var _proxima_anunciada := ""
 
 @onready var coluna: VBoxContainer = $Coluna
 @onready var titulo: Label = $Coluna/Titulo
@@ -33,11 +34,11 @@ func apresentar(estudo: ContextoPedagogico, contexto: Dictionary, progresso: Pro
 	_preencher_leitura(estudo, completa)
 	dica.text = orientacao if estudo.dica.is_empty() else estudo.dica
 	var tutorial := estudo.missao == PrimeirosPassos.MISSAO
-	if tutorial and not completa and dica.text.is_empty() and Configuracoes.perfil_ativo == "Filhote":
-		dica.text = PrimeirosPassos.dica(estudo.primeiro_pendente(), 0)
+	if not completa and dica.text.is_empty():
+		dica.text = estudo.dica_automatica()
 	if handbook_aberto:
 		titulo.text = "Penguin Handbook"
-		intro.text = PrimeirosPassos.handbook(progresso.etapas_tutorial)
+		intro.text = ColecaoHandbook.leitura(progresso.conceitos_descobertos)
 		atual.text = ""
 		lista.text = ""
 		conceitos.text = ""
@@ -50,12 +51,17 @@ func apresentar(estudo: ContextoPedagogico, contexto: Dictionary, progresso: Pro
 	handbook.tooltip_text = "Ctrl+Shift+J"
 	proxima.visible = not proxima_missao.is_empty() and not handbook_aberto
 	var rotulo_proxima := "Próxima atividade"
-	if tutorial:
+	if tutorial and not proxima_missao.is_empty():
 		rotulo_proxima = "Voltar à campanha"
 		if proxima_missao == Campanha.MISSOES[0]:
 			rotulo_proxima = "Abrir Who Am I?" if completa else "Pular para Who Am I?"
-	proxima.text = Configuracoes.localizar(rotulo_proxima)
-	proxima.tooltip_text = "Ctrl+Shift+N"
+	proxima.text = Configuracoes.localizar(rotulo_proxima) + " · Ctrl+Shift+N"
+	if completa and not handbook_aberto and not proxima_missao.is_empty():
+		var destino := TraducoesMissao.titulo(proxima_missao, str(Campanha.TITULOS.get(proxima_missao, "")))
+		atual.text += "\n" + Configuracoes.localizar("A seguir no CRT: %s") % destino
+		if proxima_missao != _proxima_anunciada:
+			leitura.set_deferred("scroll_vertical", 0)
+	_proxima_anunciada = proxima_missao
 
 
 func _titulo(estudo: ContextoPedagogico, contexto: Dictionary, identidade: String) -> String:
@@ -75,7 +81,7 @@ func _titulo(estudo: ContextoPedagogico, contexto: Dictionary, identidade: Strin
 func _preencher_leitura(estudo: ContextoPedagogico, completa: bool) -> void:
 	var objetivos := estudo.enunciados
 	var linhas := PackedStringArray()
-	var detalhes := estudo.missao == DiagnosticoTempestade.MISSAO and not completa and not estudo.diagnosticos.is_empty()
+	var detalhes := estudo.missao != PrimeirosPassos.MISSAO and not completa and not estudo.diagnosticos.is_empty()
 	var posicao := 2 if detalhes else 3
 	if lista.get_index() != posicao:
 		lista.get_parent().move_child(lista, posicao)

@@ -108,7 +108,7 @@ func _ready() -> void:
 			_radio.instalar(o)
 	npc = _criar_pinguim("peng-npc", centro(mapa.npc), 0)
 	if mapa.aurora != Vector2i.ZERO:
-		aurora = _criar_pinguim("peng-002", centro(mapa.aurora), 0)
+		aurora = _criar_pinguim("peng-003", centro(mapa.aurora), 0)
 		interativos.append({"nome": "aurora", "ponto": aurora.position, "dica": _dica_interacao("aurora")})
 	jogador = _criar_pinguim("peng-000", centro(mapa.inicio), 4)
 	jogador.controlado = teclado_move_jogador
@@ -190,6 +190,10 @@ func _process(delta: float) -> void:
 	var alvo := interativo_perto()
 	var explorando := roteador.atual == RoteadorEntrada.Contexto.EXPLORACAO
 	_dica.text = str(alvo["dica"]) if explorando and not alvo.is_empty() else ""
+	if explorando and alvo.get("nome") == "crt":
+		var missao := missao_atual()
+		var titulo := TraducoesMissao.titulo(missao, str(Campanha.TITULOS.get(missao, missao)))
+		_dica.text = Configuracoes.localizar("E · Usar o CRT · %s") % titulo
 
 
 ## Antes da interface: assim F10, F11 e F12 chegam aqui mesmo com o terminal focado. Tudo o que o
@@ -538,12 +542,10 @@ func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
 	if not EstadoObjetivos.validacao_valida(estado, objetivos.size()):
 		return
 	var estudo := bancada.estudo
-	var novos := estudo.observar_validacao(estado)
-	if missao == PrimeirosPassos.MISSAO:
-		var descobertas := estudo.diagnosticar_tutorial(estado)
-		novos = descobertas.filter(func(i: int) -> bool: return not progresso.etapas_tutorial.has(i))
-		if not progresso.descobrir_etapas(descobertas):
-			_comemorar.avisar(PrimeirosPassos.erro_save())
+	var aprendizado := estudo.aprender(estado, progresso)
+	var novos: Array[int] = aprendizado.novos
+	if not aprendizado.salvo:
+		_comemorar.avisar(Configuracoes.localizar("Não foi possível salvar as descobertas do Handbook."))
 	var ativo := _bancada != null and _bancada.estudo == estudo
 	if ativo:
 		if not novos.is_empty():
