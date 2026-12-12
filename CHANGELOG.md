@@ -2,6 +2,10 @@
 
 ## [Não lançado]
 
+### The Thinking Station
+
+- A conclusão aparece imediatamente. Se gravar o save falhar, a estação informa o problema e conserva o progresso anterior.
+
 ### The Station Never Sleeps — isolamento inicial
 
 - Saves recebem identidade de campanha e abrem laboratórios Linux distintos; novo jogo, reset e sobrescrita não reutilizam o laboratório de outro slot.

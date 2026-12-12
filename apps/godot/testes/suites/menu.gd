@@ -78,7 +78,8 @@ func _testar_descarte() -> void:
 	conferir(DirAccess.copy_absolute(ProjectSettings.globalize_path(caminho),
 		ProjectSettings.globalize_path(copia)) == OK, "copia identidade para outro slot")
 	Saves.novo(1, pasta)
-	conferir(not primeira.salvar(), "janela antiga não sobrescreve o save novo")
+	conferir(not primeira.marcar("who-am-i", true) and not primeira.completa("who-am-i"),
+		"janela antiga não sobrescreve o save novo nem marca conquista em memória")
 	conferir(not DescarteCampanhas.pode_descartar(identidade, pasta), "a cópia em outro slot protege o Linux")
 	conferir(Saves.apagar(2, pasta), "apaga a última referência")
 	conferir(DescarteCampanhas.pendentes(pasta).has(identidade) and DescarteCampanhas.pode_descartar(identidade, pasta),

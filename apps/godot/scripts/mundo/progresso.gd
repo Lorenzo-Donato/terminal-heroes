@@ -58,12 +58,16 @@ func completa(missao: String) -> bool:
 	return completas.has(missao)
 
 
-func marcar(missao: String, feita: bool) -> void:
+func marcar(missao: String, feita: bool) -> bool:
+	var anterior := completas.duplicate()
 	if feita and not completas.has(missao):
 		completas.append(missao)
 	elif not feita:
 		completas.erase(missao)
-	salvar()
+	if salvar():
+		return true
+	completas = anterior
+	return false
 
 
 func salvar() -> bool:
@@ -76,15 +80,19 @@ func salvar() -> bool:
 	if arquivo == null:
 		push_warning("não deu para salvar o progresso em %s" % caminho)
 		return false
-	atualizado = Time.get_datetime_string_from_system()
-	arquivo.store_string(JSON.stringify({"versao": VERSAO, "campanha": campanha, "completas": completas, "atualizado": atualizado}, "\t") + "\n")
+	var agora := Time.get_datetime_string_from_system()
+	arquivo.store_string(JSON.stringify({"versao": VERSAO, "campanha": campanha, "completas": completas, "atualizado": agora}, "\t") + "\n")
 	arquivo.flush()
 	var erro := arquivo.get_error()
 	arquivo.close()
 	if erro != OK:
 		return false
 	var salvo := DirAccess.rename_absolute(ProjectSettings.globalize_path(temporario), ProjectSettings.globalize_path(caminho)) == OK
-	identidade_gravada = salvo or identidade_gravada
+	if salvo:
+		identidade_gravada = true
+		atualizado = agora
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporario))
 	return salvo
 
 

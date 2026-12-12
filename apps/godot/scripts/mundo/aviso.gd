@@ -28,6 +28,15 @@ func avisar(texto: String, destaque := false) -> void:
 		_proximo()
 
 
+## O resultado da missão substitui as notificações dos passos que o precederam.
+func destacar(mensagem: String) -> void:
+	if _restante > 0.0 and text == mensagem:
+		return
+	_fila.clear()
+	_fila.append({"texto": mensagem, "destaque": true})
+	_proximo()
+
+
 func limpar() -> void:
 	_fila.clear()
 	_proximo()
