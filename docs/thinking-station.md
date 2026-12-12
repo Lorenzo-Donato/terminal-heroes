@@ -11,7 +11,7 @@ O trabalho segue a ordem abaixo. O cenário cooperativo de gerenciamento de proc
 
 ## Jogar No Penguin Left Behind
 
-O painel da missão fica ao lado da grade real do shell. `Ctrl+Shift+PgUp/PgDn` move a leitura do painel. F1 entrega a próxima dica no perfil padrão, inclusive em modo purista. Quando a conquista estiver gravada, `Ctrl+Shift+N` abre a próxima atividade da campanha na mesma interface. As bancadas de Edição e Revisão preservam suas identidades e compartilham o estudo da missão. Ao fechar e reabrir um PTY na mesma estação, os objetivos, dicas já abertas e posição da leitura continuam disponíveis. Em uma nova instância do jogo, a bancada revalida os objetivos a partir do Linux recuperado.
+O mosaico da Godot reserva áreas para a grade real do shell, as instruções e os atalhos. Em janelas estreitas, a leitura fica abaixo da grade. `Ctrl+Shift+PgUp/PgDn` rola o painel. F1 exibe a próxima dica e, no modo purista, reserva espaço temporário para a leitura. Quando a conquista estiver gravada, `Ctrl+Shift+N` abre a próxima atividade. A troca aguarda um PTY ainda em abertura para liberar a bancada antes de usar a mesma identidade. As bancadas de Edição e Revisão preservam suas identidades e compartilham o estudo da missão. Ao sair do terminal e reabrir o mesmo PTY, os objetivos, as dicas e a posição da leitura continuam disponíveis.
 
 Em `man` e `less`, setas e PgUp/PgDn movem a leitura, `/` e Enter pesquisam, e `q` retorna ao shell. Na tela principal, `Shift+PgUp` percorre o histórico do emulador. A roda encaminha setas ao programa na tela alternativa. A prática em `vi` usa `i`, Esc e `:wq`, com um rascunho na pasta pessoal.
 
@@ -37,7 +37,7 @@ As sondas observam o estado que a conta `penguin` consegue ler e rodam em lote. 
 
 O seletor de idioma lê `apps/godot/i18n/idiomas.json`. Para adicionar um idioma, registre o código e o nome nesse arquivo e adicione `<código>.json` ao mesmo diretório. Use `en.json` como referência. Os grupos `estacao`, `apresentacao` e `parabens` usam identificadores, `interface` aceita o texto português como chave para mensagens já existentes e `missoes` usa o identificador do manifesto. Preserve os marcadores de formatação, como `%s` e `%d`, e a ordem das listas de objetivos e dicas. Campos ausentes recorrem aos textos-base em português. Os arquivos de instrução dentro do contêiner ainda são mantidos nos manifestos.
 
-Em Revisão em Dupla, converse com Aurora e abra Edição. Ela caminha até sua bancada, mostra a expressão `awk` e pede ao labd que execute a sonda de amostra com a conta de serviço `porta`. A sonda é declarada no manifesto e lê só a amostra. A validação seguinte informa se o script do jogador passou, atualizando a fala e a orientação na bancada. O jogador ainda precisa criar a entrega em Edição e gravar o relatório em Revisão.
+Em Revisão em Dupla, a conversa com Aurora permanece aberta durante a leitura. Use `E`, Espaço ou Enter para avançar, as setas para rolar e Esc para fechar. Após a conversa, Aurora procura a frente da bancada, vira para o monitor e pede ao labd que teste a amostra com a conta de serviço `porta`. O painel da Edição informa quando a amostra está em teste ou passou. O painel da Revisão indica se já há uma entrega para executar. O jogador cria a entrega em Edição e grava o relatório em Revisão.
 
 ## Checkpoint manual
 

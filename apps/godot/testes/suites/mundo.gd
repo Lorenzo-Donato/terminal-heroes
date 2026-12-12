@@ -4,6 +4,7 @@ extends "res://testes/suites/base.gd"
 func executar(raiz: Window) -> int:
 	_testar_pinguins()
 	_testar_tiles()
+	_testar_mosaico()
 	_testar_gerador()
 	_testar_roteador()
 	_testar_aviso(raiz)
@@ -57,9 +58,14 @@ func _testar_tiles() -> void:
 	var norte_leste := GerenciadorTiles.mascara(func(dx: int, dy: int) -> bool: return Vector2i(dx, dy) in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(1, -1)])
 	conferir(norte_leste == GerenciadorTiles.N | GerenciadorTiles.L | GerenciadorTiles.NE, "N + L + NE")
 	var solta := GerenciadorTiles.poligono(0)
-	conferir(solta[0] == Vector2(-12, -12) and solta[2] == Vector2(12, 12), "peça solta encolhe 4 px de cada lado")
+	conferir(solta.size() == 8 and Vector2(-12, -12) not in solta and solta[0] == Vector2(-12, -9),
+		"peça solta recua e chanfra as quatro quinas")
 	var corredor := GerenciadorTiles.poligono(GerenciadorTiles.O | GerenciadorTiles.L)
 	conferir(corredor[0] == Vector2(-16, -12) and corredor[2] == Vector2(16, 12), "ligada dos lados encosta nos vizinhos")
+	var costa := Mapa.new(3, 3, GeradorMapa.MAR)
+	costa.definir(Vector2i(1, 1), GeradorMapa.NEVE, false)
+	conferir(not TerrenoEstacao.vertice_mar(costa, Vector2i(3, 3)) and TerrenoEstacao.vertice_mar(costa, Vector2i(2, 2)),
+		"litoral respeita o centro da terra e arredonda no vértice com três vizinhos de mar")
 	var t := GerenciadorTiles.carregar()
 	conferir(t == GerenciadorTiles.carregar(), "gerenciador em cache")
 	conferir(t.nomes.size() == 8, "8 tilesets")
@@ -121,6 +127,18 @@ func _testar_gerador() -> void:
 				conferir(not m.e_alto(cel), "semente %d: %s no chão" % [semente, o["id"]])
 
 
+func _testar_mosaico() -> void:
+	for tela in [Vector2(640, 208), Vector2(960, 540), Vector2(420, 300)]:
+		var zonas := MosaicoTerminal.dividir(tela, true, true)
+		var area := Rect2(Vector2.ZERO, tela)
+		conferir(area.encloses(zonas.grade) and area.encloses(zonas.painel) and area.encloses(zonas.rodape),
+			"as três áreas ficam inteiras na janela %s" % tela)
+		conferir(not zonas.grade.intersects(zonas.painel) and not zonas.grade.intersects(zonas.rodape) and not zonas.painel.intersects(zonas.rodape),
+			"grade, instruções e atalhos não se sobrepõem")
+	var estreito := MosaicoTerminal.dividir(Vector2(420, 300), true, true)
+	conferir(estreito.grade.end.y < estreito.painel.position.y, "janela estreita empilha os painéis")
+
+
 func _testar_roteador() -> void:
 	Controles.registrar()
 	var C := RoteadorEntrada.Contexto
@@ -131,7 +149,8 @@ func _testar_roteador() -> void:
 	conferir(r.acao(_tecla(KEY_E)) == "interagir" and r.acao(_tecla(KEY_ESCAPE)) == "pausar", "E interage, Esc pausa")
 	conferir(r.acao(_tecla(KEY_F1)) == "dica" and r.acao(_tecla(KEY_F10)) == "", "F1 consulta dicas na exploração")
 	conferir(r.ir(C.DIALOGO) and not r.movimento_livre(), "diálogo segura o pinguim")
-	conferir(r.acao(_tecla(KEY_E)) == "fechar" and r.acao(_tecla(KEY_ESCAPE)) == "fechar", "E ou Esc fecham a fala")
+	conferir(r.acao(_tecla(KEY_E)) == "dialogo_avancar" and r.acao(_tecla(KEY_ESCAPE)) == "fechar", "E avança a leitura, Esc fecha")
+	conferir(r.acao(_tecla(KEY_PAGEDOWN)) == "dialogo_abaixo", "PgDn rola o diálogo")
 	conferir(r.acao(_tecla(KEY_F12)) == "pausar", "F12 pausa no diálogo")
 	conferir(not r.ir(C.TERMINAL_ACOPLADO), "do diálogo não se vai direto ao terminal")
 	conferir(r.ir(C.EXPLORACAO) and r.ir(C.TERMINAL_ACOPLADO) and r.no_terminal(), "exploração abre o terminal")

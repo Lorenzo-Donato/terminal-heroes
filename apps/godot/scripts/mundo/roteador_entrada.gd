@@ -89,10 +89,16 @@ func acao(evento: InputEvent) -> String:
 			if Controles.funcao_do_terminal(evento) == "dica":
 				return "dica"
 		Contexto.DIALOGO:
-			if evento.is_action("interagir") or (evento.is_action("pausar") and not f12):
+			if evento.is_action("interagir") or evento.is_action("ui_accept"):
+				return "dialogo_avancar"
+			if evento.is_action("pausar") and not f12:
 				return "fechar"
 			if f12:
 				return "pausar"
+			if evento is InputEventKey:
+				match evento.keycode:
+					KEY_UP, KEY_PAGEUP: return "dialogo_acima"
+					KEY_DOWN, KEY_PAGEDOWN: return "dialogo_abaixo"
 		Contexto.TERMINAL_ACOPLADO, Contexto.TERMINAL_TELA_CHEIA:
 			if evento is InputEventKey and evento.ctrl_pressed and evento.shift_pressed and not evento.alt_pressed and not evento.meta_pressed:
 				var tecla: Key = evento.physical_keycode if evento.physical_keycode != KEY_NONE else evento.keycode

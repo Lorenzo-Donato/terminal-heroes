@@ -81,26 +81,35 @@ func sala(nome: String) -> Dictionary:
 	return {}
 
 
-## Caminho mínimo até uma célula livre adjacente à bancada.
-func caminho_ate_bancada(origem: Vector2i, bancada: Vector2i) -> Array[Vector2i]:
+## Prefere a frente da bancada. Se estiver ocupada, usa a lateral livre mais próxima.
+func caminho_ate_bancada(origem: Vector2i, bancada: Vector2i, ocupada := Vector2i(-1, -1)) -> Array[Vector2i]:
+	var frente := bancada + Vector2i.DOWN
+	var visada := andavel(frente) and frente != ocupada
 	var fila: Array[Vector2i] = [origem]
 	var anterior := {origem: origem}
-	var caminho: Array[Vector2i] = []
+	var lateral := Vector2i(-1, -1)
 	var indice := 0
 	while indice < fila.size():
 		var atual := fila[indice]
 		if (atual - bancada).length_squared() == 1:
-			caminho.append(atual)
-			while atual != origem:
-				atual = anterior[atual]
-				caminho.push_front(atual)
-			return caminho
+			if not visada or atual == frente:
+				return _reconstituir(origem, atual, anterior)
+			if not dentro(lateral):
+				lateral = atual
 		indice += 1
 		for direcao in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
 			var vizinha: Vector2i = atual + direcao
-			if andavel(vizinha) and not anterior.has(vizinha):
+			if vizinha != ocupada and andavel(vizinha) and not anterior.has(vizinha):
 				anterior[vizinha] = atual
 				fila.append(vizinha)
+	return _reconstituir(origem, lateral, anterior) if dentro(lateral) else []
+
+
+func _reconstituir(origem: Vector2i, destino: Vector2i, anterior: Dictionary) -> Array[Vector2i]:
+	var caminho: Array[Vector2i] = [destino]
+	while destino != origem:
+		destino = anterior[destino]
+		caminho.push_front(destino)
 	return caminho
 
 

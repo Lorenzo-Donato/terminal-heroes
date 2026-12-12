@@ -23,7 +23,10 @@ static func registrar(campanha: String, pasta: String) -> bool:
 static func pendentes(pasta: String) -> PackedStringArray:
 	var pasta_fila := pasta.path_join(PASTA_FILA)
 	var fila := PackedStringArray()
-	for campanha in DirAccess.get_directories_at(pasta_fila):
+	var diretorio := DirAccess.open(pasta_fila)
+	if diretorio == null:
+		return fila
+	for campanha in diretorio.get_directories():
 		if Progresso.identidade_valida(campanha):
 			fila.append(campanha)
 	return fila

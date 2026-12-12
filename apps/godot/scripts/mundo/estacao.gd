@@ -17,14 +17,13 @@ extends Node2D
 
 const ALCANCE := 40.0 # dos pés do jogador até o centro da célula do objeto
 
-const COR_TELA := Color("#0c1612")
 const COR_FOSFORO := Color("#85c78a")
 const TELA := Vector2(640, 360) # tamanho mínimo; numa janela de outra proporção sobra mais estação
 ## Fração de baixo da tela que o terminal acoplado ocupa.
 const ACOPLADO := 0.58
 const INTERFACE_TERMINAL := preload("res://cenas/estacao/interface_terminal.tscn")
 const CENA_TERMINAL := preload("res://cenas/terminal.tscn")
-## No modo purista, F1 mostra o painel (com a dica) por este tempo, por cima do terminal.
+## No modo purista, F1 reserva espaço para o painel por este tempo.
 const ESPIAR_SEGUNDOS := 10.0
 ## Espera depois de um Enter antes de conferir os objetivos (o comando precisa terminar).
 const ESPERA_VALIDAR := 0.7
@@ -60,6 +59,7 @@ class Bancada:
 	var contexto: Dictionary = {}
 	var estudo: ContextoPedagogico
 	var validar_em := -1.0
+	var troca_pendente := ""
 
 var _bancadas: Dictionary[String, Bancada] = {}
 var _estudos: Dictionary[String, ContextoPedagogico] = {}
@@ -72,8 +72,8 @@ var _cliente_labd: ClienteLabd
 var _radio := RadioEstacao.new()
 var objetivo: PainelPedagogico
 var _dica: Label
-var _caixa: PanelContainer
-var _fala: Label
+var _caixa: CaixaDialogo
+var _conversa_aurora := false
 var _camada_terminal: CanvasLayer
 var _moldura: Panel
 var _dica_terminal: Label
@@ -96,7 +96,8 @@ func _ready() -> void:
 	y_sort_enabled = true
 	tiles = GerenciadorTiles.carregar()
 	mapa = GeradorMapa.gerar(semente)
-	_desenhar_terreno()
+	terreno = TerrenoEstacao.desenhar(mapa, tiles)
+	add_child(terreno)
 	_radio.evento.connect(_ao_evento)
 	add_child(_radio)
 	for info in mapa.objetos:
@@ -135,10 +136,12 @@ func _ready() -> void:
 	_cliente_labd.desconectado.connect(func(_motivo: String) -> void: _finalizar_reinicio())
 	add_child(_cliente_labd)
 	_aurora_brain.pinguim = aurora
+	_aurora_brain.jogador = jogador
 	_aurora_brain.cliente = _cliente_labd
 	_aurora_brain.missao = REVISAO
 	_aurora_brain.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_aurora_brain)
+	_aurora_brain.mudou.connect(_atualizar_aurora)
 	_radio.observador.conectar(_cliente_labd, progresso.completa(ObservadorRadio.MISSAO))
 	if conectar_terminal:
 		_aquecer_labd.call_deferred()
@@ -161,9 +164,7 @@ func tela() -> Vector2:
 func _ao_redimensionar_tela() -> void:
 	var t := tela()
 	_dica.position = Vector2(8, t.y - 20)
-	_caixa.custom_minimum_size = Vector2(minf(560.0, t.x - 80.0), 0)
-	_caixa.size = Vector2(_caixa.custom_minimum_size.x, 0)
-	_caixa.position = Vector2(roundf((t.x - _caixa.custom_minimum_size.x) / 2.0), t.y - 80)
+	_caixa.posicionar(t)
 	_pausa.size = t
 	_comemorar.position = Vector2(40, 40)
 	_comemorar.size = Vector2(t.x - 80, 48)
@@ -180,32 +181,6 @@ func celula_de(ponto: Vector2) -> Vector2i:
 	return Vector2i((ponto / GerenciadorTiles.PECA).floor())
 
 
-func _desenhar_terreno() -> void:
-	terreno = TileMapLayer.new()
-	terreno.name = "Terreno"
-	terreno.tile_set = tiles.tileset
-	terreno.z_index = -10 # sempre embaixo dos objetos e pinguins, que se ordenam por Y
-	add_child(terreno)
-	for y in mapa.altura:
-		for x in mapa.largura:
-			var c := Vector2i(x, y)
-			var bioma := mapa.bioma(c)
-			var alto := mapa.e_alto(c)
-			var m := 0
-			if alto:
-				var tipo_alto := tiles.tipo(bioma, true)
-				m = GerenciadorTiles.mascara(func(dx: int, dy: int) -> bool: return _liga(c + Vector2i(dx, dy), tipo_alto))
-			terreno.set_cell(c, tiles.fonte(bioma), tiles.peca(bioma, alto, m, c))
-
-
-## Um vizinho liga com uma célula alta quando também é alto do mesmo tipo (parede com parede,
-## água com água), mesmo sendo de outro tileset. Fora do mapa conta como ligado.
-func _liga(c: Vector2i, tipo_alto: String) -> bool:
-	if not mapa.dentro(c):
-		return true
-	return mapa.e_alto(c) and tiles.tipo(mapa.bioma(c), true) == tipo_alto
-
-
 func _process(delta: float) -> void:
 	for bancada in _bancadas.values():
 		if bancada.validar_em >= 0.0:
@@ -215,8 +190,6 @@ func _process(delta: float) -> void:
 	var alvo := interativo_perto()
 	var explorando := roteador.atual == RoteadorEntrada.Contexto.EXPLORACAO
 	_dica.text = str(alvo["dica"]) if explorando and not alvo.is_empty() else ""
-	if _caixa.visible and alvo.is_empty():
-		fechar_fala()
 
 
 ## Antes da interface: assim F10, F11 e F12 chegam aqui mesmo com o terminal focado. Tudo o que o
@@ -231,6 +204,10 @@ func _input(evento: InputEvent) -> void:
 			interagir()
 		"fechar":
 			fechar_fala()
+		"dialogo_avancar":
+			_caixa.avancar()
+		"dialogo_acima", "dialogo_abaixo":
+			_caixa.rolar(-1 if acao == "dialogo_acima" else 1)
 		"pausar":
 			roteador.pausar()
 		"retomar":
@@ -262,6 +239,7 @@ func _ao_mudar_contexto(_anterior: RoteadorEntrada.Contexto, atual: RoteadorEntr
 		jogador.entrada = Vector2.ZERO
 	get_tree().paused = atual == RoteadorEntrada.Contexto.PAUSA
 	_pausa.visible = atual == RoteadorEntrada.Contexto.PAUSA
+	_caixa.visible = atual == RoteadorEntrada.Contexto.DIALOGO
 	var no_terminal := roteador.no_terminal()
 	objetivo.proxima.disabled = not no_terminal
 	objetivo.passos.disabled = not no_terminal
@@ -269,20 +247,22 @@ func _ao_mudar_contexto(_anterior: RoteadorEntrada.Contexto, atual: RoteadorEntr
 	if terminal != null:
 		if no_terminal and not terminal.visible:
 			terminal.mostrar()
-		elif not no_terminal and terminal.visible and atual != RoteadorEntrada.Contexto.PAUSA:
+		elif not no_terminal and terminal.visible:
 			terminal.ocultar()
-	_moldura.visible = no_terminal or (atual == RoteadorEntrada.Contexto.PAUSA and terminal != null and terminal.visible)
-	var topo := 0.0 if atual == RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA else roundf(tela().y * (1.0 - ACOPLADO))
-	objetivo.posicionar_terminal(tela(), topo, _moldura, _dica_terminal, terminal)
-	# Acoplado, a câmera desce para o pinguim ficar no meio da faixa da estação que sobra em cima.
-	var camera: Camera2D = jogador.get_node("Camera")
-	var acoplado := atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO or (
-		atual == RoteadorEntrada.Contexto.PAUSA and terminal != null and terminal.visible and _moldura.position.y > 0)
-	camera.offset = Vector2(0, roundf(tela().y * ACOPLADO / 2.0)) if acoplado else Vector2.ZERO
+	_moldura.visible = no_terminal
 	var painel_no_terminal := no_terminal and (not TerminalVivo.purista or objetivo.handbook_aberto or not _tempo_dica.is_stopped())
 	objetivo.visible = not objetivo.titulo.text.is_empty() and (atual == RoteadorEntrada.Contexto.EXPLORACAO or painel_no_terminal)
 	_dica_terminal.visible = not TerminalVivo.purista
 	_dica_terminal.text = Controles.rotulo_funcoes() + Configuracoes.localizar("  dica · estação · tela cheia · pausa  |  Ctrl+Shift+H atalhos")
+	var acoplado := atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO
+	var topo := roundf(tela().y * (1.0 - ACOPLADO)) if acoplado else 0.0
+	if acoplado and tela().x < MosaicoTerminal.LARGURA_LADO_A_LADO:
+		topo = minf(topo, roundf(tela().y * 0.21))
+	objetivo.posicionar_terminal(tela(), topo, _moldura, _dica_terminal, terminal, objetivo.visible)
+	var camera: Camera2D = jogador.get_node("Camera")
+	camera.offset = Vector2(0, roundf((tela().y - topo) / 2.0)) if acoplado else Vector2.ZERO
+	if no_terminal and _bancada != null and not _bancada.troca_pendente.is_empty():
+		_resolver_troca.call_deferred(_bancada)
 
 
 ## O interativo mais perto dos pés do jogador, dentro do alcance, ou {}.
@@ -320,24 +300,27 @@ func interagir() -> String:
 	if BANCADAS_REVISAO.has(nome):
 		abrir_terminal(REVISAO, nome)
 		return nome
+	var titulo_fala := Configuracoes.localizar("Estação Antarctica")
+	var fala := ""
 	match nome:
 		"npc":
 			npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
-			_fala.text = fala_do_npc()
+			fala = fala_do_npc()
 		"aurora":
 			aurora.direcao = Pinguins.direcao_de(jogador.position - aurora.position)
-			_fala.text = _aurora_brain.fala(progresso.completa(REVISAO))
-			if conectar_terminal and not progresso.completa(REVISAO):
-				_aurora_brain.iniciar(mapa)
+			titulo_fala = "Aurora"
+			fala = _aurora_brain.fala(progresso.completa(REVISAO))
+			_conversa_aurora = true
+			_aurora_brain.conversando = true
 		"radio":
-			_fala.text = _radio.consultar()
+			fala = _radio.consultar()
 			if progresso.completa(ObservadorRadio.MISSAO):
-				_fala.text += "\n" + GuiaRadio.conclusao()
+				fala += "\n" + GuiaRadio.conclusao()
 			elif missao_atual() == ObservadorRadio.MISSAO:
-				_fala.text += "\n" + GuiaRadio.briefing()
+				fala += "\n" + GuiaRadio.briefing()
 		_:
-			_fala.text = Configuracoes.localizar("", "estacao", ("aberta." if porta_aberta else "fala.") + nome)
-	_caixa.show()
+			fala = Configuracoes.localizar("", "estacao", ("aberta." if porta_aberta else "fala.") + nome)
+	_caixa.apresentar(titulo_fala, fala)
 	roteador.ir(RoteadorEntrada.Contexto.DIALOGO)
 	return nome
 
@@ -379,6 +362,7 @@ func mostrar_dica() -> void:
 	if TerminalVivo.purista:
 		_tempo_dica.start(ESPIAR_SEGUNDOS)
 	_atualizar_painel()
+	objetivo.focar_dica()
 
 
 func abrir_primeiros_passos() -> void:
@@ -410,6 +394,9 @@ func abrir_proxima_atividade() -> void:
 func _trocar_atividade(missao: String) -> void:
 	if missao.is_empty() or not roteador.no_terminal() or terminal == null:
 		return
+	if terminal.abertura_pendente():
+		_bancada.troca_pendente = missao
+		return
 	var tutorial := missao == PrimeirosPassos.MISSAO
 	if (tutorial or terminal.missao == PrimeirosPassos.MISSAO) and not progresso.ativar_tutorial(tutorial):
 		_comemorar.avisar(PrimeirosPassos.erro_save())
@@ -419,6 +406,14 @@ func _trocar_atividade(missao: String) -> void:
 	abrir_terminal(missao)
 	if tela_cheia:
 		roteador.ir(RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA)
+
+
+func _resolver_troca(bancada: Bancada) -> void:
+	if bancada != _bancada or not roteador.no_terminal() or terminal == null or terminal.abertura_pendente():
+		return
+	var missao := bancada.troca_pendente
+	bancada.troca_pendente = ""
+	_trocar_atividade(missao)
 
 
 ## Ctrl+Shift+P no terminal: só o terminal, sem painel nem linha de atalhos (ou de volta). Os
@@ -431,9 +426,13 @@ func alternar_purista() -> void:
 
 
 func fechar_fala() -> void:
-	_caixa.hide()
 	if roteador.atual == RoteadorEntrada.Contexto.DIALOGO:
 		roteador.ir(RoteadorEntrada.Contexto.EXPLORACAO)
+	if _conversa_aurora:
+		_conversa_aurora = false
+		_aurora_brain.conversando = false
+		if conectar_terminal and not progresso.completa(REVISAO):
+			_aurora_brain.iniciar(mapa)
 
 
 ## Abre a bancada, ou volta ao PTY e ao histórico que ela já tem.
@@ -474,6 +473,7 @@ func _criar_bancada(missao: String, identidade: String) -> Bancada:
 	t.cliente = _cliente_labd
 	t.conectar_ao_abrir = conectar_terminal
 	t.missao_aberta.connect(_ao_abrir_missao.bind(bancada))
+	t.falha.connect(func(_motivo: String) -> void: _resolver_troca.call_deferred(bancada))
 	t.sessao_encerrada.connect(_ao_encerrar_sessao.bind(bancada))
 	t.validacao.connect(_ao_validar.bind(bancada))
 	t.comando_enviado.connect(func() -> void: bancada.validar_em = ESPERA_VALIDAR)
@@ -495,6 +495,7 @@ func alternar_terminal() -> void:
 
 func sair_do_terminal() -> void:
 	if roteador.no_terminal():
+		_bancada.troca_pendente = ""
 		objetivo.handbook_aberto = false
 		_desenhar_painel()
 		roteador.ir(RoteadorEntrada.Contexto.EXPLORACAO)
@@ -505,6 +506,7 @@ func _ao_abrir_missao(contexto: Dictionary, bancada: Bancada) -> void:
 	bancada.contexto = TraducoesMissao.aplicar(bancada.terminal.missao, contexto)
 	bancada.contexto["missao"] = bancada.terminal.missao
 	bancada.estudo.receber(bancada.contexto)
+	_resolver_troca.call_deferred(bancada)
 	if bancada == _bancada:
 		_tempo_dica.stop()
 		_atualizar_painel()
@@ -651,10 +653,7 @@ func _ao_receber_labd(mensagem: Dictionary) -> void:
 		_comemorar.avisar(Configuracoes.localizar("Falhou ao guardar o trabalho. O jogo vai tentar novamente."))
 		return
 	if _reiniciando != REVISAO:
-		var anterior := _aurora_brain.estado
 		_aurora_brain.observar(mensagem)
-		if anterior != _aurora_brain.estado and terminal != null and terminal.missao == REVISAO:
-			_desenhar_painel()
 	if _reiniciando.is_empty():
 		return
 	match mensagem.get("tipo", ""):
@@ -668,6 +667,11 @@ func _ao_receber_labd(mensagem: Dictionary) -> void:
 			if not mensagem.has("terminal") and not mensagem.has("sessao"):
 				_finalizar_reinicio()
 				_comemorar.avisar(str(mensagem.get("motivo", "")))
+
+
+func _atualizar_aurora() -> void:
+	if terminal != null and terminal.missao == REVISAO:
+		_atualizar_painel()
 
 
 func _finalizar_reinicio() -> void:
@@ -718,7 +722,7 @@ func _descartar_terminal(bancada: Bancada) -> void:
 
 
 func fala_visivel() -> String:
-	return _fala.text if _caixa.visible else ""
+	return _caixa.texto_visivel()
 
 
 func _criar_pinguim(personagem: String, posicao: Vector2, direcao: int) -> Pinguim:
@@ -752,21 +756,8 @@ func _criar_interface() -> void:
 	_dica.add_theme_color_override("font_color", COR_FOSFORO)
 	_dica.position = Vector2(8, 340)
 	camada.add_child(_dica)
-	_caixa = PanelContainer.new()
-	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color(COR_TELA, 0.92)
-	estilo.border_color = COR_FOSFORO
-	estilo.set_border_width_all(1)
-	estilo.set_content_margin_all(8)
-	_caixa.add_theme_stylebox_override("panel", estilo)
-	_caixa.position = Vector2(40, 280)
-	_caixa.custom_minimum_size = Vector2(560, 0)
-	_fala = Label.new()
-	_fala.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_fala.add_theme_font_size_override("font_size", 10)
-	_fala.add_theme_color_override("font_color", Color("#d5e9c2"))
-	_caixa.add_child(_fala)
-	_caixa.hide()
+	_caixa = CaixaDialogo.new()
+	_caixa.terminou.connect(fechar_fala)
 	camada.add_child(_caixa)
 	_comemorar = Aviso.new()
 	_comemorar.add_theme_color_override("font_color", COR_FOSFORO)

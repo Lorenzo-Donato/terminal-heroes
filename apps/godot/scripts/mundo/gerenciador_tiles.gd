@@ -98,7 +98,18 @@ static func poligono(m: int) -> PackedVector2Array:
 	var direita := meio - (0.0 if m & L else RECUO)
 	var cima := -meio + (0.0 if m & N else RECUO)
 	var baixo := meio - (0.0 if m & S else RECUO)
-	return PackedVector2Array([Vector2(esquerda, cima), Vector2(direita, cima), Vector2(direita, baixo), Vector2(esquerda, baixo)])
+	var pontos := PackedVector2Array()
+	_quina(pontos, Vector2(esquerda, cima), Vector2.DOWN, Vector2.RIGHT, m & (N | O) == 0)
+	_quina(pontos, Vector2(direita, cima), Vector2.LEFT, Vector2.DOWN, m & (N | L) == 0)
+	_quina(pontos, Vector2(direita, baixo), Vector2.UP, Vector2.LEFT, m & (S | L) == 0)
+	_quina(pontos, Vector2(esquerda, baixo), Vector2.RIGHT, Vector2.UP, m & (S | O) == 0)
+	return pontos
+
+
+static func _quina(pontos: PackedVector2Array, vertice: Vector2, antes: Vector2, depois: Vector2, solta: bool) -> void:
+	pontos.append(vertice + antes * 3.0 if solta else vertice)
+	if solta:
+		pontos.append(vertice + depois * 3.0)
 
 
 ## Sorteio estável pela posição: a mesma célula sempre recebe a mesma variação.
