@@ -146,22 +146,33 @@ protocolo::EstadoMissao SessoesDeMissao::validar(const std::string& missao) {
         throw std::runtime_error("checkpoint em recuperação / checkpoint restore in progress");
     }
     const missao::ResultadoValidacao r = missao::validar(lab, m);
-    const auto erro = r.completa && !campanha_.empty() ? confirmarCheckpoint(lab, m) : std::string{};
-    return {r.objetivos, r.completa && erro.empty(), r.observados, r.sondas, erro};
+    const auto checkpoint = r.completa && !campanha_.empty() ? consultarCheckpoint(m) : std::optional(std::string{});
+    return {r.objetivos, r.completa && checkpoint && checkpoint->empty(), r.observados, r.sondas,
+            checkpoint.value_or(""), !checkpoint};
 }
 
-std::string SessoesDeMissao::confirmarCheckpoint(laboratorio::LaboratorioPodman& lab, const missao::Manifesto& m) {
+std::optional<std::string> SessoesDeMissao::consultarCheckpoint(const missao::Manifesto& m) {
     using Relogio = std::chrono::steady_clock;
-    {
-        const std::lock_guard trava(travaMarcos_);
-        if (const auto it = marcos_.find(m.nome); it != marcos_.end()) {
-            if (it->second.confirmado || Relogio::now() < it->second.tentarDepois) {
-                return it->second.erro;
-            }
+    const std::lock_guard trava(travaMarcos_);
+    auto& marco = marcos_[m.nome];
+    if (marco.gravacao.valid()) {
+        if (marco.gravacao.wait_for(0s) != std::future_status::ready) {
+            return {};
         }
+        marco.erro = marco.gravacao.get();
+        marco.confirmado = marco.erro.empty();
+        marco.tentarDepois = Relogio::now() + 10s;
     }
-    MarcoConclusao marco;
+    if (marco.confirmado || Relogio::now() < marco.tentarDepois) {
+        return marco.erro;
+    }
+    marco.gravacao = std::async(std::launch::async, [this, nome = m.nome] { return produzirCheckpoint(missaoDe(nome)); });
+    return {};
+}
+
+std::string SessoesDeMissao::produzirCheckpoint(const missao::Manifesto& m) {
     try {
+        auto lab = laboratorioDe(m);
         const auto arquivo = capturarArquivos(lab);
         const auto nome = "th-c-" + campanha_ + "-verificacao-" + m.laboratorio.substr(3);
         laboratorio::LaboratorioPodman copia(executor_, terminais_,
@@ -170,24 +181,32 @@ std::string SessoesDeMissao::confirmarCheckpoint(laboratorio::LaboratorioPodman&
             throw std::runtime_error("a cópia não cumpriu os objetivos / checkpoint did not meet the objectives");
         }
         processo::gravarCheckpoint(lab.nome(), arquivo);
-        marco.confirmado = true;
+        return {};
     } catch (const std::exception& erro) {
-        marco.erro = erro.what();
-        marco.tentarDepois = Relogio::now() + 10s;
+        return erro.what();
     }
-    const std::lock_guard trava(travaMarcos_);
-    marcos_[m.nome] = marco;
-    return marco.erro;
+}
+
+void SessoesDeMissao::terminarCheckpoint(const std::string& missao) {
+    std::future<std::string> gravacao;
+    {
+        const std::lock_guard trava(travaMarcos_);
+        auto marco = marcos_.extract(missao);
+        if (!marco.empty()) {
+            gravacao = std::move(marco.mapped().gravacao);
+        }
+    }
+    // Impossível publicar o checkpoint antigo depois de apagar os arquivos do reset.
+    if (gravacao.valid()) { gravacao.wait(); }
 }
 
 void SessoesDeMissao::reiniciar(const std::string& missao) {
     const missao::Manifesto& m = missaoDe(missao);
+    terminarCheckpoint(missao);
     auto lab = laboratorioDe(m);
     lab.reiniciar();
     missao::preparar(lab, m);
     if (!campanha_.empty()) {
-        const std::lock_guard trava(travaMarcos_);
-        marcos_.erase(missao);
         processo::apagarCheckpoint(lab.nome());
     }
 }

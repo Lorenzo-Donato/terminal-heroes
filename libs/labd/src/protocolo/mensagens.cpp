@@ -307,6 +307,9 @@ std::string mensagemValidacao(std::string_view missao, const EstadoMissao& estad
     if (!estado.erroCheckpoint.empty()) {
         resposta["erro_checkpoint"] = estado.erroCheckpoint;
     }
+    if (estado.checkpointPendente) {
+        resposta["checkpoint_pendente"] = true;
+    }
     return resposta.dump(-1, ' ', false, json::error_handler_t::replace);
 }
 

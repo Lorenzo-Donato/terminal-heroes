@@ -529,6 +529,9 @@ func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
 		if estado["completa"]:
 			bancada.dica = ""
 			concluir_missao(missao)
+		elif estado.get("checkpoint_pendente") == true:
+			bancada.validar_em = maxf(bancada.validar_em, 1.0)
+			_comemorar.destacar(Configuracoes.texto("Guardando os arquivos da missão…", "Saving mission files…"))
 		elif estado.has("erro_checkpoint"):
 			_comemorar.destacar(Configuracoes.texto(
 				"Objetivos cumpridos. Falhou ao guardar os arquivos do laboratório. Confira o espaço e valide novamente.",
