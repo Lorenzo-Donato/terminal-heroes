@@ -516,7 +516,7 @@ func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
 	if missao == _reiniciando or str(estado.get("missao", "")) != missao:
 		return
 	var objetivos: Array = bancada.contexto.get("objetivos", [])
-	if not _validacao_valida(estado, objetivos.size()):
+	if not EstadoObjetivos.validacao_valida(estado, objetivos.size()):
 		return
 	var novos := bancada.objetivos.atualizar(estado["objetivos"], estado.get("observados", []))
 	if bancada == _bancada:
@@ -525,29 +525,16 @@ func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
 		for i in novos:
 			_comemorar.avisar("✓ " + str(objetivos[i]))
 			_ao_evento(EventosMissao.Evento.new(missao, EventosMissao.Gatilho.OBJETIVO_CONCLUIDO, i))
-	if estado["completa"] and (missao == REVISAO or missao in Campanha.MISSOES) and not progresso.completa(missao):
-		bancada.dica = ""
-		concluir_missao(missao)
+	if (missao == REVISAO or missao in Campanha.MISSOES) and not progresso.completa(missao):
+		if estado["completa"]:
+			bancada.dica = ""
+			concluir_missao(missao)
+		elif estado.has("erro_checkpoint"):
+			_comemorar.destacar(Configuracoes.texto(
+				"Objetivos cumpridos. Falhou ao guardar os arquivos do laboratório. Confira o espaço e valide novamente.",
+				"Objectives met. Could not save the lab files. Check available space and validate again."))
 	if bancada == _bancada:
 		_atualizar_painel()
-
-
-## Confere o que veio do labd antes de emitir eventos ou alterar o save.
-static func _validacao_valida(estado: Dictionary, quantidade: int) -> bool:
-	var cumpridos: Variant = estado.get("objetivos")
-	var completa: Variant = estado.get("completa")
-	if not completa is bool or not _lista_booleana(cumpridos, quantidade):
-		return false
-	if completa and (quantidade == 0 or cumpridos.has(false)):
-		return false
-	if not estado.has("observados"):
-		return true
-	var observados: Variant = estado["observados"]
-	return _lista_booleana(observados, quantidade) and (not completa or not observados.has(false))
-
-
-static func _lista_booleana(valores: Variant, quantidade: int) -> bool:
-	return valores is Array and valores.size() == quantidade and valores.all(func(v: Variant) -> bool: return v is bool)
 
 
 ## Guarda a conquista e aplica os eventos da campanha quando for uma missão do CRT.

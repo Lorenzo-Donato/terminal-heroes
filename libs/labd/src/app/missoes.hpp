@@ -8,8 +8,10 @@
 #include "protocolo/servidor.hpp"
 
 #include <functional>
+#include <chrono>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <string>
 
 // Liga missões a laboratórios pelos manifestos de content/missions (ADR 0006), embutidos no labd na
@@ -36,11 +38,20 @@ public:
 
 private:
     laboratorio::LaboratorioPodman laboratorioDe(const missao::Manifesto& m);
+    std::string confirmarCheckpoint(laboratorio::LaboratorioPodman& lab, const missao::Manifesto& m);
+
+    struct MarcoConclusao {
+        bool confirmado = false;
+        std::chrono::steady_clock::time_point tentarDepois{};
+        std::string erro;
+    };
 
     nucleo::ExecutorDeProcessos& executor_;
     nucleo::AbridorDeTerminais& terminais_;
     FabricaDeEmuladores emuladores_;
     std::string campanha_;
+    std::mutex travaMarcos_;
+    std::map<std::string, MarcoConclusao> marcos_;
 };
 
 } // namespace th::app

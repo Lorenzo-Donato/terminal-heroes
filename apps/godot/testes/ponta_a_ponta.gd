@@ -178,7 +178,8 @@ func _editar_e_revisar(e: Estacao, edicao: TerminalVivo, revisao: TerminalVivo) 
 	_digitar_em(edicao, "test \"$(id -un)\" = penguin && cd /srv/antenas && " +
 		"! touch revisao/tentativa 2>/dev/null && cp listar.sh entrega/ && " +
 		"sed -i s/pendente/ativa/ entrega/listar.sh && echo EDICAO-$((6*7))")
-	if not await _esperar(func() -> bool: return edicao.texto_visivel().contains("\nEDICAO-42"), "conta, permissões e script corrigido"):
+	if not await _esperar(func() -> bool: return edicao.texto_visivel().split("\n").has("EDICAO-42"),
+			"conta, permissões e script corrigido", edicao.texto_visivel):
 		return false
 	edicao.validar()
 	if not await _esperar(func() -> bool: return e._lista_objetivo.text.count("✓") == 1, "validação parcial"):
@@ -195,12 +196,14 @@ func _editar_e_revisar(e: Estacao, edicao: TerminalVivo, revisao: TerminalVivo) 
 		return false
 	_digitar_em(revisao, "test \"$(id -un)\" = visitante && cd /srv/antenas && " +
 		"! touch entrega/tentativa 2>/dev/null && sh entrega/listar.sh > revisao/relatorio.txt && echo REVISAO-$((6*7))")
-	if not await _esperar(func() -> bool: return revisao.texto_visivel().contains("\nREVISAO-42"), "conta, permissões e relatório de revisão"):
+	if not await _esperar(func() -> bool: return revisao.texto_visivel().split("\n").has("REVISAO-42"),
+			"conta, permissões e relatório de revisão", revisao.texto_visivel):
 		return false
 	revisao.validar()
 	e.sair_do_terminal()
 	e.abrir_terminal(Estacao.REVISAO, "pc-edicao")
-	if not await _esperar(func() -> bool: return e.progresso.completa(Estacao.REVISAO), "concluir com o PC de Revisão escondido"):
+	if not await _esperar(func() -> bool: return e.progresso.completa(Estacao.REVISAO),
+			"concluir com o PC de Revisão escondido", func() -> String: return e._comemorar.text):
 		return false
 	if edicao.sessao != sessao_edicao or not edicao.texto_visivel().contains("EDICAO-42") or not Progresso.carregar(_arquivo_dupla).completa(Estacao.REVISAO):
 		_terminar(false, "o PTY de edição perdeu a saída ou a conquista não foi salva")
@@ -322,11 +325,13 @@ func _testar_so_descarte() -> void:
 		await _testar_descarte(e)
 
 
-func _esperar(condicao: Callable, descricao: String) -> bool:
+func _esperar(condicao: Callable, descricao: String, diagnostico := Callable()) -> bool:
 	_checkpoint = descricao
 	var limite := Time.get_ticks_msec() + 30000
 	while not condicao.call():
 		if Time.get_ticks_msec() > limite:
+			if diagnostico.is_valid():
+				descricao += "\n" + str(diagnostico.call())
 			_terminar(false, "prazo esgotado: " + descricao)
 			return false
 		await process_frame

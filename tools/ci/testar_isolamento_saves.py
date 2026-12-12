@@ -97,6 +97,23 @@ def conferir_recuperacao(nome):
     assert podman("exec", nome, "test", "-e", "/home/penguin/grande", check=False).returncode == 1
 
 
+def conferir_checkpoint_automatico(cliente, sessao, nome, estado):
+    arquivo = Path(estado) / "terminal-heroes-checkpoints" / f"{nome}.tar"
+    podman("exec", nome, "truncate", "-s", "33M", "/home/penguin/grande")
+    cliente.enviar(tipo="validar", missao="who-am-i", sessao=sessao)
+    resposta = cliente.esperar("validacao")
+    assert all(resposta["objetivos"]) and not resposta["completa"], resposta
+    assert resposta.get("erro_checkpoint") and not arquivo.exists(), resposta
+    podman("exec", nome, "rm", "/home/penguin/grande")
+    fim = time.monotonic() + 25
+    while not resposta["completa"]:
+        assert time.monotonic() < fim, f"checkpoint não foi publicado: {resposta}"
+        cliente.enviar(tipo="validar", missao="who-am-i", sessao=sessao)
+        resposta = cliente.esperar("validacao")
+    assert arquivo.is_file(), "conclusão chegou antes do checkpoint durável"
+    assert "erro_checkpoint" not in resposta, resposta
+
+
 def main(labd, estado):
     campanhas = [secrets.token_hex(16) for _ in range(3)]
     nomes = [f"th-c-{c}-who-am-i" for c in campanhas]
@@ -116,9 +133,7 @@ def main(labd, estado):
         while podman("exec", nomes[0], "test", "-f", "/home/penguin/uid.txt", check=False).returncode:
             assert time.monotonic() < fim, "comando não chegou ao PTY"
             time.sleep(0.1)
-        a.enviar(tipo="validar", missao="who-am-i", sessao=sessao_a)
-        entrega = a.esperar("validacao")
-        assert entrega["completa"], f"A não validou a entrega: {entrega}"
+        conferir_checkpoint_automatico(a, sessao_a, nomes[0], estado)
         b.enviar(tipo="validar", missao="who-am-i")
         assert not b.esperar("validacao")["completa"], "B herdou a conquista de A"
         assert podman("exec", nomes[1], "test", "-e", "/home/penguin/resposta.txt", check=False).returncode == 1
@@ -189,6 +204,8 @@ def main(labd, estado):
             item.fechar()
         for nome in nomes:
             podman("rm", "--force", "--time=0", nome, check=False)
+        for campanha in campanhas:
+            podman("rm", "--force", "--time=0", f"th-c-{campanha}-verificacao-who-am-i", check=False)
 
 
 if __name__ == "__main__":

@@ -27,18 +27,43 @@ void exigirSucesso(const nucleo::ResultadoProcesso& resultado, const char* mensa
     }
 }
 
-void restaurar(laboratorio::LaboratorioPodman& lab, std::string arquivo, bool existe) {
-    processo::marcarRestauracao(lab.nome(), true);
-    if (existe) { lab.reiniciar(); }
-    else { lab.criar(); }
+void extrairArquivos(laboratorio::LaboratorioPodman& lab, const std::string& arquivo) {
     // Aplica inclusive exclusões do jogador. A raiz continua somente leitura.
     exigirSucesso(lab.executar({"root", {"find", "/home", "/srv", "-xdev", "-mindepth", "1", "-delete"},
                                {}, 30s, laboratorio::limiteSaidaPadrao, true}),
                   "não limpou áreas de trabalho / cannot clear workspace");
     exigirSucesso(lab.executar({"root", {"tar", "--extract", "--file=-", "--directory=/",
                                          "--acls", "--numeric-owner", "--same-permissions"},
-                               std::move(arquivo), 30s, laboratorio::limiteSaidaPadrao, true}),
+                               arquivo, 30s, laboratorio::limiteSaidaPadrao, true}),
                   "não restaurou checkpoint / cannot restore checkpoint");
+}
+
+std::string capturarArquivos(laboratorio::LaboratorioPodman& lab) {
+    auto resultado = lab.executar({"root", {"tar", "--create", "--file=-", "--directory=/",
+                                            "--acls", "--numeric-owner", "--one-file-system", "home", "srv"},
+                                   {}, 30s, processo::limiteCheckpoint, true});
+    exigirSucesso(resultado, "não capturou checkpoint / cannot capture checkpoint (limit 32 MiB)");
+    return std::move(resultado.saida);
+}
+
+bool conferirCopia(laboratorio::LaboratorioPodman& copia, const missao::Manifesto& m, const std::string& arquivo) {
+    copia.reiniciar();
+    try {
+        extrairArquivos(copia, arquivo);
+        const bool completa = missao::validar(copia, m).completa;
+        copia.remover();
+        return completa;
+    } catch (...) {
+        try { copia.remover(); } catch (...) { /* a próxima validação tenta remover novamente */ }
+        throw;
+    }
+}
+
+void restaurar(laboratorio::LaboratorioPodman& lab, const std::string& arquivo, bool existe) {
+    processo::marcarRestauracao(lab.nome(), true);
+    if (existe) { lab.reiniciar(); }
+    else { lab.criar(); }
+    extrairArquivos(lab, arquivo);
     processo::marcarRestauracao(lab.nome(), false);
 }
 
@@ -48,7 +73,7 @@ void prepararLaboratorio(laboratorio::LaboratorioPodman& lab, const missao::Mani
     if (existe && lab.rodando() && !pendente) { return; }
     if (campanha) {
         if (auto arquivo = processo::lerCheckpoint(lab.nome())) {
-            restaurar(lab, std::move(*arquivo), existe);
+            restaurar(lab, *arquivo, existe);
             return;
         }
         if (existe || pendente) {
@@ -121,7 +146,38 @@ protocolo::EstadoMissao SessoesDeMissao::validar(const std::string& missao) {
         throw std::runtime_error("checkpoint em recuperação / checkpoint restore in progress");
     }
     const missao::ResultadoValidacao r = missao::validar(lab, m);
-    return {r.objetivos, r.completa, r.observados, r.sondas};
+    const auto erro = r.completa && !campanha_.empty() ? confirmarCheckpoint(lab, m) : std::string{};
+    return {r.objetivos, r.completa && erro.empty(), r.observados, r.sondas, erro};
+}
+
+std::string SessoesDeMissao::confirmarCheckpoint(laboratorio::LaboratorioPodman& lab, const missao::Manifesto& m) {
+    using Relogio = std::chrono::steady_clock;
+    {
+        const std::lock_guard trava(travaMarcos_);
+        if (const auto it = marcos_.find(m.nome); it != marcos_.end()) {
+            if (it->second.confirmado || Relogio::now() < it->second.tentarDepois) {
+                return it->second.erro;
+            }
+        }
+    }
+    MarcoConclusao marco;
+    try {
+        const auto arquivo = capturarArquivos(lab);
+        const auto nome = "th-c-" + campanha_ + "-verificacao-" + m.laboratorio.substr(3);
+        laboratorio::LaboratorioPodman copia(executor_, terminais_,
+            {nome, std::string(laboratorio::imagemPadrao), {}, m.host});
+        if (!conferirCopia(copia, m, arquivo)) {
+            throw std::runtime_error("a cópia não cumpriu os objetivos / checkpoint did not meet the objectives");
+        }
+        processo::gravarCheckpoint(lab.nome(), arquivo);
+        marco.confirmado = true;
+    } catch (const std::exception& erro) {
+        marco.erro = erro.what();
+        marco.tentarDepois = Relogio::now() + 10s;
+    }
+    const std::lock_guard trava(travaMarcos_);
+    marcos_[m.nome] = marco;
+    return marco.erro;
 }
 
 void SessoesDeMissao::reiniciar(const std::string& missao) {
@@ -130,6 +186,8 @@ void SessoesDeMissao::reiniciar(const std::string& missao) {
     lab.reiniciar();
     missao::preparar(lab, m);
     if (!campanha_.empty()) {
+        const std::lock_guard trava(travaMarcos_);
+        marcos_.erase(missao);
         processo::apagarCheckpoint(lab.nome());
     }
 }
@@ -140,10 +198,6 @@ void SessoesDeMissao::salvarCheckpoint(const std::string& missao) {
     if (processo::restauracaoPendente(lab.nome())) {
         throw std::runtime_error("checkpoint em recuperação / checkpoint restore in progress");
     }
-    const auto resultado = lab.executar({"root", {"tar", "--create", "--file=-", "--directory=/",
-                                                 "--acls", "--numeric-owner", "--one-file-system", "home", "srv"},
-                                         {}, 30s, processo::limiteCheckpoint, true});
-    exigirSucesso(resultado, "não capturou checkpoint / cannot capture checkpoint (limit 32 MiB)");
-    processo::gravarCheckpoint(lab.nome(), resultado.saida);
+    processo::gravarCheckpoint(lab.nome(), capturarArquivos(lab));
 }
 } // namespace th::app
