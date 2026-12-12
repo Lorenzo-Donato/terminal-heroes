@@ -1,0 +1,93 @@
+{
+  "estacao": {
+    "aurora.amostra": "Aurora · A amostra passou. Programei o awk para imprimir a primeira coluna só quando a segunda indica ativa. A amostra retornou costa. Agora corrija a cópia em Edição para funcionar com qualquer inventário.",
+    "aurora.andando": "Aurora · Vou até a minha bancada preparar um teste para você.",
+    "aurora.aguardando": "Aurora · Já estou na bancada. Abra a bancada de Edição para iniciarmos o laboratório.",
+    "aurora.indisponivel": "Aurora · Ainda não consegui confirmar o teste da amostra. Confira se a bancada de Edição está conectada.",
+    "aurora.painel.editar": "Leia /srv/antenas/listar.sh. Corrija uma cópia em entrega/.",
+    "aurora.painel.revisar": "Na Revisão, rode a entrega e grave revisao/relatorio.txt.",
+    "aurora.revisar": "Aurora · Seu script passou na revisão da amostra. Troque para a bancada de Revisão e gere o relatório com a lista real.",
+    "aurora.testando": "Aurora · Estou conferindo a amostra com awk. Na bancada de Edição você pode ler /srv/antenas/listar.sh enquanto isso.",
+    "aberta.painel": "ACESSO LIBERADO. A luz está verde.",
+    "aberta.porta": "Aberta. Dá para passar.",
+    "aurora.entregue": "Aurora · Engenharia de operações\nRecebi o relatório. A lista das antenas ativas está conferida e as duas contas assinaram a entrega.",
+    "aurora.inicio": "Aurora · Engenharia de operações\nDeixei um script em /srv/antenas/listar.sh. Na bancada de Edição, copie-o para entrega/ e corrija o filtro para listar as antenas ativas. Na bancada de Revisão, execute a cópia e grave a saída em revisao/relatorio.txt. O roteiro está em /srv/antenas/LEIA-ME.txt.",
+    "bancada.pc-edicao": "Edição",
+    "bancada.pc-revisao": "Revisão",
+    "dica.aurora": "E: conversar com Aurora",
+    "dica.crt": "E: usar o terminal",
+    "dica.npc": "E: conversar",
+    "dica.painel": "E: ler o painel",
+    "dica.pc-edicao": "E: usar a bancada de Edição",
+    "dica.pc-revisao": "E: usar a bancada de Revisão",
+    "dica.porta": "E: abrir a porta",
+    "dica.radio": "E: consultar o rádio",
+    "fala.painel": "O painel pisca: ACESSO NEGADO. O controlador não consegue ler a configuração.",
+    "fala.porta": "Trancada. Uma placa diz: \"Sala do servidor. Só com permissão.\"",
+    "fim": "Você terminou tudo o que a estação precisava! Quer treinar de novo? O CRT abre a Permission Gate, e R na pausa reinicia a missão."
+  },
+  "pedagogia": {
+    "who-am-i": {
+      "entrada": "Digite cat bem-vindo.txt e pressione Enter para ler a mensagem da base. Use whoami e id para descobrir sua identidade.",
+      "conceitos": "O shell interpreta o que você digita. O prompt avisa que ele está pronto. ~ aponta para sua pasta pessoal. > grava a saída de um comando em um arquivo.",
+      "primeiros_passos": "Primeiro contato\n1. Fora do terminal, mova-se com WASD ou setas. Use E na bancada. F10 volta à estação.\n2. No terminal, digite pwd e aperte Enter. A resposta é o caminho da pasta atual. Um caminho diz onde encontrar algo.\n3. Digite ls e aperte Enter. Ele lista os nomes dos arquivos e pastas. Use cat bem-vindo.txt para ler o arquivo.\n4. Experimente ls pasta-que-nao-existe. O erro quer dizer que esse nome não está na pasta atual. Confira a escrita com ls e tente de novo. Você pode voltar ao exercício a qualquer momento.",
+      "feedback_0": "Você leu uma mensagem e gravou a resposta em um arquivo que a base consegue ler.",
+      "feedback_1": "O nome da conta ajuda a identificar quem está usando o shell.",
+      "feedback_2": "O UID é o número que o Linux usa para identificar a conta, independentemente do nome."
+    },
+    "forgotten-manual": {
+      "entrada": "Comece com man ls. Pressione g para voltar ao topo, pesquise /all com Enter e use n para seguir até a opção que lista nomes ocultos em ~/arquivo.",
+      "conceitos": "Nomes que começam com ponto ficam ocultos na listagem comum. wc conta linhas, sort põe linhas em ordem e > guarda um resultado sem copiar à mão.",
+      "programas": "Dentro de man ou less: ↑/↓ movem uma linha, PgUp/PgDn movem uma página, /palavra + Enter procura, n repete e q sai. Shift+PgUp no shell percorre o histórico do terminal. Ctrl+Shift+F procura nesse histórico.\n\nPrática opcional: abra vi ~/rascunho.txt. Pressione i para inserir, escreva uma nota sobre o manual, pressione Esc e digite :wq seguido de Enter para salvar e sair. Confira com cat ~/rascunho.txt. :q! sai descartando a edição atual.",
+      "feedback_0": "O manual mostrou uma opção para encontrar arquivos que a listagem comum omite.",
+      "feedback_1": "Você guardou uma contagem que o Linux calculou a partir do registro.",
+      "feedback_2": "Você pôde ordenar o resultado e manter a lista original."
+    },
+    "home-for-everything": {
+      "entrada": "Liste ~/bagunca para reconhecer os arquivos. Crie os destinos antes de mover as fotos e notas.",
+      "conceitos": "mkdir cria pastas, mv muda o caminho de um arquivo e padrões como *.png selecionam nomes. Confira o que um padrão alcança antes de usar rm.",
+      "feedback_0": "A estrutura de pastas agora tem um destino para cada tipo de arquivo.",
+      "feedback_1": "Você moveu as imagens sem precisar nomear cada arquivo.",
+      "feedback_2": "O mesmo padrão de trabalho se aplica às notas.",
+      "feedback_3": "Você removeu apenas o conjunto de arquivos temporários."
+    },
+    "before-the-storm": {
+      "entrada": "Confirme onde estão os mapas e o diário. O destino do backup é /srv/backup.",
+      "conceitos": "Um caminho absoluto começa em /. cd muda sua pasta atual e pwd mostra onde você está. cp preserva o original, inclusive ao usar a opção recursiva para copiar uma pasta.",
+      "feedback_0": "Você copiou a pasta com a sua estrutura.",
+      "feedback_1": "A cópia do diário já pode ser lida no local de backup.",
+      "feedback_2": "Um caminho absoluto pode ser usado a partir de qualquer pasta.",
+      "feedback_3": "A equipe pode recuperar o backup e continuar trabalhando nos originais."
+    },
+    "silent-radio": {
+      "entrada": "Leia o registro do rádio. Compare os erros com a calibração antes de editar radio.conf.",
+      "conceitos": "grep filtra linhas e | leva a saída de um comando para a entrada de outro. Faça uma alteração pequena na configuração e confira o estado do rádio.",
+      "programas": "O less ajuda a ler arquivos longos: setas ou PgUp/PgDn para navegar, / para procurar e q para voltar ao shell. Se preferir um editor com os atalhos escritos na tela, use nano.",
+      "feedback_0": "Agora o arquivo contém apenas o que interessa ao diagnóstico.",
+      "feedback_1": "A contagem transforma o registro em algo que dá para comparar.",
+      "feedback_2": "Você identificou o equipamento que deve ser investigado primeiro.",
+      "feedback_3": "A correção de frequência preservou as outras configurações do rádio."
+    },
+    "permission-gate": {
+      "entrada": "Inspecione a configuração e suas permissões. Pense separadamente em quem é dono, quem é do grupo e quem está de fora.",
+      "conceitos": "O Linux decide o acesso pelo usuário, grupos e permissões efetivas. chmod altera os modos e chgrp altera o grupo proprietário. Conceda só o acesso que cada conta precisa.",
+      "feedback_0": "A conta do controlador tem o acesso funcional de que precisa.",
+      "feedback_1": "O mesmo arquivo pode estar acessível à conta certa e protegido de visitantes.",
+      "feedback_2": "Leitura e escrita são permissões independentes.",
+      "feedback_3": "Você fez o reparo sem mudar o conteúdo solicitado pelo controlador."
+    },
+    "two-penguin-review": {
+      "intro": "Aurora precisa de uma listagem de antenas ativas. A estação tem uma bancada de Edição e outra de Revisão.",
+      "entrada": "Em Edição prepare o script. Em Revisão execute a entrega e grave o relatório com a conta visitante.",
+      "conceitos": "Cada bancada tem uma conta e uma sessão próprias no mesmo Linux. O script pode ser lido por outra conta sem conceder acesso de escrita à pasta de entrega.",
+      "feedback_0": "O script de Edição já filtra as antenas por estado.",
+      "feedback_1": "A conta de Revisão confirmou o resultado e publicou o relatório."
+    },
+    "treino": {
+      "titulo": "Treino",
+      "intro": "Este é seu espaço de treino na estação Antarctica.",
+      "entrada": "Experimente pwd, ls e whoami, pressionando Enter depois de cada um.",
+      "conceitos": "O prompt indica que o shell aguarda um comando. Você pode repetir um comando com a seta para cima e interromper um em execução com Ctrl+C."
+    }
+  }
+}

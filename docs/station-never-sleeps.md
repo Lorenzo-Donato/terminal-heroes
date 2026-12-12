@@ -54,8 +54,9 @@ O perfil sintético permaneceu em 0 linhas reconstruídas para 12 atualizações
 - [x] Bloquear duas instâncias concorrentes da mesma campanha.
 - [x] Proteger campanhas da limpeza genérica e detectar perda do tmpfs sem reset implícito.
 - [x] Checkpoint manual limitado com restauração após parar o laboratório, escrita atômica, permissões e autoria preservadas.
-- [ ] Checkpoints automáticos a partir do jogo.
-- [ ] Sincronização entre confirmação do checkpoint, conquistas e consequências do mundo; recuperação após falhas de escrita, queda do labd e reinício do WSL.
+- [x] Checkpoints automáticos do trabalho parcial e de edições pós-conclusão.
+- [x] Conquista confirmada após publicar o checkpoint validado. Recuperação testada após falha de escrita, queda do labd e interrupção de reset.
+- [ ] Repetir a verificação após reinicialização do WSL no Windows.
 - [x] Comando explícito de descarte no labd, com trava, seleção por identidade, inspeção e regressão real de preservação de outro slot.
 - [x] Integrar descarte à interface com fila em disco e execução assíncrona.
 - [ ] Migração assistida do Linux legado.
@@ -65,4 +66,4 @@ O perfil sintético permaneceu em 0 linhas reconstruídas para 12 atualizações
 - [ ] Missão cooperativa de processos, somente após concluir os fundamentos anteriores.
 - [ ] ABNT2 físico e som audível nos ambientes suportados; benchmarks antes/depois.
 
-Esta etapa entrega a contenção do compartilhamento de laboratórios. A sincronização durável completa, a abstração dos equipamentos, o NPC e a missão nova permanecem pendentes; nenhuma dessas funcionalidades é simulada.
+Esta etapa começou com o isolamento dos laboratórios e agora inclui a recuperação de trabalho e de resets interrompidos. A integração completa dos equipamentos e NPCs e a missão cooperativa permanecem no roadmap.

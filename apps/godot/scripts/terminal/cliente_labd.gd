@@ -9,8 +9,6 @@ signal desconectado(motivo: String)
 const LABD_NO_WSL := ".local/share/terminal-heroes/labd"
 const PREPARAR_WSL := "o terminal ainda não foi preparado neste Windows. Rode \"Atualizar Terminal Heroes\" (o instalador) e tente de novo."
 const INSTALAR := "o labd não está instalado. Rode o instalador do Terminal Heroes (instalar.sh) e tente de novo."
-const PREPARAR_WSL_EN := "the terminal has not been set up on this Windows computer. Run the Terminal Heroes updater and try again."
-const INSTALAR_EN := "labd is not installed. Run the Terminal Heroes installer (instalar.sh) and try again."
 
 ## Linhas de histórico por terminal (labd servir --historico). Configuracoes aplica.
 const HISTORICO_PADRAO := 10000
@@ -23,6 +21,8 @@ var _pid := -1
 var _pendente := PackedByteArray()
 var _no_wsl := false
 var _respondeu := false
+var _aceita_encerramento := false
+var _aguardando_encerramento := false
 var _ultima_revisao_validacao := 0
 var campanha := ""
 var progresso_da_campanha: Progresso
@@ -98,22 +98,20 @@ static func _comando_labd(sistema: String, caminho: String, distro: String, argu
 func iniciar(caminho: String = caminho_padrao()) -> bool:
 	encerrar()
 	if progresso_da_campanha != null and not progresso_da_campanha.ainda_no_slot():
-		desconectado.emit(Configuracoes.texto("O save foi substituído ou apagado. Volte ao menu.",
-			"The save was replaced or deleted. Return to the menu."))
+		desconectado.emit(Configuracoes.localizar("O save foi substituído ou apagado. Volte ao menu."))
 		return false
 	_respondeu = false
 	_no_wsl = pelo_wsl(OS.get_name(), caminho)
 	if not _no_wsl and not FileAccess.file_exists(caminho):
-		desconectado.emit(Configuracoes.texto(INSTALAR + " (procurei em " + caminho + ")",
-			INSTALAR_EN + " (searched " + caminho + ")"))
+		desconectado.emit(Configuracoes.localizar(INSTALAR) + Configuracoes.localizar(" (procurei em %s)") % caminho)
 		return false
 	if _no_wsl:
 		OS.set_environment("WSL_UTF8", "1") # os erros do wsl.exe vêm em UTF-16 sem isto
 	var partes := comando(OS.get_name(), caminho, distro_do_wsl(), historico, campanha)
 	var processo := OS.execute_with_pipe(partes[0], partes.slice(1), false)
 	if processo.is_empty():
-		desconectado.emit((Configuracoes.texto(PREPARAR_WSL, PREPARAR_WSL_EN) if _no_wsl else
-			Configuracoes.texto("não foi possível iniciar o labd", "could not start labd")))
+		desconectado.emit((Configuracoes.localizar(PREPARAR_WSL) if _no_wsl else
+			Configuracoes.localizar("não foi possível iniciar o labd")))
 		return false
 	_canal = processo["stdio"]
 	_erros = processo["stderr"]
@@ -144,7 +142,7 @@ func _process(_delta: float) -> void:
 		if not erro.is_empty():
 			motivo += ": " + erro
 		if _no_wsl and not _respondeu:
-			motivo = PREPARAR_WSL + (" (" + erro + ")" if not erro.is_empty() else "")
+			motivo = Configuracoes.localizar(PREPARAR_WSL) + (" (" + erro + ")" if not erro.is_empty() else "")
 		_encerrar(motivo)
 
 
@@ -171,6 +169,8 @@ func _entregar(linha: String) -> void:
 	if mensagem.get("tipo", "") == "validacao" and not _aceitar_revisao(mensagem):
 		return
 	_respondeu = true
+	if mensagem.get("tipo") == "ola":
+		_aceita_encerramento = mensagem.get("encerramento", false) == true
 	mensagem_recebida.emit(mensagem)
 
 
@@ -198,12 +198,31 @@ func _encerrar(motivo: String) -> void:
 ## Encerra o labd, se estiver rodando, sem avisar ninguém.
 func encerrar() -> void:
 	if conectado():
-		OS.kill(_pid)
+		if _aceita_encerramento and _canal != null:
+			enviar(ProtocoloLabd.encerrar())
+		else:
+			OS.kill(_pid)
+	if _canal != null:
+		_canal.close()
 	_canal = null
 	_erros = null
 	_pid = -1
 	_pendente.clear()
 	_ultima_revisao_validacao = 0
+	_aceita_encerramento = false
+
+
+func encerrar_e_aguardar() -> bool:
+	if _aguardando_encerramento:
+		return false
+	_aguardando_encerramento = true
+	var pid := _pid
+	encerrar()
+	var limite := Time.get_ticks_msec() + 35000
+	while pid > 0 and OS.is_process_running(pid) and Time.get_ticks_msec() < limite:
+		await get_tree().process_frame
+	_aguardando_encerramento = false
+	return true
 
 
 func _exit_tree() -> void:

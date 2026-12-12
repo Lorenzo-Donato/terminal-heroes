@@ -8,6 +8,7 @@ const VERSAO := 2
 
 var caminho := ARQUIVO_PADRAO
 var completas: Array[String] = []
+var reinicios_pendentes: Array[String] = []
 ## Identidade da campanha, independente do número do slot e do caminho do save.
 var campanha := Crypto.new().generate_random_bytes(16).hex_encode()
 var identidade_gravada := false
@@ -42,6 +43,11 @@ static func carregar(arquivo: String = ARQUIVO_PADRAO) -> Progresso:
 		for nome in dados["completas"]:
 			if nome is String and not p.completas.has(nome):
 				p.completas.append(nome)
+	if dados is Dictionary and dados.get("reinicios_pendentes") is Array:
+		for nome in dados["reinicios_pendentes"]:
+			if nome is String and (nome in Campanha.MISSOES or nome == "two-penguin-review" or nome == "treino"):
+				if not p.reinicios_pendentes.has(nome):
+					p.reinicios_pendentes.append(nome)
 	return p
 
 
@@ -55,7 +61,27 @@ static func identidade_valida(identidade: String) -> bool:
 
 
 func completa(missao: String) -> bool:
-	return completas.has(missao)
+	return completas.has(missao) and not reinicios_pendentes.has(missao)
+
+
+func solicitar_reinicio(missao: String) -> bool:
+	if reinicios_pendentes.has(missao):
+		return true
+	reinicios_pendentes.append(missao)
+	if salvar():
+		return true
+	reinicios_pendentes.erase(missao)
+	return false
+
+
+func confirmar_reinicio(missao: String) -> bool:
+	var pendente := reinicios_pendentes.has(missao)
+	reinicios_pendentes.erase(missao)
+	if marcar(missao, false):
+		return true
+	if pendente:
+		reinicios_pendentes.append(missao)
+	return false
 
 
 func marcar(missao: String, feita: bool) -> bool:
@@ -81,11 +107,14 @@ func salvar() -> bool:
 		push_warning("não deu para salvar o progresso em %s" % caminho)
 		return false
 	var agora := Time.get_datetime_string_from_system()
-	arquivo.store_string(JSON.stringify({"versao": VERSAO, "campanha": campanha, "completas": completas, "atualizado": agora}, "\t") + "\n")
+	var dados := {"versao": VERSAO, "campanha": campanha, "completas": completas,
+		"atualizado": agora, "reinicios_pendentes": reinicios_pendentes}
+	arquivo.store_string(JSON.stringify(dados, "\t") + "\n")
 	arquivo.flush()
 	var erro := arquivo.get_error()
 	arquivo.close()
 	if erro != OK:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporario))
 		return false
 	var salvo := DirAccess.rename_absolute(ProjectSettings.globalize_path(temporario), ProjectSettings.globalize_path(caminho)) == OK
 	if salvo:

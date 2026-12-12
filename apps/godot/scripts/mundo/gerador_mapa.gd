@@ -335,7 +335,7 @@ func _mobiliar(mapa: Mapa) -> void:
 	mapa.npc = Vector2i(re.end.x - 3, re.position.y + 2)
 	var laboratorio := mapa.sala("laboratorio")
 	if not laboratorio.is_empty():
-		for bancada in ["pc-edicao", "pc-revisao", ""]:
+		for bancada in ["pc-edicao", "pc-revisao", "pc-aurora"]:
 			_encostar(mapa, laboratorio, "terminal", bancada)
 		_encostar(mapa, laboratorio, "radio", "radio")
 		var sala: Rect2i = laboratorio["rect"]

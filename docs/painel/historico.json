@@ -12,5 +12,12 @@
     "funcoes": 776,
     "ccn_medio": 2.8,
     "verificacoes": 500
+  },
+  {
+    "data": "2026-12-12",
+    "linhas": 3853,
+    "funcoes": 1035,
+    "ccn_medio": 2.95,
+    "verificacoes": 579
   }
 ]

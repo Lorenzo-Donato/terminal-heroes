@@ -29,31 +29,10 @@ const ESPIAR_SEGUNDOS := 10.0
 ## Espera depois de um Enter antes de conferir os objetivos (o comando precisa terminar).
 const ESPERA_VALIDAR := 0.7
 
-const FALAS := {
-	"porta": "Trancada. Uma placa diz: \"Sala do servidor. Só com permissão.\"",
-	"painel": "O painel pisca: ACESSO NEGADO. O controlador não consegue ler a configuração.",
-}
-const FALAS_ABERTA := {
-	"porta": "Aberta. Dá para passar.",
-	"painel": "ACESSO LIBERADO. A luz está verde.",
-}
-const REVISAO := "two-penguin-review"
-const TITULO_REVISAO := "Revisão em Dupla"
-const FALA_AURORA := "Aurora · Engenharia de operações\nDeixei um script em /srv/antenas/listar.sh. Na bancada de Edição, copie-o para entrega/ e corrija o filtro para listar as antenas ativas. Na bancada de Revisão, execute a cópia e grave a saída em revisao/relatorio.txt. O roteiro está em /srv/antenas/LEIA-ME.txt."
-const FALA_AURORA_ENTREGUE := "Aurora · Engenharia de operações\nRecebi o relatório. A lista das antenas ativas está conferida e as duas contas assinaram a entrega."
-const BANCADAS_REVISAO := {"pc-edicao": "Edição", "pc-revisao": "Revisão"}
+const REVISAO := Campanha.REVISAO
+const BANCADAS_REVISAO := ["pc-edicao", "pc-revisao"]
+const TITULO_REVISAO := Campanha.TITULO_REVISAO
 
-const FALA_FIM := "Você terminou tudo o que a estação precisava! Quer treinar de novo? O CRT abre a Permission Gate, e R na pausa reinicia a missão."
-const DICAS := {
-	"crt": "E: usar o terminal",
-	"npc": "E: conversar",
-	"aurora": "E: conversar com Aurora",
-	"pc-edicao": "E: usar a bancada de Edição",
-	"pc-revisao": "E: usar a bancada de Revisão",
-	"porta": "E: abrir a porta",
-	"painel": "E: ler o painel",
-	"radio": "E: consultar o rádio",
-}
 
 ## Semente do mapa: a mesma semente, a mesma estação.
 @export var semente := 7
@@ -72,18 +51,18 @@ var terreno: TileMapLayer
 var jogador: Pinguim
 var npc: Pinguim
 var aurora: Pinguim
+var _aurora_brain := AuroraBrain.new()
 ## Coisas com que se interage: nome, ponto (centro da célula) e dica.
 var interativos: Array[Dictionary] = []
 var roteador := RoteadorEntrada.new()
 class Bancada:
 	var terminal: TerminalVivo
 	var contexto: Dictionary = {}
-	var objetivos := EstadoObjetivos.new()
-	var proxima_dica := 0
-	var dica := ""
+	var estudo: ContextoPedagogico
 	var validar_em := -1.0
 
 var _bancadas: Dictionary[String, Bancada] = {}
+var _estudos: Dictionary[String, ContextoPedagogico] = {}
 var _bancada: Bancada
 ## O terminal selecionado. As demais bancadas continuam com suas sessões no mesmo labd.
 var terminal: TerminalVivo:
@@ -91,16 +70,13 @@ var terminal: TerminalVivo:
 		return _bancada.terminal if _bancada != null else null
 var _cliente_labd: ClienteLabd
 var _radio := RadioEstacao.new()
-var objetivo: PanelContainer
+var objetivo: PainelPedagogico
 var _dica: Label
 var _caixa: PanelContainer
 var _fala: Label
 var _camada_terminal: CanvasLayer
 var _moldura: Panel
 var _dica_terminal: Label
-var _titulo_objetivo: Label
-var _lista_objetivo: Label
-var _dica_objetivo: Label
 var _pausa: Control
 var progresso: Progresso
 ## A porta do servidor está aberta (a Permission Gate foi concluída).
@@ -138,7 +114,7 @@ func _ready() -> void:
 	_criar_camera()
 	interativos.append({"nome": "npc", "ponto": npc.position, "dica": _dica_interacao("npc")})
 	for info in mapa.objetos:
-		if not str(info["interacao"]).is_empty():
+		if info["interacao"] not in ["", AuroraBrain.COMPUTADOR]:
 			interativos.append({"nome": info["interacao"], "ponto": centro(info["celula"]), "dica": _dica_interacao(info["interacao"])})
 	_criar_interface()
 	_criar_camada_terminal()
@@ -147,7 +123,7 @@ func _ready() -> void:
 	progresso = Progresso.carregar(arquivo_progresso)
 	if not progresso.salvar(): # fixa a identidade antes de qualquer contato com o Linux
 		conectar_terminal = false
-		_comemorar.avisar(Configuracoes.texto("Não foi possível gravar o save. Laboratório indisponível.", "Could not write save. Laboratory unavailable."))
+		_comemorar.avisar(Configuracoes.localizar("Não foi possível gravar o save. Laboratório indisponível."))
 	aplicar_mundo(false)
 	roteador.mudou.connect(_ao_mudar_contexto)
 	get_viewport().size_changed.connect(_ao_redimensionar_tela)
@@ -158,6 +134,11 @@ func _ready() -> void:
 	_cliente_labd.mensagem_recebida.connect(_ao_receber_labd)
 	_cliente_labd.desconectado.connect(func(_motivo: String) -> void: _finalizar_reinicio())
 	add_child(_cliente_labd)
+	_aurora_brain.pinguim = aurora
+	_aurora_brain.cliente = _cliente_labd
+	_aurora_brain.missao = REVISAO
+	_aurora_brain.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(_aurora_brain)
 	_radio.observador.conectar(_cliente_labd, progresso.completa(ObservadorRadio.MISSAO))
 	if conectar_terminal:
 		_aquecer_labd.call_deferred()
@@ -169,7 +150,7 @@ func _aquecer_labd() -> void:
 
 
 static func _dica_interacao(nome: String) -> String:
-	return TraducoesEstacao.dica(nome) if Configuracoes.idioma_ativo == "en" else str(DICAS.get(nome, ""))
+	return Configuracoes.localizar("", "estacao", "dica." + nome)
 
 
 ## A área visível em pixels do jogo: 640x360 em 16:9, mais larga ou mais alta em outras janelas.
@@ -263,6 +244,12 @@ func _input(evento: InputEvent) -> void:
 			sair_do_terminal()
 		"dica":
 			mostrar_dica()
+		"proxima_atividade":
+			abrir_proxima_atividade()
+		"primeiros_passos":
+			alternar_primeiros_passos()
+		"painel_acima", "painel_abaixo":
+			objetivo.rolar(-1 if acao == "painel_acima" else 1)
 		"menu":
 			voltar_ao_menu()
 
@@ -274,6 +261,8 @@ func _ao_mudar_contexto(_anterior: RoteadorEntrada.Contexto, atual: RoteadorEntr
 	get_tree().paused = atual == RoteadorEntrada.Contexto.PAUSA
 	_pausa.visible = atual == RoteadorEntrada.Contexto.PAUSA
 	var no_terminal := roteador.no_terminal()
+	objetivo.proxima.disabled = not no_terminal
+	objetivo.passos.disabled = not no_terminal
 	if terminal != null:
 		if no_terminal and not terminal.visible:
 			terminal.mostrar()
@@ -287,16 +276,16 @@ func _ao_mudar_contexto(_anterior: RoteadorEntrada.Contexto, atual: RoteadorEntr
 		atual == RoteadorEntrada.Contexto.PAUSA and terminal != null and terminal.visible and _moldura.position.y > 0)
 	camera.offset = Vector2(0, roundf(tela().y * ACOPLADO / 2.0)) if acoplado else Vector2.ZERO
 	var painel_no_terminal := no_terminal and (not TerminalVivo.purista or not _tempo_dica.is_stopped())
-	objetivo.visible = tem_objetivo() and (atual == RoteadorEntrada.Contexto.EXPLORACAO or painel_no_terminal)
+	objetivo.visible = not objetivo.titulo.text.is_empty() and (atual == RoteadorEntrada.Contexto.EXPLORACAO or painel_no_terminal)
 	_dica_terminal.visible = not TerminalVivo.purista
-	_dica_terminal.text = Controles.rotulo_funcoes() + Configuracoes.texto(
-		"  dica · estação · tela cheia · pausa  |  Ctrl+Shift+H atalhos",
-		"  hint · station · full screen · pause  |  Ctrl+Shift+H shortcuts")
+	_dica_terminal.text = Controles.rotulo_funcoes() + Configuracoes.localizar("  dica · estação · tela cheia · pausa  |  Ctrl+Shift+H atalhos")
 
 
 ## O interativo mais perto dos pés do jogador, dentro do alcance, ou {}.
 func interativo_perto() -> Dictionary:
-	var indice := mais_proximo(jogador.position, interativos.map(func(i: Dictionary) -> Vector2: return i["ponto"]), ALCANCE)
+	var pontos := interativos.map(func(i: Dictionary) -> Vector2:
+		return aurora.position if i["nome"] == "aurora" else i["ponto"])
+	var indice := mais_proximo(jogador.position, pontos, ALCANCE)
 	return {} if indice < 0 else interativos[indice]
 
 
@@ -333,7 +322,9 @@ func interagir() -> String:
 			_fala.text = fala_do_npc()
 		"aurora":
 			aurora.direcao = Pinguins.direcao_de(jogador.position - aurora.position)
-			_fala.text = TraducoesEstacao.fala_aurora(progresso.completa(REVISAO)) if Configuracoes.idioma_ativo == "en" else (FALA_AURORA_ENTREGUE if progresso.completa(REVISAO) else FALA_AURORA)
+			_fala.text = _aurora_brain.fala(progresso.completa(REVISAO))
+			if conectar_terminal and not progresso.completa(REVISAO):
+				_aurora_brain.iniciar(mapa)
 		"radio":
 			_fala.text = _radio.consultar()
 			if progresso.completa(ObservadorRadio.MISSAO):
@@ -341,7 +332,7 @@ func interagir() -> String:
 			elif missao_atual() == ObservadorRadio.MISSAO:
 				_fala.text += "\n" + GuiaRadio.briefing()
 		_:
-			_fala.text = TraducoesEstacao.fala(nome, porta_aberta) if Configuracoes.idioma_ativo == "en" else (FALAS_ABERTA if porta_aberta else FALAS)[nome]
+			_fala.text = Configuracoes.localizar("", "estacao", ("aberta." if porta_aberta else "fala.") + nome)
 	_caixa.show()
 	roteador.ir(RoteadorEntrada.Contexto.DIALOGO)
 	return nome
@@ -359,39 +350,54 @@ func fala_do_npc() -> String:
 		_fala_pendente = ""
 		return fala
 	if Campanha.concluidas(progresso) == Campanha.MISSOES.size():
-		return Configuracoes.texto(FALA_FIM, TraducoesEstacao.FIM)
+		return Configuracoes.localizar("", "estacao", "fim")
 	var missao := missao_atual()
-	var crt: Bancada = _bancadas.get("crt")
-	if crt != null and crt.terminal.missao == missao:
-		var dica := proxima_dica(crt)
-		if not dica.is_empty():
-			return dica
-	return GuiaRadio.briefing() if missao == ObservadorRadio.MISSAO else Campanha.apresentacao(missao)
+	var estudo := _estudo(missao)
+	var dica := estudo.proxima_dica()
+	if not dica.is_empty():
+		return dica
+	return estudo.introducao()
 
 
-## A lista de dicas do CRT é compartilhada com o pinguim da entrada.
-func proxima_dica(bancada: Bancada) -> String:
-	var dicas: Array = bancada.contexto.get("dicas", [])
-	if dicas.is_empty():
-		return ""
-	var indice := bancada.proxima_dica
-	bancada.proxima_dica = (indice + 1) % dicas.size()
-	return Configuracoes.texto("Dica %d de %d: %s", "Hint %d of %d: %s") % [indice + 1, dicas.size(), dicas[indice]]
+func _estudo(missao: String) -> ContextoPedagogico:
+	if not _estudos.has(missao):
+		_estudos[missao] = ContextoPedagogico.new(missao)
+	return _estudos[missao]
 
 
 ## F1 mostra a próxima dica da bancada em uso.
 func mostrar_dica() -> void:
 	if _bancada == null:
 		return
-	var dica := proxima_dica(_bancada)
-	if dica.is_empty():
-		return
-	_bancada.dica = dica
-	_dica_objetivo.text = dica
-	_dica_objetivo.show()
+	_bancada.estudo.proxima_dica()
 	if TerminalVivo.purista:
 		_tempo_dica.start(ESPIAR_SEGUNDOS)
-	_ao_mudar_contexto(roteador.atual, roteador.atual)
+	_atualizar_painel()
+
+
+func alternar_primeiros_passos() -> void:
+	if terminal == null or terminal.missao != Campanha.MISSOES[0]:
+		return
+	var estudo := _bancada.estudo
+	estudo.primeiros_passos = not estudo.primeiros_passos
+	if TerminalVivo.purista:
+		_tempo_dica.start(ESPIAR_SEGUNDOS)
+	_atualizar_painel()
+	objetivo.leitura.scroll_vertical = 0
+
+
+func proxima_atividade() -> String:
+	return Campanha.seguinte(progresso, terminal.missao) if terminal != null and terminal.identidade == "crt" else ""
+
+
+func abrir_proxima_atividade() -> void:
+	var proxima := proxima_atividade()
+	if proxima.is_empty() or not roteador.no_terminal():
+		return
+	var tela_cheia := roteador.atual == RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA
+	abrir_terminal(proxima)
+	if tela_cheia:
+		roteador.ir(RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA)
 
 
 ## Ctrl+Shift+P no terminal: só o terminal, sem painel nem linha de atalhos (ou de volta). Os
@@ -413,6 +419,12 @@ func fechar_fala() -> void:
 func abrir_terminal(missao: String, identidade := "crt") -> void:
 	if missao == _reiniciando:
 		return
+	if progresso.reinicios_pendentes.has(missao):
+		_enviar_reinicio(missao)
+		_comemorar.avisar(Configuracoes.localizar("Concluindo o reset pendente. Tente abrir a bancada novamente."))
+		return
+	if _bancada != null:
+		_bancada.estudo.rolagem = objetivo.leitura.scroll_vertical
 	var bancada: Bancada = _bancadas.get(identidade)
 	if bancada != null and bancada.terminal.missao != missao:
 		_descartar_terminal(bancada)
@@ -425,12 +437,14 @@ func abrir_terminal(missao: String, identidade := "crt") -> void:
 		_bancada = bancada
 		_tempo_dica.stop()
 		_desenhar_painel()
+		objetivo.leitura.set_deferred("scroll_vertical", bancada.estudo.rolagem)
 	if not roteador.ir(RoteadorEntrada.Contexto.TERMINAL_ACOPLADO):
 		_ao_mudar_contexto(roteador.atual, roteador.atual)
 
 
 func _criar_bancada(missao: String, identidade: String) -> Bancada:
 	var bancada := Bancada.new()
+	bancada.estudo = _estudo(missao)
 	var t: TerminalVivo = CENA_TERMINAL.instantiate()
 	bancada.terminal = t
 	_bancadas[identidade] = bancada
@@ -467,13 +481,13 @@ func sair_do_terminal() -> void:
 func _ao_abrir_missao(contexto: Dictionary, bancada: Bancada) -> void:
 	bancada.contexto = TraducoesMissao.aplicar(bancada.terminal.missao, contexto)
 	bancada.contexto["missao"] = bancada.terminal.missao
-	bancada.objetivos.limpar()
-	bancada.proxima_dica = 0
-	bancada.dica = ""
+	bancada.estudo.receber(bancada.contexto)
 	if bancada == _bancada:
 		_tempo_dica.stop()
 		_atualizar_painel()
 	if contexto.get("validavel", false):
+		if bancada.terminal.missao == REVISAO:
+			_aurora_brain.laboratorio_aberto()
 		bancada.terminal.validar()
 
 
@@ -483,30 +497,11 @@ func _atualizar_painel() -> void:
 
 
 func _desenhar_painel() -> void:
-	var contexto := _bancada.contexto
-	var missao := str(contexto.get("missao", ""))
-	var titulo := str(contexto.get("titulo", ""))
-	var papel := str(contexto.get("papel", ""))
-	if Configuracoes.idioma_ativo == "en":
-		papel = {"Edição": "Editing", "Revisão": "Review"}.get(papel, papel)
-	if not papel.is_empty():
-		titulo += "\n%s · %s" % [papel, contexto.get("usuario", "")]
-	elif titulo.is_empty() and terminal != null and BANCADAS_REVISAO.has(terminal.identidade):
-		titulo = Configuracoes.texto(TITULO_REVISAO, "Two-Penguin Review") + "\n" + (
-			TraducoesEstacao.BANCADAS if Configuracoes.idioma_ativo == "en" else BANCADAS_REVISAO)[terminal.identidade]
-	_titulo_objetivo.text = titulo
-	var objetivos: Array = contexto.get("objetivos", [])
-	var linhas := PackedStringArray()
-	for i in objetivos.size():
-		linhas.append(("✓ " if _bancada.objetivos.cumprido(i) else "• ") + str(objetivos[i]))
-	if not missao.is_empty() and progresso.completa(missao):
-		var parabens := GuiaRadio.conclusao() if missao == ObservadorRadio.MISSAO else (
-			Configuracoes.texto("Relatório entregue a Aurora.", "Report delivered to Aurora.") if missao == REVISAO
-			else Campanha.parabens(missao))
-		linhas.append("\n" + parabens)
-	_lista_objetivo.text = "\n".join(linhas)
-	_dica_objetivo.text = _bancada.dica
-	_dica_objetivo.visible = not _bancada.dica.is_empty()
+	var estudo := _bancada.estudo
+	var completa := progresso.completa(estudo.missao)
+	var identidade := terminal.identidade if terminal != null else ""
+	var orientacao := _aurora_brain.orientacao(identidade) if not identidade.is_empty() and estudo.missao == REVISAO and not completa else ""
+	objetivo.apresentar(estudo, _bancada.contexto, completa, identidade, orientacao, not proxima_atividade().is_empty())
 
 
 func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
@@ -518,35 +513,35 @@ func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
 	var objetivos: Array = bancada.contexto.get("objetivos", [])
 	if not EstadoObjetivos.validacao_valida(estado, objetivos.size()):
 		return
-	var novos := bancada.objetivos.atualizar(estado["objetivos"], estado.get("observados", []))
-	if bancada == _bancada:
+	var estudo := bancada.estudo
+	var novos := estudo.objetivos.atualizar(estado["objetivos"], estado.get("observados", []))
+	var ativo := _bancada != null and _bancada.estudo == estudo
+	if ativo:
 		if not novos.is_empty():
 			_radio.sons.tocar(SonsEstacao.Efeito.OBJETIVO)
 		for i in novos:
-			_comemorar.avisar("✓ " + str(objetivos[i]))
+			_comemorar.avisar(estudo.registrar_objetivo(i))
 			_ao_evento(EventosMissao.Evento.new(missao, EventosMissao.Gatilho.OBJETIVO_CONCLUIDO, i))
 	if (missao == REVISAO or missao in Campanha.MISSOES) and not progresso.completa(missao):
 		if estado["completa"]:
-			bancada.dica = ""
+			estudo.dica = ""
 			concluir_missao(missao)
 		elif estado.get("checkpoint_pendente") == true:
 			bancada.validar_em = maxf(bancada.validar_em, 1.0)
-			_comemorar.destacar(Configuracoes.texto("Guardando os arquivos da missão…", "Saving mission files…"))
+			_comemorar.destacar(Configuracoes.localizar("Guardando os arquivos da missão…"))
 		elif estado.has("erro_checkpoint"):
-			_comemorar.destacar(Configuracoes.texto(
-				"Objetivos cumpridos. Falhou ao guardar os arquivos do laboratório. Confira o espaço e valide novamente.",
-				"Objectives met. Could not save the lab files. Check available space and validate again."))
-	if bancada == _bancada:
+			_comemorar.destacar(Configuracoes.localizar("Objetivos cumpridos. Falhou ao guardar os arquivos do laboratório. Confira o espaço e valide novamente."))
+	if ativo:
 		_atualizar_painel()
 
 
 ## Guarda a conquista e aplica os eventos da campanha quando for uma missão do CRT.
 func concluir_missao(missao: String) -> void:
 	if not progresso.marcar(missao, true):
-		_comemorar.destacar(Configuracoes.texto("Objetivos validados. Não foi possível gravar a conquista.", "Objectives verified. Could not save the achievement."))
+		_comemorar.destacar(Configuracoes.localizar("Objetivos validados. Não foi possível gravar a conquista."))
 		return
-	var titulo := str(Campanha.TITULOS.get(missao, Configuracoes.texto(TITULO_REVISAO, "Two-Penguin Review")))
-	_comemorar.destacar(Configuracoes.texto("★ Missão concluída: %s ★", "★ Mission complete: %s ★") % titulo)
+	var titulo := TraducoesMissao.titulo(missao, str(Campanha.TITULOS.get(missao, TITULO_REVISAO)))
+	_comemorar.destacar(Configuracoes.localizar("★ Missão concluída: %s ★") % titulo)
 	if missao == REVISAO:
 		return
 	npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
@@ -595,25 +590,53 @@ func reiniciar_missao() -> void:
 	if not conectar_terminal:
 		_repor_progresso(missao)
 		return
+	if not progresso.solicitar_reinicio(missao):
+		_comemorar.destacar(Configuracoes.localizar("Não foi possível registrar o reset no save."))
+		return
+	aplicar_mundo(false)
+	_enviar_reinicio(missao)
+
+
+func _enviar_reinicio(missao: String) -> void:
+	if not _reiniciando.is_empty() or not conectar_terminal:
+		return
 	if not _cliente_labd.conectado() and not _cliente_labd.iniciar():
 		return
 	_reiniciando = missao
 	if missao == ObservadorRadio.MISSAO:
 		_radio.observador.preparando(true)
-	if terminal != null and terminal.sessao > 0:
+	if terminal != null and terminal.missao == missao and terminal.sessao > 0:
 		terminal.reiniciar_missao()
 	else:
 		_cliente_labd.enviar(ProtocoloLabd.reiniciar(missao))
 
 
+func _reconciliar_reinicios() -> void:
+	if not progresso.reinicios_pendentes.is_empty():
+		_enviar_reinicio(progresso.reinicios_pendentes[0])
+
+
 func _ao_receber_labd(mensagem: Dictionary) -> void:
+	if mensagem.get("tipo") == "ola":
+		_reconciliar_reinicios()
+		return
+	if mensagem.get("tipo") == "falha_autosave":
+		_comemorar.avisar(Configuracoes.localizar("Falhou ao guardar o trabalho. O jogo vai tentar novamente."))
+		return
+	if _reiniciando != REVISAO:
+		var anterior := _aurora_brain.estado
+		_aurora_brain.observar(mensagem)
+		if anterior != _aurora_brain.estado and terminal != null and terminal.missao == REVISAO:
+			_desenhar_painel()
 	if _reiniciando.is_empty():
 		return
 	match mensagem.get("tipo", ""):
 		"missao_reiniciada":
 			if mensagem.get("missao", "") == _reiniciando:
-				_repor_progresso(_reiniciando)
+				var confirmado := _repor_progresso(_reiniciando)
 				_finalizar_reinicio()
+				if confirmado:
+					_reconciliar_reinicios()
 		"erro":
 			if not mensagem.has("terminal") and not mensagem.has("sessao"):
 				_finalizar_reinicio()
@@ -626,14 +649,17 @@ func _finalizar_reinicio() -> void:
 	_reiniciando = ""
 
 
-func _repor_progresso(missao: String) -> void:
-	if not progresso.marcar(missao, false):
-		_comemorar.destacar(Configuracoes.texto("Não foi possível gravar o progresso após o reset.", "Could not save progress after the reset."))
-		return
+func _repor_progresso(missao: String) -> bool:
+	if missao == REVISAO:
+		_aurora_brain.reiniciar()
+	if not progresso.confirmar_reinicio(missao):
+		_comemorar.destacar(Configuracoes.localizar("Não foi possível gravar o progresso após o reset."))
+		return false
+	_estudo(missao).limpar()
 	aplicar_mundo(false)
-	if _bancada != null and _bancada.contexto.get("missao", "") == missao:
-		_bancada.objetivos.limpar()
+	if _bancada != null and _bancada.estudo.missao == missao:
 		_atualizar_painel()
+	return true
 
 
 ## Os portões e painéis que a missão do CRT destrava (os da sala do servidor).
@@ -726,20 +752,14 @@ func _criar_camada_terminal() -> void:
 	_moldura = interface.get_node("Terminal/Moldura")
 	_dica_terminal = interface.get_node("Terminal/Moldura/Atalhos")
 	objetivo = interface.get_node("Objetivos/Painel")
-	_titulo_objetivo = objetivo.get_node("Coluna/Titulo")
-	_lista_objetivo = objetivo.get_node("Coluna/Lista")
-	_dica_objetivo = objetivo.get_node("Coluna/Dica")
 	_pausa = interface.get_node("Pausa/Fundo")
-	_pausa.get_node("Aviso").text = Configuracoes.texto(
-		"PAUSA\n\nEsc ou %s para voltar\nR para reiniciar a missão\nM para o menu principal (o progresso já está salvo)",
-		"PAUSED\n\nEsc or %s to return\nR to restart the mission\nM for the main menu (progress is saved)") % (
+	_pausa.get_node("Aviso").text = Configuracoes.localizar("PAUSA\n\nEsc ou %s para voltar\nR para reiniciar a missão\nM para salvar e ir ao menu principal") % (
 		"Ctrl+Shift+F12" if Controles.funcoes_com_modificador else "F12")
 	_tempo_dica = interface.get_node("TempoDica")
 	_radio.instalar_interface(interface.get_node("Radio/Aviso"))
 	add_child(interface)
-	objetivo.minimum_size_changed.connect(func() -> void:
-		objetivo.reset_size()
-		_posicionar_objetivo())
+	objetivo.passos.pressed.connect(alternar_primeiros_passos)
+	objetivo.proxima.pressed.connect(abrir_proxima_atividade)
 	_tempo_dica.timeout.connect(func() -> void: _ao_mudar_contexto(roteador.atual, roteador.atual))
 
 
@@ -754,23 +774,12 @@ func _posicionar_terminal(tela_cheia: bool) -> void:
 	# Com objetivos, o terminal cede uma coluna à direita e o painel mora nela: um não cobre o outro.
 	# No modo purista o terminal fica com a largura toda (o painel só aparece com F1, por cima).
 	var purista := TerminalVivo.purista
-	var coluna := objetivo.custom_minimum_size.x + 6.0 if tem_objetivo() and _moldura.visible and not purista else 0.0
-	_posicionar_objetivo()
+	var coluna := objetivo.custom_minimum_size.x + 6.0 if not objetivo.titulo.text.is_empty() and _moldura.visible and not purista else 0.0
+	var topo_painel := topo + 4.0 if _moldura.visible and not purista else 6.0
+	objetivo.posicionar(t, topo_painel, _moldura.visible)
 	if terminal != null:
 		terminal.position = Vector2(2, 2)
 		terminal.size = _moldura.size - Vector2(4 + coluna, 4.0 if purista else 14.0)
-
-
-## Ao crescer com uma dica longa, o painel sobe na própria coluna para caber na tela.
-func _posicionar_objetivo() -> void:
-	var t := tela()
-	var topo := _moldura.position.y + 4.0 if _moldura.visible and not TerminalVivo.purista else 6.0
-	var limite := maxf(0.0, t.y - objetivo.size.y - 4.0)
-	objetivo.position = Vector2(t.x - objetivo.custom_minimum_size.x - 6, minf(topo, limite))
-
-
-func tem_objetivo() -> bool:
-	return not _titulo_objetivo.text.is_empty()
 
 
 ## O painel de objetivos e o texto do terminal não se sobrepõem.
@@ -781,8 +790,10 @@ func objetivo_livre_do_terminal() -> bool:
 	return not area_terminal.intersects(Rect2(objetivo.position, objetivo.size))
 
 
-## Volta à tela inicial. O progresso é salvo a cada missão, então não há nada a perder; a sessão
-## do terminal fecha com a estação (o laboratório continua de onde parou na próxima vez).
+## O labd tem tempo de gravar o trabalho pendente antes de reabrir o menu.
 func voltar_ao_menu() -> void:
+	_pausa.get_node("Aviso").text = Configuracoes.localizar("Guardando o trabalho…")
+	if not await _cliente_labd.encerrar_e_aguardar():
+		return
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://cenas/principal.tscn")

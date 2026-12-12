@@ -1,6 +1,7 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/mundo/aviso.gd" id="1_aviso"]
+[ext_resource type="Script" path="res://scripts/mundo/painel_pedagogico.gd" id="2_painel"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_moldura"]
 bg_color = Color(0.04705882, 0.08627451, 0.07058824, 1)
@@ -42,6 +43,7 @@ visible = false
 custom_minimum_size = Vector2(190, 0)
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_objetivos")
+script = ExtResource("2_painel")
 
 [node name="Coluna" type="VBoxContainer" parent="Objetivos/Painel"]
 layout_mode = 2
@@ -51,18 +53,60 @@ mouse_filter = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.52156863, 0.78039216, 0.54117647, 1)
 theme_override_font_sizes/font_size = 10
+autowrap_mode = 3
 
-[node name="Lista" type="Label" parent="Objetivos/Painel/Coluna"]
+[node name="Atual" type="Label" parent="Objetivos/Painel/Coluna"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.83529412, 0.91372549, 0.76078431, 1)
 theme_override_font_sizes/font_size = 8
 autowrap_mode = 3
 
 [node name="Dica" type="Label" parent="Objetivos/Painel/Coluna"]
 visible = false
 layout_mode = 2
+text_overrun_behavior = 3
+max_lines_visible = 4
 theme_override_colors/font_color = Color(0.94901961, 0.81960784, 0.41960784, 1)
 theme_override_font_sizes/font_size = 8
+autowrap_mode = 3
+
+[node name="Leitura" type="ScrollContainer" parent="Objetivos/Painel/Coluna"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Conteudo" type="VBoxContainer" parent="Objetivos/Painel/Coluna/Leitura"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Introducao" type="Label" parent="Objetivos/Painel/Coluna/Leitura/Conteudo"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+autowrap_mode = 3
+
+[node name="Lista" type="Label" parent="Objetivos/Painel/Coluna/Leitura/Conteudo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83529412, 0.91372549, 0.76078431, 1)
+theme_override_font_sizes/font_size = 8
+autowrap_mode = 3
+
+[node name="Conceitos" type="Label" parent="Objetivos/Painel/Coluna/Leitura/Conteudo"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+autowrap_mode = 3
+
+[node name="Passos" type="Button" parent="Objetivos/Painel/Coluna"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+
+[node name="Proxima" type="Button" parent="Objetivos/Painel/Coluna"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+
+[node name="Atalhos" type="Label" parent="Objetivos/Painel/Coluna"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 7
 autowrap_mode = 3
 
 [node name="Radio" type="CanvasLayer" parent="."]
@@ -94,7 +138,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(0.52156863, 0.78039216, 0.54117647, 1)
 theme_override_font_sizes/font_size = 14
-text = "PAUSA\n\nEsc ou F12 para voltar\nR para reiniciar a missão\nM para o menu principal (o progresso já está salvo)"
+text = "PAUSA\n\nEsc ou F12 para voltar\nR para reiniciar a missão\nM para salvar e ir ao menu principal"
 horizontal_alignment = 1
 vertical_alignment = 1
 

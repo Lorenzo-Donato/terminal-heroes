@@ -104,6 +104,19 @@
       "entrada": "Aurora - operations engineering\n\nAt Editing, copy /srv/antenas/listar.sh\nto /srv/antenas/entrega/listar.sh.\nFilter active antennas in inventory order.\n\nAt Review, run the delivered script\nwith sh. Save its output to\n/srv/antenas/revisao/relatorio.txt.\nUse whoami to check each account.\n"
     }
   ],
+  "sondas": [
+    {
+      "id": "amostra-aurora",
+      "como": "porta",
+      "comando": [
+        "awk",
+        "$2 == \"ativa\" { print $1 }",
+        "/srv/antenas/amostra.txt"
+      ],
+      "espera": "sucesso",
+      "saida": "costa\n"
+    }
+  ],
   "dicas": [
     "Aurora deixou o roteiro em /srv/antenas/LEIA-ME.txt. Use whoami para conferir a conta de cada bancada.",
     "Em Edição, use cp para levar listar.sh até entrega/. Abra a cópia e troque pendente por ativa.",

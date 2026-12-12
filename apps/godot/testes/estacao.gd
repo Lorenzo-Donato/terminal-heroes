@@ -183,7 +183,8 @@ func _etapa_9(j: Pinguim, _mapa: Mapa) -> void:
 		"no terminal, E e Esc vão para o shell")
 	_apertar(KEY_F11)
 	conferir(r.atual == RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA, "F11 vai para tela cheia")
-	conferir(t.get_global_rect().position.y < 4 and t.size.x > 600, "tela cheia ocupa a tela")
+	conferir(t.get_global_rect().position.y < 4 and t.size.y > 300 and _estacao.objetivo_livre_do_terminal(),
+		"tela cheia ocupa a altura da tela com o painel na coluna reservada")
 	_apertar(KEY_F11)
 	conferir(r.atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO, "F11 volta para acoplado")
 	_apertar(KEY_F10)
@@ -225,7 +226,7 @@ func _etapa_9(j: Pinguim, _mapa: Mapa) -> void:
 
 
 func _conferir_dica_longa_e_pausar() -> void:
-	var dica := _estacao._dica_objetivo
+	var dica := _estacao.objetivo.dica
 	conferir(dica.is_visible_in_tree() and dica.get_global_rect().end.y <= _estacao.tela().y,
 		"F1 mantém a dica longa inteira dentro da tela no modo acoplado")
 	conferir(_estacao.objetivo_livre_do_terminal(), "a dica longa continua na coluna reservada")
@@ -241,6 +242,10 @@ func _conferir_dica_longa_e_pausar() -> void:
 
 func _conferir_dicas(t: TerminalVivo) -> void:
 	t.missao_aberta.emit({"titulo": "Primeiro contato", "objetivos": ["whoami"], "dicas": ["um", "dois", "três", "quatro"]})
+	_estacao.alternar_primeiros_passos()
+	conferir(_estacao.objetivo.intro.text.contains("Digite ls") and _estacao.terminal == t,
+		"Primeiros Passos fica no painel e preserva a sessão de treino")
+	_estacao.alternar_primeiros_passos()
 	_conferir_dica("acoplado", "Dica 1 de 4: um")
 	_apertar(KEY_F11)
 	_conferir_dica("tela cheia", "Dica 2 de 4: dois")
@@ -258,7 +263,7 @@ func _conferir_dicas(t: TerminalVivo) -> void:
 
 func _conferir_dica(modo: String, texto: String) -> void:
 	_apertar(KEY_F1)
-	conferir(_estacao._dica_objetivo.is_visible_in_tree() and _estacao._dica_objetivo.text == texto,
+	conferir(_estacao.objetivo.dica.is_visible_in_tree() and _estacao.objetivo.dica.text == texto,
 		"F1 exibe a próxima dica no terminal %s" % modo)
 	var camada_painel := _estacao.objetivo.get_parent() as CanvasLayer
 	conferir(camada_painel.layer > _estacao._camada_terminal.layer,
@@ -303,15 +308,16 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		_estacao.fechar_fala()
 		_estacao.abrir_terminal(_estacao.missao_atual())
 		_apertar(KEY_F1)
-		conferir(_estacao._dica_objetivo.visible and _estacao._dica_objetivo.text == "Dica 1 de 2: olhe",
+		conferir(_estacao.objetivo.dica.visible and _estacao.objetivo.dica.text == "Dica 1 de 2: olhe",
 			"F1 mostra a dica no painel de objetivos, na mesma lista do pinguim (depois da última, recomeça)")
 		var t := _estacao.terminal
 		_conferir_validacoes_invalidas(t)
 		t.validacao.emit({"missao": t.missao, "objetivos": [false, false], "completa": false})
 		conferir(not _estacao._comemorar.ocupado(), "a primeira conferência não avisa nada")
 		t.validacao.emit({"missao": t.missao, "objetivos": [true, false], "completa": false})
-		conferir(_estacao._lista_objetivo.text.count("✓") == 1, "o painel marca os objetivos cumpridos")
-		conferir(_estacao._comemorar.visible and _estacao._comemorar.text == "✓ a", "cumprir um objetivo dá um aviso na hora")
+		conferir(_estacao.objetivo.lista.text.count("✓") == 1, "o painel marca os objetivos cumpridos")
+		conferir(_estacao._comemorar.visible and _estacao._comemorar.text.begins_with("✓ a\n") and _estacao.objetivo.atual.text.ends_with("b"),
+			"cumprir um objetivo explica o aprendizado e indica o próximo sem sair da bancada")
 		_conferir_observacao_inconclusiva(t)
 		_conferir_checkpoint_falho(t)
 		t.validacao.emit({"missao": t.missao, "objetivos": [true, true], "completa": true})
@@ -321,6 +327,7 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		t.validacao.emit({"missao": t.missao, "objetivos": [true, true], "completa": true})
 		conferir(not _estacao._comemorar.ocupado(), "a mesma conclusão não toca outra comemoração")
 		conferir(not _estacao.porta_aberta and not _portao(porta).aberto, "a porta só abre na última missão")
+		_conferir_continuidade()
 		for missao in ["forgotten-manual", "home-for-everything", "before-the-storm", "silent-radio", Campanha.PORTA]:
 			_estacao.abrir_terminal(_estacao.missao_atual())
 			conferir(_estacao.terminal.missao == missao, "o CRT abre %s" % missao)
@@ -348,7 +355,7 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		j.position = Estacao.centro(mapa.npc + Vector2i.DOWN)
 	elif _quadros == 72:
 		_estacao.interagir()
-		conferir(_estacao.fala_visivel() == Estacao.FALA_FIM, "com tudo concluído, o pinguim da estação comemora")
+		conferir(_estacao.fala_visivel().contains("terminou tudo"), "com tudo concluído, o pinguim da estação comemora")
 		_estacao.fechar_fala()
 		_estacao.reiniciar_missao()
 		conferir(not _estacao.porta_aberta and not _portao(porta).aberto, "reiniciar a Permission Gate fecha o portão")
@@ -366,15 +373,21 @@ func _conferir_checkpoint_falho(t: TerminalVivo) -> void:
 	conferir(_estacao._comemorar.text.contains("Guardando") and not _estacao.progresso.completa(t.missao),
 		"checkpoint em andamento avisa o jogador sem registrar conquista")
 	t.validacao.emit({"missao": t.missao, "objetivos": [true, true], "completa": false, "erro_checkpoint": "limite"})
-	conferir(_estacao._lista_objetivo.text.count("✓") == 2 and not _estacao.progresso.completa(t.missao),
+	conferir(_estacao.objetivo.lista.text.count("✓") == 2 and not _estacao.progresso.completa(t.missao),
 		"falha no checkpoint mantém os objetivos visíveis sem registrar a conquista")
 	conferir(_estacao._comemorar.text.contains("Falhou ao guardar"), "o jogador recebe feedback sobre a gravação")
 
 
+func _conferir_continuidade() -> void:
+	conferir(_estacao.objetivo.proxima.visible, "a próxima atividade está disponível no painel")
+	_estacao.abrir_proxima_atividade()
+	conferir(_estacao.terminal.missao == "forgotten-manual" and _estacao.roteador.no_terminal()
+		and _estacao.objetivo.intro.text.contains("man ls"), "a segunda missão abre com instruções a partir do terminal")
+
 func _conferir_observacao_inconclusiva(t: TerminalVivo) -> void:
 	_estacao._comemorar.limpar()
 	t.validacao.emit({"missao": t.missao, "objetivos": [false, false], "observados": [false, true], "completa": false})
-	conferir(_estacao._lista_objetivo.text.count("✓") == 1, "o painel conserva o objetivo durante uma leitura inconclusiva")
+	conferir(_estacao.objetivo.lista.text.count("✓") == 1, "o painel conserva o objetivo durante uma leitura inconclusiva")
 	t.validacao.emit({"missao": t.missao, "objetivos": [true, false], "observados": [true, true], "completa": false})
 	conferir(not _estacao._comemorar.ocupado(), "confirmar novamente o mesmo estado não repete o aviso")
 
@@ -391,7 +404,7 @@ func _conferir_validacoes_invalidas(t: TerminalVivo) -> void:
 	]:
 		t.validacao.emit(base.merged(alteracao, true))
 	conferir(not _estacao.progresso.completa(t.missao), "validações incoerentes não concedem a conquista")
-	conferir(_estacao._lista_objetivo.text.count("✓") == 0 and not _estacao._comemorar.ocupado(),
+	conferir(_estacao.objetivo.lista.text.count("✓") == 0 and not _estacao._comemorar.ocupado(),
 		"validações incoerentes não alteram o painel nem geram avisos")
 
 
@@ -450,10 +463,10 @@ func _conferir_dupla(crt: TerminalVivo, j: Pinguim) -> void:
 	var contexto := {"tipo": "sessao_aberta", "missao": Estacao.REVISAO, "titulo": Estacao.TITULO_REVISAO,
 		"objetivos": ["Entregar", "Revisar"], "dicas": ["um", "dois"]}
 	cliente.mensagem_recebida.emit(contexto.merged({"sessao": 31, "terminal": "pc-edicao", "papel": "Edição", "usuario": "penguin"}))
-	conferir(edicao.sessao == 31 and revisao.sessao == 0 and not _estacao._titulo_objetivo.text.contains("penguin"),
+	conferir(edicao.sessao == 31 and revisao.sessao == 0 and not _estacao.objetivo.titulo.text.contains("penguin"),
 		"o contexto atrasado vai apenas à bancada de origem")
 	cliente.mensagem_recebida.emit(contexto.merged({"sessao": 32, "terminal": "pc-revisao", "papel": "Revisão", "usuario": "visitante"}))
-	conferir(_estacao._titulo_objetivo.text.contains("Revisão · visitante"), "o painel identifica a conta de revisão")
+	conferir(_estacao.objetivo.titulo.text.contains("Revisão · visitante"), "o painel identifica a conta de revisão")
 	_conferir_dica("revisão", "Dica 1 de 2: um")
 	_validar_radio(crt, false)
 	conferir(radio.objeto.luz.color == Objeto.LUZ_TRANCADO, "o rádio recebe atualizações durante a revisão")
@@ -462,8 +475,8 @@ func _conferir_dupla(crt: TerminalVivo, j: Pinguim) -> void:
 		"objetivos": [true, true], "completa": true})
 	conferir(_estacao.progresso.completa(Estacao.REVISAO) and Progresso.carregar(PROGRESSO).completa(Estacao.REVISAO),
 		"a validação de uma bancada escondida salva a conquista")
-	conferir(_estacao._lista_objetivo.text.count("✓") == 0 and _estacao._titulo_objetivo.text.contains("visitante"),
-		"a validação de outro PC não substitui o painel atual")
+	conferir(_estacao.objetivo.lista.text.count("✓") == 2 and _estacao.objetivo.titulo.text.contains("visitante"),
+		"a validação de outro PC atualiza o estudo compartilhado e preserva a identidade do painel")
 	_apertar(KEY_F10)
 	j.position = Estacao.centro(_estacao.mapa.aurora)
 	conferir(_estacao.interagir() == "aurora" and _estacao.fala_visivel().contains("Recebi o relatório"), "Aurora reconhece a entrega")
@@ -471,8 +484,8 @@ func _conferir_dupla(crt: TerminalVivo, j: Pinguim) -> void:
 	_interagir_com_bancada("pc-edicao")
 	conferir(_estacao.terminal == edicao and edicao.sessao == 31 and edicao.grade.get("sessao") == 31,
 		"ao voltar, o PTY e a grade continuam na bancada de edição")
-	conferir(_estacao._lista_objetivo.text.count("✓") == 2, "os objetivos foram atualizados na origem")
-	_conferir_dica("edição", "Dica 1 de 2: um")
+	conferir(_estacao.objetivo.lista.text.count("✓") == 2, "os objetivos foram atualizados na origem")
+	_conferir_dica("edição", "Dica 2 de 2: dois")
 	cliente.mensagem_recebida.emit({"tipo": "sessao_encerrada", "sessao": 32})
 	conferir(_estacao.terminal == edicao and edicao.visible, "o encerramento de outro PC não fecha a bancada atual")
 	_apertar(KEY_F10)

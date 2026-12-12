@@ -53,14 +53,9 @@ const REFERENCIA_TEXTO := [
 static func referencia() -> Array:
 	var itens := REFERENCIA_TEXTO.duplicate(true)
 	itens[8][0] = Controles.rotulo_funcoes()
-	if Configuracoes.idioma_ativo == "en":
-		var acoes := ["copy / paste", "search scrollback (Enter ↑, Shift+Enter ↓)",
-			"keyboard selection (hjkl, v marks, y copies)", "scroll a page",
-			"scroll a line", "scroll to top / end", "increase / decrease / reset font size",
-			"purist mode", "hint / station / full screen / pause", "close this reference"]
-		for i in itens.size():
-			itens[i][1] = acoes[i]
-		itens[2][0] = "Ctrl+Shift+Space"
+	for item in itens:
+		item[0] = Configuracoes.localizar(item[0])
+		item[1] = Configuracoes.localizar(item[1])
 	return itens
 
 

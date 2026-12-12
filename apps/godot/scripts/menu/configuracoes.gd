@@ -5,7 +5,6 @@ extends RefCounted
 ## purista, Ctrl+C copiando a seleção e linhas de histórico).
 
 const ARQUIVO_PADRAO := "user://configuracoes.cfg"
-const IDIOMAS := ["pt", "en"]
 static var idioma_ativo := "pt"
 static var sons_ativos := true
 const HISTORICOS := [5000, 10000, 50000]
@@ -35,7 +34,7 @@ static func carregar(caminho := ARQUIVO_PADRAO) -> Configuracoes:
 	c.tamanho_fonte = clampi(int(cfg.get_value("terminal", "tamanho_fonte", AtalhosTerminal.FONTE_PADRAO)),
 		AtalhosTerminal.FONTE_MINIMA, AtalhosTerminal.FONTE_MAXIMA)
 	var lido := str(cfg.get_value("geral", "idioma", "pt"))
-	c.idioma = lido if lido in IDIOMAS else "pt"
+	c.idioma = lido if CatalogoIdiomas.idiomas().has(lido) else CatalogoIdiomas.PADRAO
 	c.ultimo_espaco = clampi(int(cfg.get_value("jogo", "ultimo_espaco", 0)), 0, Saves.QUANTOS)
 	var cursor := str(cfg.get_value("terminal", "estilo_cursor", "bloco"))
 	c.estilo_cursor = cursor if cursor in TerminalVivo.ESTILOS_CURSOR else "bloco"
@@ -84,8 +83,10 @@ func aplicar() -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if tela_cheia else DisplayServer.WINDOW_MODE_WINDOWED)
 
 
-static func texto(pt: String, en: String) -> String:
-	return en if idioma_ativo == "en" else pt
+static func localizar(padrao: String, grupo := "interface", chave := "") -> String:
+	var id := padrao if chave.is_empty() else chave
+	var fonte := CatalogoIdiomas.texto(CatalogoIdiomas.PADRAO, grupo, id, padrao)
+	return CatalogoIdiomas.texto(idioma_ativo, grupo, id, fonte)
 
 
 ## Guarda só o modo purista (Ctrl+Shift+P no jogo), sem mexer no resto do arquivo.

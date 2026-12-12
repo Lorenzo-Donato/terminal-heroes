@@ -67,6 +67,7 @@ struct Grade {
     std::vector<std::vector<Celula>> linhas; // tamanho.linhas linhas de tamanho.colunas células
     Cursor cursor;
     Rolagem rolagem;
+    bool alternativa = false;
 
     // Texto de uma linha, sem espaços à direita: útil em testes e na validação.
     [[nodiscard]] std::string textoDaLinha(std::size_t linha) const {

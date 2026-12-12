@@ -1,36 +1,32 @@
 class_name TraducoesMissao
 extends RefCounted
-## Traduz só o texto exibido. O manifesto e o labd continuam decidindo os objetivos e a validação.
+## Localiza a apresentação sem alterar a identidade ou o resultado da validação.
 
-const CAMINHO := "res://i18n/en.json"
-static var _ingles: Dictionary = {}
+const CAMPOS := {"objetivos": "objectives", "dicas": "hints"}
+
+
+static func titulo(missao: String, padrao: String) -> String:
+	var dados := _traducao(missao)
+	var texto: Variant = dados.get("title")
+	return texto if texto is String and not texto.strip_edges().is_empty() else padrao
 
 
 static func aplicar(missao: String, contexto: Dictionary) -> Dictionary:
-	if Configuracoes.idioma_ativo != "en":
-		return contexto
-	if _ingles.is_empty():
-		var arquivo := FileAccess.open(CAMINHO, FileAccess.READ)
-		if arquivo == null:
-			push_warning("traduções de missão indisponíveis: " + CAMINHO)
-			return contexto
-		var dados: Variant = JSON.parse_string(arquivo.get_as_text())
-		if not dados is Dictionary:
-			push_warning("traduções de missão inválidas: " + CAMINHO)
-			return contexto
-		_ingles = dados
-	var traducao: Variant = _ingles.get(missao)
-	if not traducao is Dictionary:
-		return contexto
-	var objetivos: Variant = contexto.get("objetivos", [])
-	var dicas: Variant = contexto.get("dicas", [])
-	if not objetivos is Array or not dicas is Array:
-		return contexto
-	if traducao.get("objectives", []).size() != objetivos.size() or traducao.get("hints", []).size() != dicas.size():
-		push_warning("tradução desatualizada da missão: " + missao)
-		return contexto
 	var localizado := contexto.duplicate()
-	localizado["titulo"] = traducao["title"]
-	localizado["objetivos"] = traducao["objectives"].duplicate()
-	localizado["dicas"] = traducao["hints"].duplicate()
+	var dados := _traducao(missao)
+	if contexto.has("titulo"):
+		localizado["titulo"] = titulo(missao, str(contexto["titulo"]))
+	for campo in CAMPOS:
+		var original: Variant = contexto.get(campo)
+		var traduzido: Variant = dados.get(CAMPOS[campo])
+		if original is Array and traduzido is Array and original.size() == traduzido.size():
+			localizado[campo] = original.duplicate()
+			for indice in original.size():
+				var linha: Variant = traduzido[indice]
+				if linha is String and not linha.strip_edges().is_empty():
+					localizado[campo][indice] = linha
 	return localizado
+
+
+static func _traducao(missao: String) -> Dictionary:
+	return CatalogoIdiomas.buscar(Configuracoes.idioma_ativo, "missoes", missao, {})

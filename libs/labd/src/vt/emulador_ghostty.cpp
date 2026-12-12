@@ -174,6 +174,9 @@ nucleo::Grade EmuladorGhostty::grade() {
     // Com a vista no histórico, o cursor fica fora da tela e viewport_has_value é falso.
     grade.cursor = {cursor.viewport_x, cursor.viewport_y, cursor.visible && cursor.viewport_has_value};
     grade.rolagem = rolagemDe(estado_->terminal);
+    GhosttyTerminalScreen tela{};
+    exigir(ghostty_terminal_get(estado_->terminal, GHOSTTY_TERMINAL_DATA_ACTIVE_SCREEN, &tela), "ler tela ativa");
+    grade.alternativa = tela == GHOSTTY_TERMINAL_SCREEN_ALTERNATE;
     exigir(ghostty_render_state_clean(estado_->tela), "limpar estado de tela");
     return grade;
 }

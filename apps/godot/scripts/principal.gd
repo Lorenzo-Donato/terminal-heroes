@@ -56,9 +56,7 @@ func _ready() -> void:
 
 ## Mostra ao lado da versão que saiu uma nova e como atualizar.
 func avisar_versao_nova(tag: String) -> void:
-	_versao.text = Configuracoes.texto(
-		"v%s   ·   saiu a versão %s: rode \"Atualizar Terminal Heroes\"",
-		"v%s   ·   version %s is available: run \"Update Terminal Heroes\"") % [
+	_versao.text = Configuracoes.localizar("v%s   ·   saiu a versão %s: rode \"Atualizar Terminal Heroes\"") % [
 		ProjectSettings.get_setting("application/config/version", "0.0.0"), tag]
 	_versao.add_theme_color_override("font_color", COR)
 
@@ -92,12 +90,12 @@ func mostrar_principal() -> void:
 	_limpar()
 	var tem_jogo := Saves.algum(pasta_saves)
 	if tem_jogo:
-		_botao(Configuracoes.texto("Continuar", "Continue"), continuar)
-	_botao(Configuracoes.texto("Novo jogo", "New game"), func() -> void: mostrar_espacos(true))
+		_botao(Configuracoes.localizar("Continuar"), continuar)
+	_botao(Configuracoes.localizar("Novo jogo"), func() -> void: mostrar_espacos(true))
 	if tem_jogo:
-		_botao(Configuracoes.texto("Carregar jogo", "Load game"), func() -> void: mostrar_espacos(false))
-	_botao(Configuracoes.texto("Configurações", "Settings"), mostrar_configuracoes)
-	_botao(Configuracoes.texto("Sair", "Quit"), func() -> void: get_tree().quit())
+		_botao(Configuracoes.localizar("Carregar jogo"), func() -> void: mostrar_espacos(false))
+	_botao(Configuracoes.localizar("Configurações"), mostrar_configuracoes)
+	_botao(Configuracoes.localizar("Sair"), func() -> void: get_tree().quit())
 	_focar()
 
 
@@ -106,25 +104,23 @@ func mostrar_espacos(novo: bool, apagar := false) -> void:
 	escolhendo_apagar = apagar
 	_limpar()
 	if apagar:
-		_rotulo(Configuracoes.texto("Qual jogo apagar?", "Which game should be deleted?"))
+		_rotulo(Configuracoes.localizar("Qual jogo apagar?"))
 	else:
-		_rotulo(Configuracoes.texto("Onde começar o jogo novo?", "Where should the new game start?") if novo
-			else Configuracoes.texto("Qual jogo carregar?", "Which game should load?"))
+		_rotulo(Configuracoes.localizar("Onde começar o jogo novo?") if novo
+			else Configuracoes.localizar("Qual jogo carregar?"))
 	for espaco in range(1, Saves.QUANTOS + 1):
 		var texto := Saves.texto(espaco, pasta_saves)
 		if novo and confirmar_espaco == espaco:
-			texto = Configuracoes.texto("Apagar o espaço %d e começar de novo? Enter confirma",
-				"Erase slot %d and start again? Press Enter to confirm") % espaco
+			texto = Configuracoes.localizar("Apagar o espaço %d e começar de novo? Enter confirma") % espaco
 		elif apagar and confirmar_espaco == espaco:
-			texto = Configuracoes.texto("Apagar o espaço %d e seu laboratório? Enter confirma",
-				"Delete slot %d and its lab? Press Enter to confirm") % espaco
+			texto = Configuracoes.localizar("Apagar o espaço %d e seu laboratório? Enter confirma") % espaco
 		var botao := _botao(texto, escolher_espaco.bind(espaco))
 		botao.disabled = not novo and not Saves.existe(espaco, pasta_saves)
 	if not novo and not apagar:
-		_botao(Configuracoes.texto("Apagar jogo", "Delete game"), func() -> void:
+		_botao(Configuracoes.localizar("Apagar jogo"), func() -> void:
 			confirmar_espaco = 0
 			mostrar_espacos(false, true))
-	_botao(Configuracoes.texto("Voltar", "Back"), mostrar_principal)
+	_botao(Configuracoes.localizar("Voltar"), mostrar_principal)
 	_focar()
 
 
@@ -142,10 +138,10 @@ func escolher_espaco(espaco: int) -> void:
 			_tentar_descarte()
 			mostrar_principal()
 		else:
-			_rotulo(Configuracoes.texto("Não foi possível apagar o jogo.", "Could not delete the game."))
+			_rotulo(Configuracoes.localizar("Não foi possível apagar o jogo."))
 		return
 	if Saves.novo(espaco, pasta_saves).is_empty():
-		_rotulo(Configuracoes.texto("Não foi possível gravar o novo jogo.", "Could not save the new game."))
+		_rotulo(Configuracoes.localizar("Não foi possível gravar o novo jogo."))
 		return
 	_tentar_descarte()
 	jogar(espaco)
@@ -186,33 +182,32 @@ func continuar() -> void:
 
 func mostrar_configuracoes() -> void:
 	_limpar()
-	_rotulo(Configuracoes.texto("Configurações", "Settings"))
-	_botao(Configuracoes.texto("Tela cheia: %s", "Full screen: %s") %
-		(Configuracoes.texto("sim", "yes") if configuracoes.tela_cheia else Configuracoes.texto("não", "no")), func() -> void:
+	_rotulo(Configuracoes.localizar("Configurações"))
+	_botao(Configuracoes.localizar("Tela cheia: %s") %
+		(Configuracoes.localizar("sim") if configuracoes.tela_cheia else Configuracoes.localizar("não")), func() -> void:
 		configuracoes.tela_cheia = not configuracoes.tela_cheia
 		_guardar_configuracoes(0))
-	_botao(Configuracoes.texto("Letra do terminal: %d   (← diminui, → aumenta)",
-		"Terminal font: %d   (← smaller, → larger)") % configuracoes.tamanho_fonte, func() -> void:
+	_botao(Configuracoes.localizar("Letra do terminal: %d   (← diminui, → aumenta)") % configuracoes.tamanho_fonte, func() -> void:
 		_mudar_fonte(2)).gui_input.connect(_setas_da_fonte)
-	_botao(Configuracoes.texto("Idioma: %s", "Language: %s") %
-		("Português" if configuracoes.idioma == "pt" else "English"), func() -> void:
-		configuracoes.idioma = "en" if configuracoes.idioma == "pt" else "pt"
+	_botao(Configuracoes.localizar("Idioma: %s") %
+		CatalogoIdiomas.idiomas().get(configuracoes.idioma, "Português"), func() -> void:
+		configuracoes.idioma = CatalogoIdiomas.proximo(configuracoes.idioma)
 		_guardar_configuracoes(2))
-	_botao(Configuracoes.texto("Terminal e atalhos", "Terminal and shortcuts"), mostrar_opcoes_terminal)
-	_botao(Configuracoes.texto("Sinais sonoros da estação: %s", "Station audio cues: %s") %
-		(Configuracoes.texto("ligados", "on") if configuracoes.som_estacao else Configuracoes.texto("desligados", "off")),
+	_botao(Configuracoes.localizar("Terminal e atalhos"), mostrar_opcoes_terminal)
+	_botao(Configuracoes.localizar("Sinais sonoros da estação: %s") %
+		(Configuracoes.localizar("ligados") if configuracoes.som_estacao else Configuracoes.localizar("desligados")),
 		func() -> void:
 			configuracoes.som_estacao = not configuracoes.som_estacao
 			_guardar_configuracoes(4))
-	_botao(Configuracoes.texto("Voltar", "Back"), mostrar_principal)
+	_botao(Configuracoes.localizar("Voltar"), mostrar_principal)
 	_focar()
 
 
 func mostrar_opcoes_terminal() -> void:
 	_limpar()
-	_rotulo(Configuracoes.texto("Terminal e atalhos", "Terminal and shortcuts"))
+	_rotulo(Configuracoes.localizar("Terminal e atalhos"))
 	_opcoes_do_terminal()
-	_botao(Configuracoes.texto("Voltar", "Back"), mostrar_configuracoes)
+	_botao(Configuracoes.localizar("Voltar"), mostrar_configuracoes)
 	_focar()
 
 
@@ -220,33 +215,30 @@ func mostrar_opcoes_terminal() -> void:
 func _opcoes_do_terminal() -> void:
 	var c := configuracoes
 	var proximo := func(lista: Array, atual) -> Variant: return lista[(lista.find(atual) + 1) % lista.size()]
-	var cursor := c.estilo_cursor
-	if Configuracoes.idioma_ativo == "en":
-		cursor = {"bloco": "block", "barra": "bar", "sublinhado": "underline"}.get(cursor, cursor)
-	_botao(Configuracoes.texto("Cursor do terminal: %s", "Terminal cursor: %s") % cursor, func() -> void:
+	var cursor := Configuracoes.localizar(c.estilo_cursor)
+	_botao(Configuracoes.localizar("Cursor do terminal: %s") % cursor, func() -> void:
 		c.estilo_cursor = proximo.call(TerminalVivo.ESTILOS_CURSOR, c.estilo_cursor)
 		_guardar_configuracoes(0, true))
-	_botao(Configuracoes.texto("Cursor pisca: %s", "Blinking cursor: %s") %
-		(Configuracoes.texto("sim", "yes") if c.cursor_pisca else Configuracoes.texto("não", "no")), func() -> void:
+	_botao(Configuracoes.localizar("Cursor pisca: %s") %
+		(Configuracoes.localizar("sim") if c.cursor_pisca else Configuracoes.localizar("não")), func() -> void:
 		c.cursor_pisca = not c.cursor_pisca
 		_guardar_configuracoes(1, true))
-	_botao(Configuracoes.texto("Contraste alto: %s", "High contrast: %s") %
-		(Configuracoes.texto("sim", "yes") if c.alto_contraste else Configuracoes.texto("não", "no")), func() -> void:
+	_botao(Configuracoes.localizar("Contraste alto: %s") %
+		(Configuracoes.localizar("sim") if c.alto_contraste else Configuracoes.localizar("não")), func() -> void:
 		c.alto_contraste = not c.alto_contraste
 		_guardar_configuracoes(2, true))
-	_botao(Configuracoes.texto("Modo purista (só o terminal, Ctrl+Shift+P): %s",
-		"Terminal only (Ctrl+Shift+P): %s") %
-		(Configuracoes.texto("sim", "yes") if c.purista else Configuracoes.texto("não", "no")), func() -> void:
+	_botao(Configuracoes.localizar("Modo purista (só o terminal, Ctrl+Shift+P): %s") %
+		(Configuracoes.localizar("sim") if c.purista else Configuracoes.localizar("não")), func() -> void:
 		c.purista = not c.purista
 		_guardar_configuracoes(3, true))
-	_botao(Configuracoes.texto("Ctrl+C copia o texto selecionado: %s", "Ctrl+C copies selected text: %s") %
-		(Configuracoes.texto("sim", "yes") if c.ctrl_c_copia else Configuracoes.texto("não, sempre interrompe", "no, always interrupt")), func() -> void:
+	_botao(Configuracoes.localizar("Ctrl+C copia o texto selecionado: %s") %
+		(Configuracoes.localizar("sim") if c.ctrl_c_copia else Configuracoes.localizar("não, sempre interrompe")), func() -> void:
 		c.ctrl_c_copia = not c.ctrl_c_copia
 		_guardar_configuracoes(4, true))
-	_botao(Configuracoes.texto("Histórico do terminal: %d linhas", "Terminal scrollback: %d lines") % c.historico, func() -> void:
+	_botao(Configuracoes.localizar("Histórico do terminal: %d linhas") % c.historico, func() -> void:
 		c.historico = proximo.call(Configuracoes.HISTORICOS, c.historico)
 		_guardar_configuracoes(5, true))
-	_botao(Configuracoes.texto("Teclas F da estação: %s", "Station function keys: %s") % Controles.rotulo_funcoes(),
+	_botao(Configuracoes.localizar("Teclas F da estação: %s") % Controles.rotulo_funcoes(),
 		func() -> void:
 			c.atalhos_com_modificador = not c.atalhos_com_modificador
 			_guardar_configuracoes(6, true))
@@ -290,7 +282,7 @@ func _guardar_configuracoes(foco: int, terminal := false) -> void:
 
 
 func _e_principal() -> bool:
-	return opcoes().has(Configuracoes.texto("Sair", "Quit"))
+	return opcoes().has(Configuracoes.localizar("Sair"))
 
 
 func _limpar() -> void:

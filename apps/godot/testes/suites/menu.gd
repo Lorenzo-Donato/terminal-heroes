@@ -134,6 +134,13 @@ func _testar_configuracoes(pasta: String, identidade: String) -> void:
 	conferir(TraducoesMissao.aplicar("forgotten-manual", {
 		"titulo": "x", "objetivos": ["", "", ""], "dicas": ["", "", "", ""]})["objetivos"][0].begins_with("Find the hidden"),
 		"objetivos legados traduzidos sem alterar a validação")
+	var parcial := TraducoesMissao.aplicar("forgotten-manual", {
+		"titulo": "Manual", "objetivos": ["Objetivo local"], "usuario": "penguin"})
+	conferir(parcial["titulo"] == "The Forgotten Manual" and parcial["objetivos"] == ["Objetivo local"]
+		and parcial["usuario"] == "penguin", "catálogo usa o texto original em listas incompatíveis")
+	conferir(CatalogoIdiomas.proximo("pt") == "en" and CatalogoIdiomas.proximo("en") == "pt"
+		and CatalogoIdiomas.texto("inexistente", "interface", "jeito", "Jeito") == "Jeito",
+		"catálogo enumera idiomas e aceita fallback para idioma desconhecido")
 	conferir(TerminalVivo.estilo_cursor == "barra" and TerminalVivo.purista and not AtalhosTerminal.ctrl_c_copia
 		and ClienteLabd.historico == 50000, "configurações do terminal: aplicadas")
 	conferir(ClienteLabd.comando("Linux", "/x/labd", "", 50000) == PackedStringArray(["/x/labd", "servir", "--historico", "50000"]),

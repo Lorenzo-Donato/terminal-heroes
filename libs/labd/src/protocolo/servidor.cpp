@@ -147,6 +147,9 @@ std::vector<std::string> Servidor::tratar(std::string_view linha) {
         return {};
     case TipoPedido::Reiniciar:
         return reiniciar(p.missao);
+    case TipoPedido::Encerrar:
+        encerrando_ = true;
+        return {};
     default:
         return tratarSessao(p);
     }
@@ -163,10 +166,12 @@ std::vector<std::string> Servidor::tratarSessao(const Pedido& p) {
         } else {
             throw ErroProtocolo("tecla desconhecida");
         }
+        abridor_.trabalhoAlterado(e.missao);
         return {};
     case TipoPedido::Colar:
         // Defesa em camadas: sem controles aqui e, no emulador, a codificação da própria biblioteca.
         e.sessao->colar(textoSeguro(p.texto));
+        abridor_.trabalhoAlterado(e.missao);
         return {};
     case TipoPedido::Redimensionar:
         e.sessao->redimensionar(p.tamanho);

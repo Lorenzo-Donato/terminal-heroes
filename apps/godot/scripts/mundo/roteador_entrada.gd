@@ -94,6 +94,13 @@ func acao(evento: InputEvent) -> String:
 			if f12:
 				return "pausar"
 		Contexto.TERMINAL_ACOPLADO, Contexto.TERMINAL_TELA_CHEIA:
+			if evento is InputEventKey and evento.ctrl_pressed and evento.shift_pressed and not evento.alt_pressed and not evento.meta_pressed:
+				var tecla: Key = evento.physical_keycode if evento.physical_keycode != KEY_NONE else evento.keycode
+				match tecla:
+					KEY_N: return "proxima_atividade"
+					KEY_B: return "primeiros_passos"
+					KEY_PAGEUP: return "painel_acima"
+					KEY_PAGEDOWN: return "painel_abaixo"
 			return Controles.funcao_do_terminal(evento)
 		Contexto.PAUSA:
 			if evento.is_action("pausar"):

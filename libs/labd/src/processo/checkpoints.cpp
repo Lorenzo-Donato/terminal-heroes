@@ -114,6 +114,20 @@ std::size_t tamanhoCheckpoint(int fd) {
     return static_cast<std::size_t>(info.st_size);
 }
 
+void marcar(const std::string& nome, bool pendente) {
+    if (pendente) {
+        publicar(nome, "1");
+    } else if (const auto d = abrirPasta(); d.aberto()) {
+        remover(d.get(), nome);
+        sincronizar(d.get());
+    }
+}
+
+bool marcado(const std::string& nome) {
+    const auto d = abrirPasta();
+    return d.aberto() && existe(d.get(), nome);
+}
+
 } // namespace
 
 std::optional<std::string> lerCheckpoint(std::string_view laboratorio) {
@@ -141,19 +155,19 @@ void gravarCheckpoint(std::string_view laboratorio, std::string_view dados) {
 }
 
 bool restauracaoPendente(std::string_view laboratorio) {
-    const auto nome = nomeDe(laboratorio, ".restaurando");
-    const auto d = abrirPasta();
-    return d.aberto() && existe(d.get(), nome);
+    return marcado(nomeDe(laboratorio, ".restaurando"));
 }
 
 void marcarRestauracao(std::string_view laboratorio, bool pendente) {
-    const auto nome = nomeDe(laboratorio, ".restaurando");
-    if (pendente) {
-        publicar(nome, "1");
-    } else if (const auto d = abrirPasta(); d.aberto()) {
-        remover(d.get(), nome);
-        sincronizar(d.get());
-    }
+    marcar(nomeDe(laboratorio, ".restaurando"), pendente);
+}
+
+bool reinicioPendente(std::string_view laboratorio) {
+    return marcado(nomeDe(laboratorio, ".reiniciando"));
+}
+
+void marcarReinicio(std::string_view laboratorio, bool pendente) {
+    marcar(nomeDe(laboratorio, ".reiniciando"), pendente);
 }
 
 void apagarCheckpoint(std::string_view laboratorio) {
@@ -177,7 +191,8 @@ void apagarCheckpointsDaCampanha(std::string_view campanha) {
     for (const auto& item : fs::directory_iterator(pasta())) {
         const auto nome = item.path().filename().string();
         if (nome.starts_with(prefixo) && (nome.ends_with(".tar") || nome.ends_with(".restaurando") ||
-            nome.ends_with(".tar.novo") || nome.ends_with(".restaurando.novo"))) {
+            nome.ends_with(".reiniciando") || nome.ends_with(".tar.novo") ||
+            nome.ends_with(".restaurando.novo") || nome.ends_with(".reiniciando.novo"))) {
             remover(d.get(), nome);
         }
     }

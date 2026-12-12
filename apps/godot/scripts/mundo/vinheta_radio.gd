@@ -34,7 +34,7 @@ func _ready() -> void:
 
 
 func mostrar() -> void:
-	_texto.text = Configuracoes.texto("ESTAÇÃO POLAR\nA base recebeu o sinal", "POLAR STATION\nBase received the signal")
+	_texto.text = Configuracoes.localizar("ESTAÇÃO POLAR\nA base recebeu o sinal")
 	show()
 	modulate.a = 0.0
 	var cena := create_tween()

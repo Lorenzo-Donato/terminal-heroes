@@ -60,7 +60,7 @@ var grade := {}
 var _fundo: Node2D
 var _linhas_renderizadas: Array[Node2D] = []
 var _contraste_desenhado := alto_contraste
-const CENA_BUSCA := preload("res://cenas/terminal/busca.tscn")
+const CENA_BUSCA := "res://cenas/terminal/busca.tscn"
 
 var busca: BuscaTerminal
 var modo := ModoSelecao.new()
@@ -94,7 +94,8 @@ var _total_visto := 0
 
 
 func _init() -> void:
-	busca = CENA_BUSCA.instantiate()
+	var cena_busca := load(CENA_BUSCA) as PackedScene
+	busca = cena_busca.instantiate()
 	busca.procurar.connect(procurar)
 	busca.fechada.connect(_ao_fechar_busca)
 	add_child(busca)
@@ -131,7 +132,7 @@ func conectar(caminho: String = ClienteLabd.caminho_padrao()) -> void:
 		return
 	_abrindo = true
 	_falhou = false
-	_mostrar_aviso(Configuracoes.texto("Abrindo terminal…", "Opening terminal…"))
+	_mostrar_aviso(Configuracoes.localizar("Abrindo terminal…"))
 	if cliente.conectado() or cliente.iniciar(caminho):
 		var t := tamanho_em_celulas()
 		_tamanho_enviado = t
@@ -432,7 +433,23 @@ func _ao_teclar(tecla: InputEventKey) -> void:
 ## Shift vão ao programa.
 func _tem_historico() -> bool:
 	var rolagem = grade.get("rolagem", {})
-	return rolagem is Dictionary and not rolagem.is_empty() and int(rolagem["total"]) > int(rolagem["visivel"])
+	return not _tela_alternativa() and rolagem is Dictionary and not rolagem.is_empty() and int(rolagem["total"]) > int(rolagem["visivel"])
+
+
+func _tela_alternativa() -> bool:
+	return grade.get("alternativa", false) == true
+
+
+func _rolar_roda(direcao: int) -> void:
+	if not _tela_alternativa():
+		cliente.enviar(ProtocoloLabd.rolar(sessao, direcao * LINHAS_POR_RODA))
+		return
+	var tecla := InputEventKey.new()
+	tecla.pressed = true
+	tecla.keycode = KEY_UP if direcao < 0 else KEY_DOWN
+	var pedido := ProtocoloLabd.teclar(sessao, tecla)
+	for _linha in LINHAS_POR_RODA:
+		cliente.enviar(pedido)
 
 
 ## Executa um atalho do terminal. Devolve false se não era atalho.
@@ -482,9 +499,9 @@ func _ao_clicar(botao: InputEventMouseButton) -> void:
 		return
 	match botao.button_index:
 		MOUSE_BUTTON_WHEEL_UP:
-			cliente.enviar(ProtocoloLabd.rolar(sessao, -LINHAS_POR_RODA))
+			_rolar_roda(-1)
 		MOUSE_BUTTON_WHEEL_DOWN:
-			cliente.enviar(ProtocoloLabd.rolar(sessao, LINHAS_POR_RODA))
+			_rolar_roda(1)
 		MOUSE_BUTTON_RIGHT:
 			if not copiar():
 				colar()
@@ -701,14 +718,11 @@ func _desenhar_barra(cores: Dictionary) -> void:
 func _desenhar_avisos(cores: Dictionary) -> void:
 	var etiqueta := ""
 	if modo.ativo:
-		etiqueta = Configuracoes.texto("SELEÇÃO  setas/hjkl movem · v marca · y copia · Esc sai",
-			"SELECTION  arrows/hjkl move · v marks · y copies · Esc exits")
+		etiqueta = Configuracoes.localizar("SELEÇÃO  setas/hjkl movem · v marca · y copia · Esc sai")
 	elif nova_saida:
-		etiqueta = Configuracoes.texto("↓ nova saída abaixo · Shift+End volta ao fim",
-			"↓ new output below · Shift+End jumps to the end")
+		etiqueta = Configuracoes.localizar("↓ nova saída abaixo · Shift+End volta ao fim")
 	elif not GradeTerminal.no_fim(grade):
-		etiqueta = Configuracoes.texto("histórico · Shift+End volta ao fim",
-			"scrollback · Shift+End jumps to the end")
+		etiqueta = Configuracoes.localizar("histórico · Shift+End volta ao fim")
 	if not etiqueta.is_empty():
 		_etiqueta(etiqueta, cores)
 	if not _aviso.is_empty():
@@ -736,7 +750,7 @@ func _desenhar_referencia(cores: Dictionary) -> void:
 	draw_rect(caixa, cores["fundo"])
 	draw_rect(caixa, cores["cursor"], false, 1.0)
 	var y := caixa.position.y + 4.0 + _fonte.get_ascent(tamanho)
-	draw_string(_fonte_negrito, Vector2(caixa.position.x + 8, y), Configuracoes.texto("Atalhos do terminal (qualquer tecla fecha)", "Terminal shortcuts (any key closes)"),
+	draw_string(_fonte_negrito, Vector2(caixa.position.x + 8, y), Configuracoes.localizar("Atalhos do terminal (qualquer tecla fecha)"),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, cores["cursor"])
 	var coluna := caixa.position.x + minf(caixa.size.x * 0.42, 230.0)
 	for item in itens:

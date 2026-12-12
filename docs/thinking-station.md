@@ -2,12 +2,26 @@
 
 O trabalho segue a ordem abaixo. O cenário cooperativo de gerenciamento de processos fica para uma atualização posterior.
 
-1. **Estabilidade e persistência (P0).** O descarte por identidade tem fila em disco, confirmação na tela de saves e execução em segundo plano. A conclusão de uma missão do jogo publica um checkpoint validado antes de avançar o save. O comando `labd campanha salvar ID MISSAO` também guarda o trabalho parcial enquanto a campanha está fechada. Ainda falta salvar automaticamente o trabalho parcial e reconciliar um reset interrompido.
-2. **Continuidade pedagógica (P0).** O resultado da missão agora aparece imediatamente, com prioridade sobre os avisos de cada objetivo. Ainda falta exibir narrativa, tarefa completa, objetivo atual, conceitos e dicas progressivas em uma camada do jogo. Mostrar o aprendizado e oferecer a próxima atividade no próprio terminal. Preservar o contexto ao reabrir a bancada.
-3. **The First Boot.** Prólogo opcional para o primeiro contato com jogos e computadores. Adicionar os perfis Filhote, Explorador e Veterano e iniciar o Manual do Pinguim.
-4. **Terminal UX.** Ensinar navegação, busca e saída em man e less, distinguindo-as da rolagem do histórico. Introduzir modos, gravação e saída no Vim, com nano como alternativa. Verificar teclado físico ABNT2 e programas reais.
-5. **Integração dos Brains.** Compartilhar contexto entre painel, NPCs e equipamentos. Generalizar o observador do rádio e experimentar comportamento determinístico com identidade e sessão próprias.
+1. **Estabilidade e persistência (P0).** O labd guarda o trabalho parcial e alterações após a conclusão. A conclusão ainda exige um checkpoint validado. O descarte continua por identidade. Pedidos de reset pendentes ficam registrados nos dois lados e são reconciliados ao reabrir a campanha.
+2. **Continuidade pedagógica (P0).** O painel da bancada apresenta a missão, os conceitos, o progresso e o objetivo atual. O NPC compartilha as dicas do painel. O jogo oferece a próxima atividade no CRT após gravar a conquista.
+3. **The First Boot.** Quem quiser pode ativar Primeiros Passos em Who Am I? e praticar a entrada de comandos, caminhos, leitura de arquivos e interpretação de erros. Os perfis Filhote, Explorador e Veterano e o Manual do Pinguim ficam para uma etapa posterior.
+4. **Terminal UX.** The Forgotten Manual ensina a navegar, pesquisar e sair de `man` e `less`, além de propor um rascunho em Vim. A tecla física ABNT2 e a experiência de um jogador iniciante ainda precisam de playtest.
+5. **Integração dos Brains.** Aurora e os painéis de Revisão em Dupla já reagem à mesma validação do labd. Generalizar essa integração para outros equipamentos e dar ao NPC uma sessão PTY própria são passos posteriores.
 6. **Living Terminals.** Declarar programas iniciais permitidos no manifesto. Primeiro caso: um arquivo de configuração já aberto no Vim, com instruções e validação pelo estado real.
+
+## Jogar No Penguin Left Behind
+
+O painel da missão fica ao lado da grade real do shell. `Ctrl+Shift+PgUp/PgDn` move a leitura do painel. F1 entrega a próxima dica no perfil padrão, inclusive em modo purista. Quando a conquista estiver gravada, `Ctrl+Shift+N` abre a próxima atividade da campanha na mesma interface. As bancadas de Edição e Revisão preservam suas identidades e compartilham o estudo da missão. Ao fechar e reabrir um PTY na mesma estação, os objetivos, dicas já abertas e posição da leitura continuam disponíveis. Em uma nova instância do jogo, a bancada revalida os objetivos a partir do Linux recuperado.
+
+`Ctrl+Shift+B` abre Primeiros Passos na primeira missão. Em `man` e `less`, setas e PgUp/PgDn movem a leitura, `/` e Enter pesquisam, e `q` retorna ao shell. Na tela principal, `Shift+PgUp` percorre o histórico do emulador. A roda encaminha setas ao programa na tela alternativa. A prática em `vi` usa `i`, Esc e `:wq`, com um rascunho na pasta pessoal.
+
+`ContextoPedagogico` combina os objetivos e dicas vindos do labd com textos por idioma e missão no grupo `pedagogia`. Eventos de domínio, validação e progresso ficam ligados às abstrações existentes. Penguin Brain, Equipment Brain, Living Terminals, Manual e a missão cooperativa The Station Never Sleeps seguem no roadmap.
+
+## Traduções e cooperação com Aurora
+
+O seletor de idioma lê `apps/godot/i18n/idiomas.json`. Para adicionar um idioma, registre o código e o nome nesse arquivo e adicione `<código>.json` ao mesmo diretório. Use `en.json` como referência. Os grupos `estacao`, `apresentacao` e `parabens` usam identificadores, `interface` aceita o texto português como chave para mensagens já existentes e `missoes` usa o identificador do manifesto. Preserve os marcadores de formatação, como `%s` e `%d`, e a ordem das listas de objetivos e dicas. Campos ausentes recorrem aos textos-base em português. Os arquivos de instrução dentro do contêiner ainda são mantidos nos manifestos.
+
+Em Revisão em Dupla, converse com Aurora e abra Edição. Ela caminha até sua bancada, mostra a expressão `awk` e pede ao labd que execute a sonda de amostra com a conta de serviço `porta`. A sonda é declarada no manifesto e lê só a amostra. A validação seguinte informa se o script do jogador passou, atualizando a fala e a orientação na bancada. O jogador ainda precisa criar a entrega em Edição e gravar o relatório em Revisão.
 
 ## Checkpoint manual
 
@@ -25,4 +39,18 @@ Se a captura ultrapassar 32 MiB, a cópia não passar ou a gravação falhar, o 
 
 O teste integrado confirma que a conclusão fica bloqueada enquanto o checkpoint ultrapassa o limite, que a retirada do arquivo excedente permite confirmar a conquista e que há um checkpoint publicado quando a resposta de conclusão chega. Os testes anteriores de parada, ACLs, recuperação, isolamento, reset e descarte também continuam rodando.
 
-Os checkpoints automáticos deste incremento cobrem a primeira conclusão de cada missão por conexão. Alterações depois disso e atividades ainda incompletas podem ser guardadas com o comando manual. O ambiente Linux pode voltar a falhar depois de uma conquista já confirmada.
+## Trabalho parcial e resets interrompidos
+
+Teclas e colagens marcam o laboratório para salvamento. Em uma campanha ativa, a primeira alteração arma uma tentativa após seis segundos. O labd captura em segundo plano, apresenta um aviso quando falha e volta a tentar. No retorno ao menu, a Godot solicita encerramento e aguarda o labd, que fecha os PTYs e tenta guardar o trabalho pendente antes de liberar a trava. Fechar a entrada do labd também ativa essa tentativa. A captura de trabalho usa a mesma publicação atômica e abrange edições feitas após a conquista. A última captura publicada é o ponto de recuperação após uma interrupção abrupta. Em editores, grave o arquivo antes de sair. Conteúdo mantido só em memória, processos e o estado do PTY ficam fora.
+
+O save registra o pedido de reset antes de enviar ao labd. O labd marca o laboratório antes de recriá-lo, remove o checkpoint antigo e limpa seu marcador depois de preparar o estado inicial. Se cair entre etapas, a próxima abertura retoma o reset e a estação só encerra a pendência depois que consegue atualizar o JSON. O descarte por identidade remove também marcadores pendentes da campanha correspondente.
+
+`tools/ci/testar_isolamento_saves.py` verifica autosave parcial, recuperação após encerramento abrupto, falha de publicação, alterações após a conquista, ACLs, recuperação de marcador interrompido, isolamento e descarte. Use armazenamento Podman descartável ao rodar fora do CI.
+
+## Verificação da atualização
+
+- Conferidos 51 scripts GDScript, as suítes de estação, menu e frontend, a renderização incremental, o contrato JSON Lines, o conteúdo dos oito manifestos em português e inglês e 22 testes dos importadores de assets.
+- Passaram 24 testes CTest, incluindo 11 com Podman rootless, e as 11 verificações de arquitetura. A regressão de saves passou com queda de processo, falha de escrita simulada, restauração, alterações pós-conclusão e descarte.
+- O ponta a ponta completo passou no WSL com Godot, labd, Ghostty e Podman rootless. Cobriu Treino, Permission Gate, Revisão em Dupla, rádio, encerramento do labd e processamento da fila de descarte.
+- Em laboratório real, `man ls` abriu na tela alternativa, aceitou troca de página e pesquisa, e `q` restaurou a grade principal. Em `vi`, a prática gravou o rascunho e retornou ao shell.
+- Ainda faltam um playtest com iniciante absoluto, teclado físico ABNT2 e um teste com reinicialização completa do WSL no Windows. Os testes de recuperação desta etapa pararam o contêiner e interromperam o labd em armazenamento isolado.

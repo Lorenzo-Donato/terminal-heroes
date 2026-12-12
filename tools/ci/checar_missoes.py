@@ -34,6 +34,38 @@ def checar(arquivo, validador):
     return erros
 
 
+def checar_pedagogia(arquivos, catalogo):
+    caminho = TRADUCOES.with_name(f"{catalogo}.json")
+    try:
+        dados = json.loads(caminho.read_text(encoding="utf-8"))
+        estudos = dados.get("pedagogia") if isinstance(dados, dict) else None
+    except (OSError, ValueError) as erro:
+        return [f"{caminho}: {erro}"]
+    if not isinstance(estudos, dict):
+        return [f"{caminho}: falta o grupo pedagogia"]
+    erros = []
+    for arquivo in arquivos:
+        try:
+            missao = json.loads(arquivo.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue  # checar já informa o erro do manifesto
+        if not isinstance(missao, dict) or not isinstance(missao.get("objetivos", []), list):
+            continue
+        estudo = estudos.get(arquivo.stem)
+        campos = ["entrada", "conceitos"]
+        objetivos = missao.get("objetivos", [])
+        if objetivos and all(isinstance(o, dict) for o in objetivos):
+            campos.extend(f"feedback_{i}" for i in range(len(objetivos)))
+        if not isinstance(estudo, dict):
+            erros.append(f"{caminho}: falta o estudo de {arquivo.stem}")
+            continue
+        for campo in campos:
+            texto = estudo.get(campo)
+            if not isinstance(texto, str) or not texto.strip():
+                erros.append(f"{caminho}: falta {arquivo.stem}.{campo}")
+    return erros
+
+
 def main():
     schema = json.loads((PASTA / "missao.schema.json").read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
@@ -44,8 +76,10 @@ def main():
         return 1
 
     erros = [erro for arquivo in arquivos for erro in checar(arquivo, validador)]
+    for idioma in ("pt", "en"):
+        erros.extend(checar_pedagogia(arquivos, idioma))
     try:
-        traducoes = json.loads(TRADUCOES.read_text(encoding="utf-8"))
+        traducoes = json.loads(TRADUCOES.read_text(encoding="utf-8")).get("missoes")
     except (OSError, ValueError) as erro:
         erros.append(f"{TRADUCOES}: {erro}")
         traducoes = {}
