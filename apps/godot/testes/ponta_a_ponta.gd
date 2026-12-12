@@ -270,8 +270,11 @@ func _testar_radio(e: Estacao) -> void:
 	_digitar_em(t, "grep ' ERRO ' /srv/radio/registro.log > ~/erros.log; wc -l < ~/erros.log > ~/total.txt; " +
 		"echo norte > ~/antena.txt; sed -i 's/potencia=baixa/potencia=alta/' ~/radio/radio.conf")
 	e.sair_do_terminal()
-	if not await _esperar(func() -> bool: return (equipamento.estado == ESTADO.OPERACIONAL
-			and e.progresso.completa(ObservadorRadio.MISSAO)), "confirmar o reparo e registrar a missão fora do terminal"):
+	if not await _esperar(func() -> bool: return equipamento.estado == ESTADO.OPERACIONAL,
+			"confirmar o reparo fora do terminal"):
+		return
+	if not await _esperar(func() -> bool: return e.progresso.completa(ObservadorRadio.MISSAO),
+			"gravar o checkpoint e a conquista do rádio", func() -> String: return e._comemorar.text, 90000):
 		return
 	e.abrir_terminal(ObservadorRadio.MISSAO)
 	_digitar_em(t, "sed -i 's/147[.]30/142.80/' ~/radio/radio.conf; exit")
@@ -325,9 +328,9 @@ func _testar_so_descarte() -> void:
 		await _testar_descarte(e)
 
 
-func _esperar(condicao: Callable, descricao: String, diagnostico := Callable()) -> bool:
+func _esperar(condicao: Callable, descricao: String, diagnostico := Callable(), prazo_ms := 30000) -> bool:
 	_checkpoint = descricao
-	var limite := Time.get_ticks_msec() + 30000
+	var limite := Time.get_ticks_msec() + prazo_ms
 	while not condicao.call():
 		if Time.get_ticks_msec() > limite:
 			if diagnostico.is_valid():
