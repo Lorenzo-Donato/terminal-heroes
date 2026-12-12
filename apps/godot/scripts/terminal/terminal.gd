@@ -38,6 +38,7 @@ const INVERSO := 16
 const PISCAR_SEGUNDOS := 0.5
 ## Respiro entre a borda e o texto.
 const MARGEM := 6.0
+const ALTURA_STATUS := 19.0
 const ESTILOS_CURSOR := ["bloco", "barra", "sublinhado"]
 
 ## Preferências que valem para todos os terminais da partida (Configuracoes as aplica).
@@ -185,8 +186,17 @@ func mostrar() -> void:
 
 
 func tamanho_em_celulas() -> Vector2i:
-	var util := size - Vector2.ONE * MARGEM * 2.0
+	var util := size - _origem_grade() - Vector2(MARGEM, ALTURA_STATUS)
 	return Vector2i(maxi(10, int(util.x / _celula.x)), maxi(2, int(util.y / _celula.y)))
+
+
+func _origem_grade() -> Vector2:
+	var altura_busca := busca.position.y + busca.size.y if busca.visible else 0.0
+	return Vector2(MARGEM, MARGEM + altura_busca)
+
+
+func abertura_pendente() -> bool:
+	return _abrindo
 
 
 ## Texto visível da grade, linha a linha (usado nos testes de ponta a ponta).
@@ -240,6 +250,7 @@ func procurar(texto: String, para_cima := true) -> void:
 func abrir_busca() -> void:
 	modo.sair()
 	busca.abrir(size.x)
+	_ao_redimensionar()
 
 
 ## Muda o tamanho da letra; a grade se refaz com o novo número de colunas e linhas.
@@ -292,6 +303,7 @@ func _ao_receber(mensagem: Dictionary) -> void:
 		_reiniciando = false
 		_falhou = false
 		sessao = int(mensagem["sessao"])
+		_ao_redimensionar()
 		_mostrar_aviso("")
 		if not visible:
 			cliente.enviar(ProtocoloLabd.simples("ocultar", sessao))
@@ -301,7 +313,7 @@ func _ao_receber(mensagem: Dictionary) -> void:
 		if not _reiniciando and sessao_validada == sessao and str(mensagem.get("missao", "")) == missao:
 			validacao.emit(mensagem)
 	elif tipo == "erro":
-		if (not mensagem.has("terminal") or _resposta_do_terminal(mensagem)) and int(mensagem.get("sessao", sessao)) == sessao:
+		if _erro_desta_sessao(mensagem):
 			falha.emit(str(mensagem.get("motivo", "erro do labd")))
 	elif int(mensagem.get("sessao", sessao)) == sessao:
 		_mensagem_da_sessao(tipo, mensagem)
@@ -311,6 +323,12 @@ func _resposta_do_terminal(mensagem: Dictionary) -> bool:
 	if identidade.is_empty():
 		return true
 	return str(mensagem.get("terminal", "crt")) == identidade
+
+
+func _erro_desta_sessao(mensagem: Dictionary) -> bool:
+	if mensagem.has("terminal"):
+		return _abrindo and _resposta_do_terminal(mensagem)
+	return int(mensagem.get("sessao", sessao)) == sessao
 
 
 func _mensagem_da_sessao(tipo: String, mensagem: Dictionary) -> void:
@@ -372,19 +390,21 @@ func _mostrar_aviso(motivo: String) -> void:
 
 
 func _ao_redimensionar() -> void:
-	var t := tamanho_em_celulas()
-	if sessao > 0 and t != _tamanho_enviado:
-		_tamanho_enviado = t
-		cliente.enviar(ProtocoloLabd.redimensionar(sessao, t.x, t.y))
 	if busca != null and busca.visible:
 		busca.alinhar(size.x)
+	var t := tamanho_em_celulas()
+	if cliente != null and sessao > 0 and t != _tamanho_enviado:
+		_tamanho_enviado = t
+		cliente.enviar(ProtocoloLabd.redimensionar(sessao, t.x, t.y))
+	_encaixar_linhas()
+	queue_redraw()
 
 
 func _ao_fechar_busca() -> void:
 	achado = {}
 	if is_inside_tree():
 		grab_focus()
-	queue_redraw()
+	_ao_redimensionar()
 
 
 func _gui_input(evento: InputEvent) -> void:
@@ -406,6 +426,7 @@ func _ao_teclar(tecla: InputEventKey) -> void:
 		return
 	if referencia_visivel:
 		referencia_visivel = false # qualquer tecla fecha a referência e não vai ao programa
+		_encaixar_linhas()
 		queue_redraw()
 		accept_event()
 		return
@@ -467,6 +488,7 @@ func _atalho(acao: String) -> bool:
 			_entrar_no_modo()
 		AtalhosTerminal.REFERENCIA:
 			referencia_visivel = true
+			_encaixar_linhas()
 			queue_redraw()
 		AtalhosTerminal.PURISTA:
 			pediu_purista.emit()
@@ -538,7 +560,7 @@ func _selecionar_palavra(posicao: Vector2i) -> void:
 func _posicao_na_grade(ponto: Vector2) -> Vector2i:
 	var colunas := maxi(1, int(grade.get("colunas", 1)))
 	var linhas := maxi(1, int(grade.get("linhas", 1)))
-	var dentro := ponto - Vector2.ONE * MARGEM
+	var dentro := ponto - _origem_grade()
 	var coluna := clampi(int(dentro.x / _celula.x), 0, colunas - 1)
 	var linha := clampi(int(dentro.y / _celula.y), 0, linhas - 1)
 	return Vector2i(coluna, GradeTerminal.deslocamento(grade) + linha)
@@ -581,10 +603,18 @@ func _atualizar_linhas(anterior: Array) -> void:
 			nova.draw.connect(_desenhar_linha.bind(nova, i))
 			add_child(nova)
 			_linhas_renderizadas.append(nova)
-		var linha := _linhas_renderizadas[i]
-		linha.position = Vector2(MARGEM, MARGEM + i * _celula.y)
 		if i >= anterior.size() or anterior[i] != conteudo[i]:
-			linha.queue_redraw()
+			_linhas_renderizadas[i].queue_redraw()
+	_encaixar_linhas()
+
+
+func _encaixar_linhas() -> void:
+	var origem := _origem_grade()
+	var cabem := tamanho_em_celulas().y
+	for i in _linhas_renderizadas.size():
+		var linha := _linhas_renderizadas[i]
+		linha.position = origem + Vector2(0, i * _celula.y)
+		linha.visible = not referencia_visivel and i < cabem
 
 
 func _desenhar_linha(alvo: Node2D, indice: int) -> void:
@@ -598,7 +628,10 @@ func _desenhar_linha(alvo: Node2D, indice: int) -> void:
 
 func _draw() -> void:
 	var cores := tema()
-	draw_set_transform(Vector2.ONE * MARGEM)
+	if referencia_visivel:
+		_desenhar_referencia(cores)
+		return
+	draw_set_transform(_origem_grade())
 	_desenhar_achado(cores)
 	_desenhar_selecao(cores)
 	if modo.ativo:
@@ -608,8 +641,6 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	_desenhar_barra(cores)
 	_desenhar_avisos(cores)
-	if referencia_visivel:
-		_desenhar_referencia(cores)
 
 
 func _desenhar_trecho(alvo: CanvasItem, trecho: Dictionary, cores: Dictionary) -> void:
@@ -709,36 +740,29 @@ func _desenhar_barra(cores: Dictionary) -> void:
 		return
 	var rolagem: Dictionary = grade["rolagem"]
 	var total := maxf(1.0, float(rolagem["total"]))
-	var altura := maxf(_celula.y, size.y * float(rolagem["visivel"]) / total)
-	var y := (size.y - altura) * float(rolagem["deslocamento"]) / maxf(1.0, total - float(rolagem["visivel"]))
+	var topo := _origem_grade().y
+	var altura_grade := size.y - topo - ALTURA_STATUS
+	var altura := maxf(_celula.y, altura_grade * float(rolagem["visivel"]) / total)
+	var y := topo + (altura_grade - altura) * float(rolagem["deslocamento"]) / maxf(1.0, total - float(rolagem["visivel"]))
 	draw_rect(Rect2(size.x - 4, y, 3, altura), Color(cores["cursor"], 0.5))
 
 
 ## Avisos do emulador, sempre fora da saída do shell: uma faixa embaixo, com fundo próprio.
 func _desenhar_avisos(cores: Dictionary) -> void:
 	var etiqueta := ""
-	if modo.ativo:
+	if not _aviso.is_empty():
+		etiqueta = "labd: " + _aviso
+	elif modo.ativo:
 		etiqueta = Configuracoes.localizar("SELEÇÃO  setas/hjkl movem · v marca · y copia · Esc sai")
 	elif nova_saida:
 		etiqueta = Configuracoes.localizar("↓ nova saída abaixo · Shift+End volta ao fim")
 	elif not GradeTerminal.no_fim(grade):
 		etiqueta = Configuracoes.localizar("histórico · Shift+End volta ao fim")
 	if not etiqueta.is_empty():
-		_etiqueta(etiqueta, cores)
-	if not _aviso.is_empty():
-		var texto := "labd: " + _aviso
-		var altura := _fonte.get_multiline_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, size.x, tamanho_fonte).y
-		var topo := maxf(0.0, size.y - altura)
-		draw_rect(Rect2(0, topo, size.x, altura), Color(cores["fundo"], 0.9))
-		draw_multiline_string(_fonte, Vector2(0, topo + _ascendente), texto, HORIZONTAL_ALIGNMENT_LEFT, size.x, tamanho_fonte, -1, COR_AVISO)
-
-
-func _etiqueta(texto: String, cores: Dictionary) -> void:
-	var tamanho := maxi(8, tamanho_fonte - 2)
-	var largura := _fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho).x + 8.0
-	var caixa := Rect2(size.x - largura - 6.0, size.y - tamanho - 8.0, largura, tamanho + 6.0)
-	draw_rect(caixa, Color(cores["cursor"], 0.9))
-	draw_string(_fonte, caixa.position + Vector2(4, _fonte.get_ascent(tamanho) + 3), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, cores["fundo"])
+		var topo := size.y - ALTURA_STATUS
+		draw_rect(Rect2(0, topo, size.x, ALTURA_STATUS), cores["fundo"])
+		draw_multiline_string(_fonte, Vector2(4, topo + _fonte.get_ascent(8)), etiqueta,
+			HORIZONTAL_ALIGNMENT_LEFT, size.x - 8, 8, 2, COR_AVISO if not _aviso.is_empty() else cores["cursor"])
 
 
 func _desenhar_referencia(cores: Dictionary) -> void:

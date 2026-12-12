@@ -2,16 +2,29 @@ class_name AuroraBrain
 extends Node
 ## Uma ação de laboratório autorizada pelo manifesto. A resposta real orienta a fala.
 
+signal mudou
+
 const SONDA := "amostra-aurora"
 const COMPUTADOR := "pc-aurora"
 const DURACAO_DIGITACAO := 1.2
 enum Estado { INICIO, ANDANDO, AGUARDANDO, PROGRAMANDO, TESTANDO, AMOSTRA, ENTREGA, INDISPONIVEL }
 
-var estado := Estado.INICIO
+var estado := Estado.INICIO:
+	set(valor):
+		if estado == valor:
+			return
+		estado = valor
+		mudou.emit()
 var pinguim: Pinguim
+var jogador: Pinguim
 var cliente: ClienteLabd
 var missao: String
+var conversando := false
 var _trajeto: Array[Vector2i] = []
+var _mapa: Mapa
+var _bancada := Vector2i.ZERO
+var _travada := 0.0
+var _posicao_anterior := Vector2.ZERO
 var _laboratorio_aberto := false
 var _prazo := 0.0
 var _visor: Label
@@ -35,14 +48,21 @@ func iniciar(mapa: Mapa) -> void:
 		_testar()
 	if estado != Estado.INICIO:
 		return
-	var pc := Vector2i.ZERO
 	for objeto in mapa.objetos_da("terminal"):
 		if objeto["interacao"] == COMPUTADOR:
-			pc = objeto["celula"]
+			_bancada = objeto["celula"]
 			break
-	_trajeto = mapa.caminho_ate_bancada(mapa.aurora, pc)
-	if not _trajeto.is_empty():
-		estado = Estado.ANDANDO
+	if _bancada == Vector2i.ZERO:
+		return
+	_mapa = mapa
+	_refazer_trajeto()
+	estado = Estado.ANDANDO
+
+
+func _refazer_trajeto() -> void:
+	var origem := Vector2i((pinguim.position / GerenciadorTiles.PECA).floor())
+	var ocupada := Vector2i((jogador.position / GerenciadorTiles.PECA).floor()) if jogador != null else Vector2i(-1, -1)
+	_trajeto = _mapa.caminho_ate_bancada(origem, _bancada, ocupada)
 
 
 func laboratorio_aberto() -> void:
@@ -63,6 +83,21 @@ func _physics_process(delta: float) -> void:
 			_visor.hide()
 	if estado != Estado.ANDANDO:
 		return
+	_caminhar(delta)
+
+
+func _caminhar(delta: float) -> void:
+	if conversando:
+		pinguim.entrada = Vector2.ZERO
+		return
+	_travada = _travada + delta if pinguim.position.distance_squared_to(_posicao_anterior) < 0.01 else 0.0
+	_posicao_anterior = pinguim.position
+	if _travada >= 0.5:
+		_refazer_trajeto()
+		_travada = 0.0
+	if _trajeto.is_empty():
+		pinguim.entrada = Vector2.ZERO
+		return
 	var destino := Estacao.centro(_trajeto.front())
 	var deslocamento := destino - pinguim.position
 	if deslocamento.length() > 1.0:
@@ -70,7 +105,9 @@ func _physics_process(delta: float) -> void:
 		return
 	_trajeto.pop_front()
 	if _trajeto.is_empty():
+		pinguim.position = destino
 		pinguim.entrada = Vector2.ZERO
+		pinguim.direcao = Pinguins.direcao_de(Estacao.centro(_bancada) - destino)
 		estado = Estado.AGUARDANDO
 		if _laboratorio_aberto:
 			_testar()
@@ -124,7 +161,11 @@ func fala(concluida: bool) -> String:
 
 
 func orientacao(identidade: String) -> String:
-	var chave := "revisar"
-	if identidade == "pc-edicao" and estado != Estado.ENTREGA:
-		chave = "editar"
+	var chave := "revisar" if estado == Estado.ENTREGA else "editar"
+	if identidade == "pc-revisao" and estado != Estado.ENTREGA:
+		chave = "aguardar_entrega"
+	elif identidade == "pc-edicao" and estado in [Estado.PROGRAMANDO, Estado.TESTANDO]:
+		chave = "testando"
+	elif identidade == "pc-edicao" and estado == Estado.AMOSTRA:
+		chave = "amostra"
 	return Configuracoes.localizar("", "estacao", "aurora.painel." + chave)

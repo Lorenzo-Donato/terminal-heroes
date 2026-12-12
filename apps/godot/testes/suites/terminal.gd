@@ -268,7 +268,9 @@ func _testar_terminal_vivo(raiz: Window) -> void:
 	conferir(not t.nova_saida, "de volta ao fim, o aviso apaga")
 	var antes: int = falso.enviados.size()
 	t._gui_input(_tecla(KEY_F, 0, true, true))
-	conferir(t.busca.visible and falso.enviados.size() == antes, "Ctrl+Shift+F abre a busca sem mandar nada ao shell")
+	conferir(t.busca.visible and t._origem_grade().y >= t.busca.get_rect().end.y and
+			falso.enviados.slice(antes).all(func(p: Dictionary) -> bool: return p["tipo"] == "redimensionar"),
+		"Ctrl+Shift+F reserva espaço para a busca sem mandar teclas ao shell")
 	t.busca.campo.text = "erro"
 	t.busca.campo.text_changed.emit("erro")
 	conferir(ultimo.call() == {"tipo": "buscar", "sessao": 1, "texto": "erro", "para_cima": true}, "digitar na busca procura")

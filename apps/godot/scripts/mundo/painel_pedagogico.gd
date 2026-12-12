@@ -1,22 +1,29 @@
 class_name PainelPedagogico
-extends PanelContainer
+extends Panel
 
 var handbook_aberto := false
 
+@onready var coluna: VBoxContainer = $Coluna
 @onready var titulo: Label = $Coluna/Titulo
-@onready var atual: Label = $Coluna/Atual
+@onready var atual: Label = $Coluna/Leitura/Conteudo/Atual
 @onready var leitura: ScrollContainer = $Coluna/Leitura
 @onready var intro: Label = $Coluna/Leitura/Conteudo/Introducao
 @onready var lista: Label = $Coluna/Leitura/Conteudo/Lista
 @onready var conceitos: Label = $Coluna/Leitura/Conteudo/Conceitos
-@onready var dica: Label = $Coluna/Dica
-@onready var passos: Button = $Coluna/Passos
-@onready var handbook: Button = $Coluna/Handbook
-@onready var proxima: Button = $Coluna/Proxima
+@onready var dica: Label = $Coluna/Leitura/Conteudo/Dica
+@onready var passos: Button = $Coluna/Acoes/Passos
+@onready var handbook: Button = $Coluna/Acoes/Handbook
+@onready var proxima: Button = $Coluna/Acoes/Proxima
 
 
 func _ready() -> void:
 	$Coluna/Atalhos.text = Configuracoes.localizar("Ler painel: Ctrl+Shift+PgUp/PgDn")
+	resized.connect(_encaixar_leitura)
+	coluna.minimum_size_changed.connect(func() -> void: _encaixar_leitura.call_deferred())
+
+
+func _encaixar_leitura() -> void:
+	coluna.size = size - Vector2(12, 12)
 
 
 func apresentar(estudo: ContextoPedagogico, contexto: Dictionary, progresso: Progresso, identidade: String,
@@ -36,16 +43,19 @@ func apresentar(estudo: ContextoPedagogico, contexto: Dictionary, progresso: Pro
 		conceitos.text = ""
 	dica.visible = not handbook_aberto and not dica.text.is_empty()
 	passos.visible = identidade == "crt" and not tutorial and not handbook_aberto
-	passos.text = Configuracoes.localizar("Primeiros Passos (Ctrl+Shift+B)")
+	passos.text = Configuracoes.localizar("Primeiros Passos")
+	passos.tooltip_text = "Ctrl+Shift+B"
 	handbook.visible = not identidade.is_empty()
-	handbook.text = Configuracoes.localizar("Fechar Handbook (Ctrl+Shift+J)" if handbook_aberto else "Penguin Handbook (Ctrl+Shift+J)")
+	handbook.text = Configuracoes.localizar("Fechar Handbook" if handbook_aberto else "Handbook")
+	handbook.tooltip_text = "Ctrl+Shift+J"
 	proxima.visible = not proxima_missao.is_empty() and not handbook_aberto
-	var rotulo_proxima := "Próxima atividade (Ctrl+Shift+N)"
+	var rotulo_proxima := "Próxima atividade"
 	if tutorial:
-		rotulo_proxima = "Voltar à campanha (Ctrl+Shift+N)"
+		rotulo_proxima = "Voltar à campanha"
 		if proxima_missao == Campanha.MISSOES[0]:
-			rotulo_proxima = "Abrir Who Am I? (Ctrl+Shift+N)" if completa else "Pular para Who Am I? (Ctrl+Shift+N)"
+			rotulo_proxima = "Abrir Who Am I?" if completa else "Pular para Who Am I?"
 	proxima.text = Configuracoes.localizar(rotulo_proxima)
+	proxima.tooltip_text = "Ctrl+Shift+N"
 
 
 func _titulo(estudo: ContextoPedagogico, contexto: Dictionary, identidade: String) -> String:
@@ -66,7 +76,7 @@ func _preencher_leitura(estudo: ContextoPedagogico, completa: bool) -> void:
 	var objetivos := estudo.enunciados
 	var linhas := PackedStringArray()
 	var detalhes := estudo.missao == DiagnosticoTempestade.MISSAO and not completa and not estudo.diagnosticos.is_empty()
-	var posicao := 0 if detalhes else 1
+	var posicao := 2 if detalhes else 3
 	if lista.get_index() != posicao:
 		lista.get_parent().move_child(lista, posicao)
 	for i in objetivos.size():
@@ -103,6 +113,15 @@ func rolar(direcao: int) -> void:
 		leitura.scroll_vertical += direcao * maxi(24, int(leitura.size.y) - 12)
 
 
+func focar_dica() -> void:
+	var mensagem := dica.text
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if dica.is_visible_in_tree() and dica.text == mensagem:
+		var fim := dica.position.y + dica.size.y
+		leitura.scroll_vertical = 0 if fim <= leitura.size.y else roundi(dica.position.y)
+
+
 func alternar_handbook(estudo: ContextoPedagogico) -> void:
 	handbook_aberto = not handbook_aberto
 	if handbook_aberto:
@@ -110,24 +129,18 @@ func alternar_handbook(estudo: ContextoPedagogico) -> void:
 	leitura.set_deferred("scroll_vertical", 0 if handbook_aberto else estudo.rolagem)
 
 
-## O painel divide a largura com o terminal, exceto quando aberto sobre o modo purista.
-func posicionar_terminal(tela: Vector2, topo: float, moldura: Panel, atalhos: Label, terminal: TerminalVivo) -> void:
+func posicionar_terminal(tela: Vector2, topo: float, moldura: Panel, atalhos: Label, terminal: TerminalVivo, painel_aberto: bool) -> void:
 	moldura.position = Vector2(0, topo)
 	moldura.size = Vector2(tela.x, tela.y - topo)
-	atalhos.position = Vector2(0, moldura.size.y - 11)
-	atalhos.size = Vector2(tela.x - 4, 10)
-	var purista := TerminalVivo.purista
-	var coluna := custom_minimum_size.x + 6.0 if not titulo.text.is_empty() and moldura.visible and not purista else 0.0
-	var topo_painel := topo + 4.0 if moldura.visible and not purista else 6.0
-	_posicionar(tela, topo_painel, moldura.visible)
+	var mosaico := MosaicoTerminal.dividir(moldura.size, painel_aberto and moldura.visible, atalhos.visible)
+	var rodape: Rect2 = mosaico.rodape
+	atalhos.position = rodape.position
+	atalhos.size = rodape.size
+	if painel_aberto:
+		var painel: Rect2 = mosaico.painel if moldura.visible else Rect2(tela.x - 195, 6, 189, minf(184, tela.y - 12))
+		position = painel.position + (moldura.position if moldura.visible else Vector2.ZERO)
+		size = painel.size
 	if terminal != null:
-		terminal.position = Vector2(2, 2)
-		terminal.size = moldura.size - Vector2(4 + coluna, 4.0 if purista else 14.0)
-
-
-func _posicionar(tela: Vector2, topo: float, aberto: bool) -> void:
-	var altura := tela.y - topo - 5.0
-	if not aberto:
-		altura = minf(altura, 184.0)
-	size = Vector2(custom_minimum_size.x, altura)
-	position = Vector2(tela.x - size.x - 6, topo)
+		var grade: Rect2 = mosaico.grade
+		terminal.position = grade.position
+		terminal.size = grade.size

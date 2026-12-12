@@ -46,6 +46,8 @@ const REFERENCIA_TEXTO := [
 	["Ctrl+= / Ctrl+- / Ctrl+0", "letra maior / menor / normal"],
 	["Ctrl+Shift+P", "modo purista: só o terminal, sem painéis"],
 	["F1 / F10 / F11 / F12", "dica / estação / tela cheia / pausa"],
+	["Ctrl+Shift+PgUp/PgDn", "rolar o painel de instruções"],
+	["Ctrl+Shift+B / J / N", "Primeiros Passos / Handbook / próxima atividade"],
 	["Ctrl+Shift+H ou Esc", "fechar esta referência"],
 ]
 

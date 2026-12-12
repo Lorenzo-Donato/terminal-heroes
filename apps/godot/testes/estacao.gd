@@ -153,7 +153,8 @@ func _etapa_7(j: Pinguim, mapa: Mapa) -> void:
 
 func _etapa_8(j: Pinguim, mapa: Mapa) -> void:
 	if _quadros == 30:
-		conferir(_estacao.fala_visivel() == "", "a fala fecha ao se afastar")
+		conferir(_estacao.fala_visivel().contains("ACESSO NEGADO"), "a fala permanece aberta durante a leitura")
+		_apertar(KEY_ESCAPE)
 		conferir(_estacao.roteador.atual == RoteadorEntrada.Contexto.EXPLORACAO, "fala fechada volta à exploração")
 		var camera: Camera2D = j.get_node("Camera")
 		conferir(camera.is_current() and camera.limit_right == mapa.largura * PECA and camera.limit_bottom == mapa.altura * PECA,
@@ -183,7 +184,7 @@ func _etapa_9(j: Pinguim, _mapa: Mapa) -> void:
 		"no terminal, E e Esc vão para o shell")
 	_apertar(KEY_F11)
 	conferir(r.atual == RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA, "F11 vai para tela cheia")
-	conferir(t.get_global_rect().position.y < 4 and t.size.y > 300 and _objetivo_livre_do_terminal(),
+	conferir(t.get_global_rect().position.y == MosaicoTerminal.MARGEM and t.size.y > 300 and _objetivo_livre_do_terminal(),
 		"tela cheia ocupa a altura da tela com o painel na coluna reservada")
 	_apertar(KEY_F11)
 	conferir(r.atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO, "F11 volta para acoplado")
@@ -194,7 +195,7 @@ func _etapa_9(j: Pinguim, _mapa: Mapa) -> void:
 	_estacao.interagir()
 	conferir(_estacao.terminal == t and t.visible, "reabrir mostra a mesma sessão")
 	_apertar(KEY_F12)
-	conferir(r.atual == RoteadorEntrada.Contexto.PAUSA and paused, "F12 pausa no terminal")
+	conferir(r.atual == RoteadorEntrada.Contexto.PAUSA and paused and not t.is_visible_in_tree(), "F12 mostra só a pausa")
 	_apertar(KEY_ESCAPE)
 	conferir(r.atual == RoteadorEntrada.Contexto.TERMINAL_ACOPLADO and not paused, "Esc tira da pausa de volta ao terminal")
 	t.missao_aberta.emit({"titulo": "Primeiro contato", "objetivos": ["whoami", "ls"]})
@@ -226,9 +227,12 @@ func _etapa_9(j: Pinguim, _mapa: Mapa) -> void:
 
 
 func _conferir_dica_longa_e_pausar() -> void:
-	var dica := _estacao.objetivo.dica
-	conferir(dica.is_visible_in_tree() and dica.get_global_rect().end.y <= _estacao.tela().y,
-		"F1 mantém a dica longa inteira dentro da tela no modo acoplado")
+	var painel := _estacao.objetivo
+	conferir(painel.dica.is_visible_in_tree() and painel.dica.max_lines_visible == -1 and
+			painel.leitura.get_global_rect().end.y <= _estacao.tela().y,
+		"a dica longa cabe na leitura (leitura %s, painel %s, mínimos %s/%s em %s)" % [
+			painel.leitura.get_global_rect(), painel.get_global_rect(), painel.leitura.get_combined_minimum_size(),
+			painel.get_combined_minimum_size(), _estacao.tela()])
 	conferir(_objetivo_livre_do_terminal(), "a dica longa continua na coluna reservada")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(CONFIGURACOES))
 	_estacao.terminal.sessao_encerrada.emit(0)
@@ -247,12 +251,13 @@ func _conferir_dicas(t: TerminalVivo) -> void:
 	_conferir_dica("tela cheia", "Dica 2 de 4: dois")
 	t.pediu_purista.emit()
 	conferir(not _estacao.objetivo.is_visible_in_tree(), "modo purista começa sem painel")
+	var largura_purista := t.size.x
 	_conferir_dica("tela cheia purista", "Dica 3 de 4: três")
+	conferir(t.size.x < largura_purista and _objetivo_livre_do_terminal(), "F1 no purista reserva uma área para a dica")
 	_estacao._tempo_dica.start(0.05)
 	_apertar(KEY_F11)
-	var tamanho_purista := t.size
 	_conferir_dica("acoplado purista", "Dica 4 de 4: quatro")
-	conferir(t.size == tamanho_purista, "a dica não redimensiona o terminal no modo purista")
+	conferir(_objetivo_livre_do_terminal(), "a dica não sobrepõe o terminal acoplado")
 	conferir(_estacao._tempo_dica.time_left > 1.0, "cada F1 renova o tempo da dica no modo purista")
 	t.pediu_purista.emit()
 
@@ -364,6 +369,23 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		var salvo := Progresso.carregar(PROGRESSO)
 		conferir(not salvo.completa(Campanha.PORTA) and salvo.completa("who-am-i"), "e só ela volta ao início no progresso")
 		conferir(_estacao.missao_atual() == Campanha.PORTA, "o CRT volta a abrir a Permission Gate")
+		_proxima()
+
+
+func _etapa_12(j: Pinguim, mapa: Mapa) -> void:
+	var aurora := _estacao._aurora_brain
+	if _quadros == 1:
+		j.position = Estacao.centro(mapa.inicio)
+		aurora.iniciar(mapa)
+	if _quadros == 200:
+		var frente := aurora._bancada + Vector2i.DOWN
+		var colisao := _estacao.aurora.get_last_slide_collision()
+		conferir(mapa.andavel(frente) and _estacao.aurora.position == Estacao.centro(frente),
+			"Aurora termina em frente ao PC (%s, destino %s, estado %s, rota %s, colisão %s)" % [
+				_estacao.aurora.position, Estacao.centro(frente), aurora.estado, aurora._trajeto,
+				colisao.get_collider() if colisao != null else "nenhuma"])
+		conferir(aurora.pinguim.direcao == Pinguins.direcao_de(Vector2.UP) and aurora.pinguim.entrada == Vector2.ZERO,
+			"Aurora para voltada para o monitor")
 		print("estacao: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
 		quit(0 if _falhas == 0 else 1)
 		_etapa = -1
@@ -404,7 +426,13 @@ func _conferir_diagnostico_tempestade(t: TerminalVivo) -> void:
 func _conferir_first_boot() -> void:
 	_estacao.abrir_terminal("who-am-i")
 	_apertar(KEY_F11)
+	var anterior := _estacao.terminal
+	anterior._abrindo = true
 	_apertar(KEY_B, true)
+	conferir(_estacao.terminal == anterior and _estacao._bancada.troca_pendente == PrimeirosPassos.MISSAO,
+		"a troca espera a abertura do PTY anterior antes de usar o mesmo CRT")
+	anterior._abrindo = false
+	_estacao._resolver_troca(_estacao._bancada)
 	var t := _estacao.terminal
 	conferir(t.missao == PrimeirosPassos.MISSAO and _estacao.missao_atual() == t.missao,
 		"Ctrl+Shift+B começa o prólogo opcional, inclusive a partir de um save antigo")
@@ -547,6 +575,10 @@ func _conferir_dupla(crt: TerminalVivo, j: Pinguim) -> void:
 	j.position = Estacao.centro(_estacao.mapa.aurora)
 	conferir(_estacao.interagir() == "aurora" and _estacao.fala_visivel().contains("listar.sh"),
 		"Aurora explica a atividade paralela")
+	j.position = Estacao.centro(_estacao.mapa.inicio)
+	_estacao._process(1.0)
+	conferir(_estacao.fala_visivel().contains("listar.sh") and not _estacao.objetivo.visible,
+		"a fala continua legível até fechar, com o HUD da missão escondido")
 	_estacao.fechar_fala()
 	conferir(_interagir_com_bancada("pc-edicao") == "pc-edicao", "bancada de Edição interativa")
 	var edicao := _estacao.terminal

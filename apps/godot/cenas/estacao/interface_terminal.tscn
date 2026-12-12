@@ -32,41 +32,28 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_moldura")
 [node name="Atalhos" type="Label" parent="Terminal/Moldura"]
 theme_override_colors/font_color = Color(0.52156863, 0.78039216, 0.54117647, 0.8)
 theme_override_font_sizes/font_size = 8
-text = "F1: dica   F10: estação   F11: tela cheia   F12: pausa   Ctrl+Shift+H: atalhos   Ctrl+Shift+F: procurar   Ctrl+Shift+P: só o terminal"
-horizontal_alignment = 2
+text_overrun_behavior = 3
+horizontal_alignment = 1
 
 [node name="Objetivos" type="CanvasLayer" parent="."]
 layer = 11
 
-[node name="Painel" type="PanelContainer" parent="Objetivos"]
+[node name="Painel" type="Panel" parent="Objetivos"]
 visible = false
-custom_minimum_size = Vector2(190, 0)
+clip_contents = true
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_objetivos")
 script = ExtResource("2_painel")
 
 [node name="Coluna" type="VBoxContainer" parent="Objetivos/Painel"]
-layout_mode = 2
+offset_left = 6.0
+offset_top = 6.0
 mouse_filter = 2
 
 [node name="Titulo" type="Label" parent="Objetivos/Painel/Coluna"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.52156863, 0.78039216, 0.54117647, 1)
 theme_override_font_sizes/font_size = 10
-autowrap_mode = 3
-
-[node name="Atual" type="Label" parent="Objetivos/Painel/Coluna"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 8
-autowrap_mode = 3
-
-[node name="Dica" type="Label" parent="Objetivos/Painel/Coluna"]
-visible = false
-layout_mode = 2
-text_overrun_behavior = 3
-max_lines_visible = 4
-theme_override_colors/font_color = Color(0.94901961, 0.81960784, 0.41960784, 1)
-theme_override_font_sizes/font_size = 8
 autowrap_mode = 3
 
 [node name="Leitura" type="ScrollContainer" parent="Objetivos/Painel/Coluna"]
@@ -77,6 +64,18 @@ horizontal_scroll_mode = 0
 [node name="Conteudo" type="VBoxContainer" parent="Objetivos/Painel/Coluna/Leitura"]
 layout_mode = 2
 size_flags_horizontal = 3
+
+[node name="Atual" type="Label" parent="Objetivos/Painel/Coluna/Leitura/Conteudo"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+autowrap_mode = 3
+
+[node name="Dica" type="Label" parent="Objetivos/Painel/Coluna/Leitura/Conteudo"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94901961, 0.81960784, 0.41960784, 1)
+theme_override_font_sizes/font_size = 8
+autowrap_mode = 3
 
 [node name="Introducao" type="Label" parent="Objetivos/Painel/Coluna/Leitura/Conteudo"]
 layout_mode = 2
@@ -94,17 +93,22 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 8
 autowrap_mode = 3
 
-[node name="Passos" type="Button" parent="Objetivos/Painel/Coluna"]
+[node name="Acoes" type="HFlowContainer" parent="Objetivos/Painel/Coluna"]
+layout_mode = 2
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 2
+
+[node name="Passos" type="Button" parent="Objetivos/Painel/Coluna/Acoes"]
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 8
 
-[node name="Handbook" type="Button" parent="Objetivos/Painel/Coluna"]
+[node name="Handbook" type="Button" parent="Objetivos/Painel/Coluna/Acoes"]
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 8
 
-[node name="Proxima" type="Button" parent="Objetivos/Painel/Coluna"]
+[node name="Proxima" type="Button" parent="Objetivos/Painel/Coluna/Acoes"]
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 8
@@ -115,7 +119,7 @@ theme_override_font_sizes/font_size = 7
 autowrap_mode = 3
 
 [node name="Radio" type="CanvasLayer" parent="."]
-layer = 12
+layer = 3
 
 [node name="Aviso" type="Label" parent="Radio"]
 anchor_right = 1.0

@@ -14,7 +14,7 @@ Cada tileset vem em três folhas com dois terrenos, um baixo e um alto:
 | Folha | Tamanho | Uso |
 | --- | --- | --- |
 | `-godot-` (modelo 3x3 mínimo da Godot) | 384x128, 12x4 peças de 32 px | Fonte das peças do jogo |
-| `-wang-` (Wang de 2 cantos) | 80x64, peças de 16 px | Guardada e mapeada no manifesto (`wang.cantos`), para mapas em meia célula no futuro |
+| `-wang-` (Wang de 2 cantos) | 80x64, peças de 16 px | Mapeada em `wang.cantos` e usada no litoral em meia célula |
 | folha 15x15 de pré-visualização | | Não importada |
 
 O modelo 3x3 tem 47 máscaras de vizinhança mais 1 peça só de terreno baixo. Os bits são NO=1, N=2, NE=4, O=8, L=16, SO=32, S=64, SE=128, e um canto só conta quando as duas arestas vizinhas estão ligadas. A posição de cada máscara na folha foi lida nos pixels da folha da água (o mar escuro é o terreno alto). As máscaras 126 e 219 faltam nas folhas e são montadas com quadrantes de outras peças.
@@ -25,7 +25,9 @@ O modelo 3x3 tem 47 máscaras de vizinhança mais 1 peça só de terreno baixo. 
 - Gera variações do terreno alto cheio e do terreno baixo girando e espelhando as peças (até 8, sem repetir imagens), para o chão não ficar repetitivo.
 - Escreve um atlas de 8 colunas por tileset e `tilesets.json`, com a máscara de cada peça e o tipo de cada terreno.
 
-No jogo, `GerenciadorTiles` monta o `TileSet` a partir do manifesto. As peças altas de tipo `parede` ou `agua` recebem colisão: um retângulo que encosta nos vizinhos ligados e recua 4 px nos lados soltos. Cada célula sorteia uma variação de forma estável pela posição.
+No jogo, `GerenciadorTiles` monta o `TileSet` a partir do manifesto. A colisão recua 4 px nas arestas soltas e chanfra as quinas externas. Nas junções, as peças continuam encostadas. Cada célula sorteia uma variação de forma estável pela posição.
+
+O litoral é desenhado em peças Wang de 16 px sobre a grade de jogo de 32 px. As quatro peças que se encontram em um vértice compartilham a mesma decisão de terra ou mar. As correntes usam coordenadas do mundo no shader, com dois sentidos de movimento, para atravessar os limites das peças e manter o gelo estável.
 
 ## O que cada terreno é no jogo
 
