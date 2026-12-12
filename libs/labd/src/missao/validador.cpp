@@ -7,6 +7,7 @@
 #include <set>
 #include <sstream>
 #include <string_view>
+#include <utility>
 
 namespace th::missao {
 namespace {
@@ -140,9 +141,70 @@ std::optional<bool> observarProtegido(laboratorio::Laboratorio& lab, const Verif
     return observar(lab, v);
 }
 
-std::optional<bool> observarObjetivo(laboratorio::Laboratorio& lab, const Objetivo& objetivo, const Caminhos& caminhos) {
+// As verificações curtas de uma só conta podem compartilhar o custo de um podman exec.
+// Os argumentos do manifesto chegam como parâmetros posicionais, separados do código do shell.
+using Lote = std::map<const Verificacao*, std::optional<bool>>;
+
+std::vector<const Verificacao*> verificacoesDoLote(const Manifesto& manifesto) {
+    std::vector<const Verificacao*> verificacoes;
+    for (const auto& objetivo : manifesto.objetivos) {
+        for (const auto& v : objetivo.verificacoes) {
+            verificacoes.push_back(&v);
+        }
+    }
+    for (const auto& [id, v] : manifesto.sondas) {
+        verificacoes.push_back(&v);
+    }
+    const auto incompativel = [&manifesto](const Verificacao* v) {
+        return v->passo.como != manifesto.usuario || !v->passo.entrada.empty() || v->saida.has_value();
+    };
+    if (manifesto.usuario == "root" || verificacoes.empty() || verificacoes.size() > 32 ||
+        std::any_of(verificacoes.begin(), verificacoes.end(), incompativel)) {
+        return {};
+    }
+    return verificacoes;
+}
+
+std::vector<std::string> comandoDoLote(const std::vector<const Verificacao*>& verificacoes) {
+    std::vector<std::string> argumentos{"sh", "-c", "", "validar"};
+    std::string script;
+    for (const auto* v : verificacoes) {
+        script += "timeout -k 0.1 0.5";
+        for (const auto& argumento : v->passo.comando) {
+            script += " \"${" + std::to_string(argumentos.size() - 3) + "}\"";
+            argumentos.push_back(argumento);
+        }
+        script += " </dev/null >/dev/null 2>&1\n"
+                  "case $? in 0) printf 1;; 12[4-9]|1[3-9][0-9]|2[0-9][0-9]) printf '?';; *) printf 0;; esac\n";
+    }
+    argumentos[2] = std::move(script);
+    return argumentos;
+}
+
+Lote observarEmLote(laboratorio::Laboratorio& lab, const Manifesto& manifesto) {
+    const auto verificacoes = verificacoesDoLote(manifesto);
+    if (verificacoes.empty()) {
+        return {};
+    }
+    const auto r = lab.executar({manifesto.usuario, comandoDoLote(verificacoes), {}, prazoVerificacao});
+    const bool conclusivo = r.sucesso() && !r.estourouPrazo && !r.saidaTruncada &&
+                            r.saida.size() == verificacoes.size() &&
+                            r.saida.find_first_not_of("01?") == std::string::npos;
+    Lote resultado;
+    for (std::size_t i = 0; i < verificacoes.size(); ++i) {
+        const auto* v = verificacoes[i];
+        auto observado = conclusivo && r.saida[i] != '?'
+            ? std::optional<bool>((r.saida[i] == '1') == (v->espera == Espera::Sucesso))
+            : std::nullopt;
+        resultado.emplace(v, observado);
+    }
+    return resultado;
+}
+
+template <class Observar>
+std::optional<bool> observarObjetivo(const Objetivo& objetivo, const Observar& observarVerificacao) {
     for (const Verificacao& v : objetivo.verificacoes) {
-        if (const auto aprovado = observarProtegido(lab, v, caminhos); aprovado != true) {
+        if (const auto aprovado = observarVerificacao(v); aprovado != true) {
             return aprovado;
         }
     }
@@ -158,13 +220,17 @@ bool conferir(laboratorio::Laboratorio& lab, const Verificacao& verificacao) {
 ResultadoValidacao validar(laboratorio::Laboratorio& lab, const Manifesto& manifesto) {
     ResultadoValidacao resultado;
     const Caminhos caminhos = caminhosDesviados(lab, manifesto);
+    const Lote lote = manifesto.validacaoEmLote ? observarEmLote(lab, manifesto) : Lote{};
+    const auto observarVerificacao = [&lab, &caminhos, &lote](const Verificacao& v) {
+        return lote.empty() ? observarProtegido(lab, v, caminhos) : lote.at(&v);
+    };
     for (const Objetivo& objetivo : manifesto.objetivos) {
-        const auto observado = observarObjetivo(lab, objetivo, caminhos);
+        const auto observado = observarObjetivo(objetivo, observarVerificacao);
         resultado.objetivos.push_back(observado.value_or(false));
         resultado.observados.push_back(observado.has_value());
     }
     for (const auto& [id, v] : manifesto.sondas) {
-        if (const auto observado = observarProtegido(lab, v, caminhos); observado.has_value()) {
+        if (const auto observado = observarVerificacao(v); observado.has_value()) {
             resultado.sondas.emplace(id, *observado);
         }
     }

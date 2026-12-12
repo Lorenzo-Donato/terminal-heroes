@@ -35,12 +35,13 @@ static func texto(espaco: int, pasta := PASTA) -> String:
 
 
 ## Começa um jogo novo no espaço (apaga o que havia nele) e devolve o caminho do arquivo.
-static func novo(espaco: int, pasta := PASTA) -> String:
+static func novo(espaco: int, pasta := PASTA, tutorial := false) -> String:
 	if not _agendar_descarte(espaco, pasta):
 		return ""
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(pasta))
 	var p := Progresso.new()
 	p.caminho = caminho(espaco, pasta)
+	p.tutorial_ativo = tutorial
 	return p.caminho if p.salvar() else ""
 
 

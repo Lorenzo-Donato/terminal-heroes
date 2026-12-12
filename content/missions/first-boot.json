@@ -1,0 +1,68 @@
+{
+  "versao": 1,
+  "nome": "first-boot",
+  "laboratorio": "th-first-boot",
+  "usuario": "penguin",
+  "host": "antarctica",
+  "titulo": "The First Boot",
+  "validacao_em_lote": true,
+  "preparacao": [
+    {"como": "penguin", "comando": ["mkdir", "-p", "/home/penguin/treino"]},
+    {"como": "penguin", "comando": ["tee", "/home/penguin/treino/boletim.txt"], "entrada": "aurora\n"},
+    {"como": "penguin", "comando": ["tee", "/home/penguin/treino/mapa.txt"], "entrada": "Antarctica\n"}
+  ],
+  "objetivos": [
+    {
+      "texto": "Digite echo farol e pressione Enter para ver a saída. Depois grave apenas farol em ~/sinal.txt.",
+      "verificacoes": [
+        {"como": "penguin", "comando": ["grep", "-zqxP", "farol\\n", "/home/penguin/sinal.txt"], "espera": "sucesso"}
+      ]
+    },
+    {
+      "texto": "Entre em ~/treino e grave o caminho absoluto da pasta atual em ~/pasta.txt.",
+      "verificacoes": [
+        {"como": "penguin", "comando": ["grep", "-zqxP", "/home/penguin/treino\\n", "/home/penguin/pasta.txt"], "espera": "sucesso"}
+      ]
+    },
+    {
+      "texto": "Liste ~/treino. Grave boletim.txt e mapa.txt em ~/lista.txt, com um nome por linha.",
+      "verificacoes": [
+        {"como": "penguin", "comando": ["grep", "-zqxP", "(boletim[.]txt\\nmapa[.]txt|mapa[.]txt\\nboletim[.]txt)\\n", "/home/penguin/lista.txt"], "espera": "sucesso"}
+      ]
+    },
+    {
+      "texto": "Leia ~/treino/boletim.txt. Crie ~/recado.txt com somente a palavra do boletim.",
+      "verificacoes": [
+        {"como": "penguin", "comando": ["grep", "-zqxP", "aurora\\n", "/home/penguin/recado.txt"], "espera": "sucesso"}
+      ]
+    },
+    {
+      "texto": "Tente ler ~/treino/boletm.txt e observe o erro. Corrija o caminho, grave a saída em ~/recuperado.txt e escreva ausente em ~/motivo.txt se o erro indicar arquivo inexistente.",
+      "verificacoes": [
+        {"como": "penguin", "comando": ["grep", "-zqxP", "aurora\\n", "/home/penguin/recuperado.txt"], "espera": "sucesso"},
+        {"como": "penguin", "comando": ["grep", "-zqxP", "(ausente|missing)\\n", "/home/penguin/motivo.txt"], "espera": "sucesso"}
+      ]
+    }
+  ],
+  "sondas": [
+    {"id": "arquivo-0", "como": "penguin", "comando": ["test", "-e", "/home/penguin/sinal.txt"], "espera": "sucesso"},
+    {"id": "leitura-0", "como": "penguin", "comando": ["test", "-r", "/home/penguin/sinal.txt"], "espera": "sucesso"},
+    {"id": "pasta-0", "como": "penguin", "comando": ["test", "-f", "/home/penguin/treino/sinal.txt"], "espera": "sucesso"},
+    {"id": "arquivo-1", "como": "penguin", "comando": ["test", "-e", "/home/penguin/pasta.txt"], "espera": "sucesso"},
+    {"id": "leitura-1", "como": "penguin", "comando": ["test", "-r", "/home/penguin/pasta.txt"], "espera": "sucesso"},
+    {"id": "pasta-1", "como": "penguin", "comando": ["test", "-f", "/home/penguin/treino/pasta.txt"], "espera": "sucesso"},
+    {"id": "arquivo-2", "como": "penguin", "comando": ["test", "-e", "/home/penguin/lista.txt"], "espera": "sucesso"},
+    {"id": "leitura-2", "como": "penguin", "comando": ["test", "-r", "/home/penguin/lista.txt"], "espera": "sucesso"},
+    {"id": "pasta-2", "como": "penguin", "comando": ["test", "-f", "/home/penguin/treino/lista.txt"], "espera": "sucesso"},
+    {"id": "arquivo-3", "como": "penguin", "comando": ["test", "-e", "/home/penguin/recado.txt"], "espera": "sucesso"},
+    {"id": "leitura-3", "como": "penguin", "comando": ["test", "-r", "/home/penguin/recado.txt"], "espera": "sucesso"},
+    {"id": "pasta-3", "como": "penguin", "comando": ["test", "-f", "/home/penguin/treino/recado.txt"], "espera": "sucesso"},
+    {"id": "arquivo-4", "como": "penguin", "comando": ["test", "-e", "/home/penguin/recuperado.txt"], "espera": "sucesso"},
+    {"id": "leitura-4", "como": "penguin", "comando": ["test", "-r", "/home/penguin/recuperado.txt"], "espera": "sucesso"},
+    {"id": "pasta-4", "como": "penguin", "comando": ["test", "-f", "/home/penguin/treino/recuperado.txt"], "espera": "sucesso"},
+    {"id": "arquivo-motivo", "como": "penguin", "comando": ["test", "-e", "/home/penguin/motivo.txt"], "espera": "sucesso"},
+    {"id": "leitura-motivo", "como": "penguin", "comando": ["test", "-r", "/home/penguin/motivo.txt"], "espera": "sucesso"},
+    {"id": "pasta-motivo", "como": "penguin", "comando": ["test", "-f", "/home/penguin/treino/motivo.txt"], "espera": "sucesso"},
+    {"id": "recuperado", "como": "penguin", "comando": ["grep", "-zqxP", "aurora\\n", "/home/penguin/recuperado.txt"], "espera": "sucesso"}
+  ]
+}

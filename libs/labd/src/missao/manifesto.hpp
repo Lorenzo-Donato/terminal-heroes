@@ -60,6 +60,7 @@ struct Manifesto {
     std::vector<std::string> dicas; // da mais vaga à mais direta; o jogo mostra uma por vez
     std::vector<TerminalMissao> terminais{}; // vazia: só o CRT, com o usuário padrão
     std::map<std::string, Verificacao> sondas{}; // observações que não contam para a conquista
+    bool validacaoEmLote = false;
 
     // Tem o que conferir: todos os objetivos têm pelo menos uma verificação.
     [[nodiscard]] bool validavel() const noexcept;

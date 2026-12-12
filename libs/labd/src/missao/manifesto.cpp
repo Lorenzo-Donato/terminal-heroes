@@ -69,6 +69,17 @@ Passo passoDe(const json& j) {
     return p;
 }
 
+bool opcao(const json& j, const char* campo) {
+    const auto it = j.find(campo);
+    if (it == j.end()) {
+        return false;
+    }
+    if (!it->is_boolean()) {
+        throw ErroManifesto(std::string(campo) + " deve ser true ou false");
+    }
+    return it->get<bool>();
+}
+
 Verificacao verificacaoDe(const json& j) {
     Verificacao v{passoDe(j), Espera::Sucesso, std::nullopt, false};
     const std::string espera = texto(j, "espera");
@@ -80,12 +91,7 @@ Verificacao verificacaoDe(const json& j) {
     if (j.contains("saida")) {
         v.saida = texto(j, "saida", true, maximoEntrada);
     }
-    if (const auto it = j.find("segue_links"); it != j.end()) {
-        if (!it->is_boolean()) {
-            throw ErroManifesto("segue_links deve ser true ou false");
-        }
-        v.segueLinks = it->get<bool>();
-    }
+    v.segueLinks = opcao(j, "segue_links");
     return v;
 }
 
@@ -179,6 +185,7 @@ Manifesto lerManifesto(std::string_view conteudo) {
     }
     m.terminais = terminaisDe(j);
     m.sondas = sondasDe(j);
+    m.validacaoEmLote = opcao(j, "validacao_em_lote");
     if (m.objetivos.empty()) {
         throw ErroManifesto("manifesto sem objetivos: " + m.nome);
     }

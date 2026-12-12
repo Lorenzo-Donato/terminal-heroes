@@ -6,6 +6,10 @@ extends RefCounted
 const ARQUIVO_PADRAO := "user://progresso.json"
 const VERSAO := 2
 
+## O prólogo é optativo e fica fora da contagem de missões. Os índices identificam
+## etapas já verificadas e, por consequência, as entradas descobertas no Handbook.
+var tutorial_ativo := false
+var etapas_tutorial: Array[int] = []
 var caminho := ARQUIVO_PADRAO
 var completas: Array[String] = []
 var reinicios_pendentes: Array[String] = []
@@ -28,6 +32,8 @@ static func carregar(arquivo: String = ARQUIVO_PADRAO) -> Progresso:
 		return p
 	var dados = json.data
 	if dados is Dictionary:
+		p.tutorial_ativo = dados.get("tutorial_ativo", false) == true
+		p.etapas_tutorial = _ler_etapas(dados.get("etapas_tutorial"))
 		p.atualizado = str(dados.get("atualizado", ""))
 		var identidade := str(dados.get("campanha", ""))
 		if identidade_valida(identidade):
@@ -45,10 +51,21 @@ static func carregar(arquivo: String = ARQUIVO_PADRAO) -> Progresso:
 				p.completas.append(nome)
 	if dados is Dictionary and dados.get("reinicios_pendentes") is Array:
 		for nome in dados["reinicios_pendentes"]:
-			if nome is String and (nome in Campanha.MISSOES or nome == "two-penguin-review" or nome == "treino"):
+			if nome is String and (nome in Campanha.MISSOES or nome == PrimeirosPassos.MISSAO or nome == "two-penguin-review" or nome == "treino"):
 				if not p.reinicios_pendentes.has(nome):
 					p.reinicios_pendentes.append(nome)
 	return p
+
+
+static func _ler_etapas(dados: Variant) -> Array[int]:
+	var etapas: Array[int] = []
+	if dados is Array:
+		for valor in dados:
+			if (valor is float or valor is int) and valor >= 0 and valor < PrimeirosPassos.CONCEITOS.size() and int(valor) == valor:
+				var etapa := int(valor)
+				if not etapas.has(etapa):
+					etapas.append(etapa)
+	return etapas
 
 
 static func identidade_valida(identidade: String) -> bool:
@@ -108,7 +125,8 @@ func salvar() -> bool:
 		return false
 	var agora := Time.get_datetime_string_from_system()
 	var dados := {"versao": VERSAO, "campanha": campanha, "completas": completas,
-		"atualizado": agora, "reinicios_pendentes": reinicios_pendentes}
+		"atualizado": agora, "reinicios_pendentes": reinicios_pendentes,
+		"tutorial_ativo": tutorial_ativo, "etapas_tutorial": etapas_tutorial}
 	arquivo.store_string(JSON.stringify(dados, "\t") + "\n")
 	arquivo.flush()
 	var erro := arquivo.get_error()
@@ -123,6 +141,27 @@ func salvar() -> bool:
 	else:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporario))
 	return salvo
+
+
+func ativar_tutorial(ativo: bool) -> bool:
+	if tutorial_ativo == ativo:
+		return true
+	tutorial_ativo = ativo
+	if salvar():
+		return true
+	tutorial_ativo = not ativo
+	return false
+
+
+func descobrir_etapas(cumpridas: Array[int]) -> bool:
+	var anterior := etapas_tutorial.duplicate()
+	for etapa in cumpridas:
+		if etapa >= 0 and etapa < PrimeirosPassos.CONCEITOS.size() and not etapas_tutorial.has(etapa):
+			etapas_tutorial.append(etapa)
+	if etapas_tutorial == anterior or salvar():
+		return true
+	etapas_tutorial = anterior
+	return false
 
 
 func ainda_no_slot() -> bool:

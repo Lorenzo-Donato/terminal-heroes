@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <sstream>
 #include <string>
 #include <unistd.h>
@@ -239,6 +240,52 @@ std::vector<Caso> casosDaCampanha() {
     return casos;
 }
 
+void firstBoot(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
+    const auto m = manifesto("first-boot");
+    LaboratorioPodman lab(executor, terminais, {m.laboratorio, imagem, {}, m.host});
+    lab.criar();
+    const auto shell = [&lab](const std::string& linha) {
+        return jogador(lab, {"sh", "-c", linha});
+    };
+    const auto validar = [&lab, &m] { return th::missao::validar(lab, m); };
+    try {
+        th::missao::preparar(lab, m);
+        const auto vazio = validar();
+        conferir(!vazio.completa && !vazio.sondas.at("arquivo-0") && !vazio.sondas.at("pasta-0"),
+                 "first boot: arquivo ainda não criado");
+        conferir(shell("cd ~/treino && echo farol > sinal.txt && pwd > ~/pasta.txt") == 0, "first boot: caminho e redirecionamento");
+        const auto parcial = validar();
+        conferir(parcial.objetivos == std::vector<bool>{false, true, false, false, false} &&
+                 !parcial.sondas.at("arquivo-0") && parcial.sondas.at("pasta-0"),
+                 "first boot: progresso parcial e arquivo na pasta errada");
+        conferir(shell("mv ~/treino/sinal.txt ~/sinal.txt && chmod 000 ~/sinal.txt") == 0, "first boot: arquivo ilegível");
+        const auto ilegivel = validar();
+        conferir(!ilegivel.objetivos.at(0) && ilegivel.sondas.at("arquivo-0") && !ilegivel.sondas.at("leitura-0"),
+                 "first boot: distingue permissão de arquivo ausente");
+        conferir(shell("chmod 600 ~/sinal.txt && echo sobra >> ~/sinal.txt") == 0, "first boot: conteúdo adicional");
+        const auto conteudo = validar();
+        conferir(!conteudo.objetivos.at(0) && conteudo.sondas.at("leitura-0"), "first boot: conteúdo divergente");
+        conferir(shell("echo farol > ~/sinal.txt && ls -1 ~/treino > ~/lista.txt && cat ~/treino/boletim.txt > ~/recado.txt") == 0,
+                 "first boot: recupera o arquivo original e valida leitura e listagem");
+        conferir(shell("cat ~/treino/boletm.txt") != 0, "first boot: o erro é emitido pelo Linux");
+        conferir(shell("cat ~/treino/boletim.txt > ~/recuperado.txt") == 0, "first boot: recupera o caminho");
+        const auto recuperado = validar();
+        conferir(recuperado.objetivos == std::vector<bool>{true, true, true, true, false} &&
+                 recuperado.sondas.at("recuperado") && !recuperado.sondas.at("arquivo-motivo"),
+                 "first boot: ainda falta interpretar o erro");
+        for (const std::string motivo : {"ausente", "missing"}) {
+            conferir(shell("echo " + motivo + " > ~/motivo.txt") == 0 && completa(lab, m),
+                     "first boot: completa com a resposta PT ou EN, sem reiniciar");
+        }
+        recomecar(lab, m);
+        conferir(validar().objetivos == vazio.objetivos, "first boot: reset limpa somente o laboratório da atividade");
+    } catch (...) {
+        lab.remover();
+        throw;
+    }
+    lab.remover();
+}
+
 void revisaoEmDupla(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
     const auto m = manifesto("two-penguin-review");
     LaboratorioPodman lab(executor, terminais, {m.laboratorio, imagem, {}, m.host});
@@ -316,16 +363,17 @@ int main(int argc, char** argv) {
         std::cout << "sem Podman rootless: teste ignorado (integracao_podman confere a recusa)\n";
         return th::teste::ignorado;
     }
-    bool achou = so.empty() || so == "permission-gate";
+    bool achou = false;
     try {
         th::processo::AbridorPty terminais;
         th::teste::garantirImagem(executor);
-        if (achou) {
-            cenario(executor, terminais);
-        }
-        if (so.empty() || so == "two-penguin-review") {
-            revisaoEmDupla(executor, terminais);
-            achou = true;
+        const std::map<std::string, decltype(&cenario)> atividades{
+            {"permission-gate", cenario}, {"first-boot", firstBoot}, {"two-penguin-review", revisaoEmDupla}};
+        for (const auto& [nome, testar] : atividades) {
+            if (so.empty() || so == nome) {
+                testar(executor, terminais);
+                achou = true;
+            }
         }
         for (const Caso& caso : casosDaCampanha()) {
             if (so.empty() || so == caso.nome) {

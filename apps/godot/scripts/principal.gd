@@ -140,9 +140,38 @@ func escolher_espaco(espaco: int) -> void:
 		else:
 			_rotulo(Configuracoes.localizar("Não foi possível apagar o jogo."))
 		return
-	if Saves.novo(espaco, pasta_saves).is_empty():
+	mostrar_perfis(espaco)
+
+
+func mostrar_perfis(espaco: int) -> void:
+	_limpar()
+	_rotulo(Configuracoes.localizar("Perfil de assistência"))
+	var descricoes := [
+		"Filhote · orientação automática",
+		"Explorador · dicas progressivas sob demanda",
+		"Veterano · uma pista sob demanda",
+	]
+	for i in Configuracoes.PERFIS.size():
+		_botao(Configuracoes.localizar(descricoes[i]), mostrar_inicio.bind(espaco, Configuracoes.PERFIS[i]))
+	_botao(Configuracoes.localizar("Voltar"), mostrar_espacos.bind(true))
+	_focar()
+
+
+func mostrar_inicio(espaco: int, perfil: String) -> void:
+	_limpar()
+	_rotulo(Configuracoes.localizar("O rádio precisa identificar você.\nQuer treinar no CRT antes de se apresentar?"))
+	_botao(Configuracoes.localizar("Começar The First Boot"), comecar_novo.bind(espaco, perfil, true))
+	_botao(Configuracoes.localizar("Ir direto para Who Am I?"), comecar_novo.bind(espaco, perfil, false))
+	_botao(Configuracoes.localizar("Voltar"), mostrar_perfis.bind(espaco))
+	_focar()
+
+
+func comecar_novo(espaco: int, perfil: String, tutorial: bool) -> void:
+	if Saves.novo(espaco, pasta_saves, tutorial).is_empty():
 		_rotulo(Configuracoes.localizar("Não foi possível gravar o novo jogo."))
 		return
+	configuracoes.perfil = perfil
+	configuracoes.aplicar()
 	_tentar_descarte()
 	jogar(espaco)
 
@@ -199,6 +228,10 @@ func mostrar_configuracoes() -> void:
 		func() -> void:
 			configuracoes.som_estacao = not configuracoes.som_estacao
 			_guardar_configuracoes(4))
+	_botao(Configuracoes.localizar("Perfil de assistência: %s") % Configuracoes.localizar(configuracoes.perfil), func() -> void:
+		var indice := Configuracoes.PERFIS.find(configuracoes.perfil)
+		configuracoes.perfil = Configuracoes.PERFIS[(indice + 1) % Configuracoes.PERFIS.size()]
+		_guardar_configuracoes(5))
 	_botao(Configuracoes.localizar("Voltar"), mostrar_principal)
 	_focar()
 

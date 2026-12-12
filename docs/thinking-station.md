@@ -4,7 +4,7 @@ O trabalho segue a ordem abaixo. O cenário cooperativo de gerenciamento de proc
 
 1. **Estabilidade e persistência (P0).** O labd guarda o trabalho parcial e alterações após a conclusão. A conclusão ainda exige um checkpoint validado. O descarte continua por identidade. Pedidos de reset pendentes ficam registrados nos dois lados e são reconciliados ao reabrir a campanha.
 2. **Continuidade pedagógica (P0).** O painel da bancada apresenta a missão, os conceitos, o progresso e o objetivo atual. O NPC compartilha as dicas do painel. O jogo oferece a próxima atividade no CRT após gravar a conquista.
-3. **The First Boot.** Quem quiser pode ativar Primeiros Passos em Who Am I? e praticar a entrada de comandos, caminhos, leitura de arquivos e interpretação de erros. Os perfis Filhote, Explorador e Veterano e o Manual do Pinguim ficam para uma etapa posterior.
+3. **The First Boot.** Prólogo opcional no CRT com cinco entregas verificadas no Linux. Os três perfis de assistência mudam as dicas, e o Penguin Handbook registra os conceitos descobertos.
 4. **Terminal UX.** The Forgotten Manual ensina a navegar, pesquisar e sair de `man` e `less`, além de propor um rascunho em Vim. A tecla física ABNT2 e a experiência de um jogador iniciante ainda precisam de playtest.
 5. **Integração dos Brains.** Aurora e os painéis de Revisão em Dupla já reagem à mesma validação do labd. Generalizar essa integração para outros equipamentos e dar ao NPC uma sessão PTY própria são passos posteriores.
 6. **Living Terminals.** Declarar programas iniciais permitidos no manifesto. Primeiro caso: um arquivo de configuração já aberto no Vim, com instruções e validação pelo estado real.
@@ -13,9 +13,19 @@ O trabalho segue a ordem abaixo. O cenário cooperativo de gerenciamento de proc
 
 O painel da missão fica ao lado da grade real do shell. `Ctrl+Shift+PgUp/PgDn` move a leitura do painel. F1 entrega a próxima dica no perfil padrão, inclusive em modo purista. Quando a conquista estiver gravada, `Ctrl+Shift+N` abre a próxima atividade da campanha na mesma interface. As bancadas de Edição e Revisão preservam suas identidades e compartilham o estudo da missão. Ao fechar e reabrir um PTY na mesma estação, os objetivos, dicas já abertas e posição da leitura continuam disponíveis. Em uma nova instância do jogo, a bancada revalida os objetivos a partir do Linux recuperado.
 
-`Ctrl+Shift+B` abre Primeiros Passos na primeira missão. Em `man` e `less`, setas e PgUp/PgDn movem a leitura, `/` e Enter pesquisam, e `q` retorna ao shell. Na tela principal, `Shift+PgUp` percorre o histórico do emulador. A roda encaminha setas ao programa na tela alternativa. A prática em `vi` usa `i`, Esc e `:wq`, com um rascunho na pasta pessoal.
+Em `man` e `less`, setas e PgUp/PgDn movem a leitura, `/` e Enter pesquisam, e `q` retorna ao shell. Na tela principal, `Shift+PgUp` percorre o histórico do emulador. A roda encaminha setas ao programa na tela alternativa. A prática em `vi` usa `i`, Esc e `:wq`, com um rascunho na pasta pessoal.
 
-`ContextoPedagogico` combina os objetivos e dicas vindos do labd com textos por idioma e missão no grupo `pedagogia`. Eventos de domínio, validação e progresso ficam ligados às abstrações existentes. Penguin Brain, Equipment Brain, Living Terminals, Manual e a missão cooperativa The Station Never Sleeps seguem no roadmap.
+`ContextoPedagogico` combina os objetivos e dicas vindos do labd com textos por idioma e missão no grupo `pedagogia`. Eventos de domínio, validação e progresso ficam ligados às abstrações existentes. Penguin Brain, Equipment Brain, Living Terminals e a missão cooperativa The Station Never Sleeps seguem no roadmap.
+
+## Jogar The First Boot
+
+Em **Novo jogo**, escolha um espaço e um perfil com as setas e Enter. **Filhote** recebe a primeira pista automaticamente e usa F1 para aprofundar. **Explorador** percorre as pistas com F1. **Veterano** recebe uma pista quando pede. O perfil é uma preferência do jogo e pode ser alterado em **Configurações**. Todos usam as mesmas verificações.
+
+Escolha **Começar The First Boot** para treinar no CRT ou **Ir direto para Who Am I?** para se apresentar à equipe de rádio. No CRT, `Ctrl+Shift+B` abre Primeiros Passos. `Ctrl+Shift+N` encerra o treino e segue para a campanha, inclusive antes da conclusão. As cinco entregas cobrem envio de comandos e redirecionamento, navegação, listagem, leitura e criação de arquivos e recuperação de um caminho digitado incorretamente.
+
+`Ctrl+Shift+J` abre ou fecha o **Penguin Handbook**. Use `Ctrl+Shift+PgUp/PgDn` para ler as fichas. Uma etapa validada desbloqueia os conceitos correspondentes no save daquele espaço, com sintaxe, exemplo e explicação em PT ou EN. Pular ou reiniciar o laboratório preserva o aprendizado já descoberto. Saves existentes seguem na missão em que estavam.
+
+O manifesto `first-boot.json` usa um laboratório separado e os checkpoints da campanha. Após um comando, o labd agrupa as verificações assíncronas e devolve o resultado por entrega. Para a etapa em foco, as sondas distinguem arquivo ausente, arquivo criado em `~/treino`, falta de leitura e conteúdo divergente. A validação observa os arquivos entregues e a resposta sobre o erro. O trabalho no shell segue sujeito ao intervalo do checkpoint existente, e o histórico de conceitos não substitui a revalidação do Linux.
 
 ## Traduções e cooperação com Aurora
 

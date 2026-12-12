@@ -99,6 +99,7 @@ func acao(evento: InputEvent) -> String:
 				match tecla:
 					KEY_N: return "proxima_atividade"
 					KEY_B: return "primeiros_passos"
+					KEY_J: return "handbook"
 					KEY_PAGEUP: return "painel_acima"
 					KEY_PAGEDOWN: return "painel_abaixo"
 			return Controles.funcao_do_terminal(evento)
