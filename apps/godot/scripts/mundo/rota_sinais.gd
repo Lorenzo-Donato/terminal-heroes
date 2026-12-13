@@ -1,7 +1,7 @@
 class_name RotaSinais
 extends Node
 ## Mantém a estação e seus PTYs vivos. Cada ilha ocupa uma região separada do mundo.
-const MISSAO := "signal-route"
+const MISSAO := Campanha.SINAIS
 const PCS := ["", "pc-norte", "pc-sul"]
 const NOMES := ["rota.base", "rota.norte", "rota.sul"]
 const DISTANCIA := 2304

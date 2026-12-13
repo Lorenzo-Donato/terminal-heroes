@@ -30,6 +30,14 @@ var nomes := PackedStringArray()
 var tileset: TileSet
 
 
+static func centro(celula: Vector2i) -> Vector2:
+	return Vector2(celula) * PECA + Vector2.ONE * (PECA / 2.0)
+
+
+static func celula_de(ponto: Vector2) -> Vector2i:
+	return Vector2i((ponto / PECA).floor())
+
+
 static func carregar() -> GerenciadorTiles:
 	if _instancia == null:
 		_instancia = GerenciadorTiles.new()

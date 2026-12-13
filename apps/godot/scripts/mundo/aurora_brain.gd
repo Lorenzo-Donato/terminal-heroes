@@ -60,8 +60,8 @@ func iniciar(mapa: Mapa) -> void:
 
 
 func _refazer_trajeto() -> void:
-	var origem := Vector2i((pinguim.position / GerenciadorTiles.PECA).floor())
-	var ocupada := Vector2i((jogador.position / GerenciadorTiles.PECA).floor()) if jogador != null else Vector2i(-1, -1)
+	var origem := GerenciadorTiles.celula_de(pinguim.position)
+	var ocupada := GerenciadorTiles.celula_de(jogador.position) if jogador != null else Vector2i(-1, -1)
 	_trajeto = _mapa.caminho_ate_bancada(origem, _bancada, ocupada)
 
 
@@ -98,7 +98,7 @@ func _caminhar(delta: float) -> void:
 	if _trajeto.is_empty():
 		pinguim.entrada = Vector2.ZERO
 		return
-	var destino := Estacao.centro(_trajeto.front())
+	var destino := GerenciadorTiles.centro(_trajeto.front())
 	var deslocamento := destino - pinguim.position
 	if deslocamento.length() > 1.0:
 		pinguim.entrada = deslocamento.limit_length(pinguim.velocidade * delta) / (pinguim.velocidade * delta)
@@ -107,7 +107,7 @@ func _caminhar(delta: float) -> void:
 	if _trajeto.is_empty():
 		pinguim.position = destino
 		pinguim.entrada = Vector2.ZERO
-		pinguim.direcao = Pinguins.direcao_de(Estacao.centro(_bancada) - destino)
+		pinguim.direcao = Pinguins.direcao_de(GerenciadorTiles.centro(_bancada) - destino)
 		estado = Estado.AGUARDANDO
 		if _laboratorio_aberto:
 			_testar()

@@ -158,11 +158,11 @@ func _ao_redimensionar_tela() -> void:
 
 ## Centro de uma célula em pixels (os pés de quem está nela).
 static func centro(celula: Vector2i) -> Vector2:
-	return Vector2(celula) * GerenciadorTiles.PECA + Vector2.ONE * (GerenciadorTiles.PECA / 2.0)
+	return GerenciadorTiles.centro(celula)
 
 
 func celula_de(ponto: Vector2) -> Vector2i:
-	return Vector2i((ponto / GerenciadorTiles.PECA).floor())
+	return GerenciadorTiles.celula_de(ponto)
 
 
 func _process(delta: float) -> void:
@@ -260,20 +260,8 @@ func _ao_mudar_contexto(_anterior: RoteadorEntrada.Contexto, atual: RoteadorEntr
 func interativo_perto() -> Dictionary:
 	var pontos := interativos.map(func(i: Dictionary) -> Vector2:
 		return i.ator.position if i.has("ator") else i["ponto"])
-	var indice := mais_proximo(jogador.position, pontos, ALCANCE)
+	var indice := Pinguim.mais_proximo(jogador.position, pontos, ALCANCE)
 	return {} if indice < 0 else interativos[indice]
-
-
-## Índice do ponto mais perto de `origem` a no máximo `alcance`, ou -1.
-static func mais_proximo(origem: Vector2, pontos: Array, alcance: float) -> int:
-	var melhor := -1
-	var menor := alcance
-	for i in pontos.size():
-		var distancia := origem.distance_to(pontos[i])
-		if distancia <= menor:
-			melhor = i
-			menor = distancia
-	return melhor
 
 
 ## Faz o que o objeto perto faz. Devolve o nome do objeto, ou "" se não havia nenhum.
@@ -306,11 +294,7 @@ func interagir() -> String:
 			_conversa_aurora = true
 			_aurora_brain.conversando = true
 		"radio":
-			fala = _radio.consultar()
-			if progresso.completa(ObservadorRadio.MISSAO):
-				fala += "\n" + GuiaRadio.conclusao()
-			elif missao_atual() == ObservadorRadio.MISSAO:
-				fala += "\n" + GuiaRadio.briefing()
+			fala = _radio.orientar(progresso.completa(ObservadorRadio.MISSAO), missao_atual())
 		_:
 			fala = Configuracoes.localizar("", "estacao", ("aberta." if porta_aberta else "fala.") + nome)
 	_caixa.apresentar(titulo_fala, fala)
@@ -550,17 +534,22 @@ func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
 		for i in novos:
 			_comemorar.avisar(estudo.registrar_objetivo(i))
 			_ao_evento(EventosMissao.Evento.new(missao, EventosMissao.Gatilho.OBJETIVO_CONCLUIDO, i))
-	if (missao in [REVISAO, PrimeirosPassos.MISSAO, RotaSinais.MISSAO] or missao in Campanha.MISSOES) and not progresso.completa(missao):
+	_verificar_checkpoint(estado, bancada)
+	if ativo:
+		_atualizar_painel()
+
+
+func _verificar_checkpoint(estado: Dictionary, bancada: Bancada) -> void:
+	var missao := bancada.terminal.missao
+	if (missao in [REVISAO, PrimeirosPassos.MISSAO, Campanha.SINAIS] or missao in Campanha.MISSOES) and not progresso.completa(missao):
 		if estado["completa"]:
-			estudo.dica = ""
+			bancada.estudo.dica = ""
 			concluir_missao(missao)
 		elif estado.get("checkpoint_pendente") == true:
 			bancada.validar_em = maxf(bancada.validar_em, 1.0)
 			_comemorar.destacar(Configuracoes.localizar("Guardando os arquivos da missão…"))
 		elif estado.has("erro_checkpoint"):
 			_comemorar.destacar(Configuracoes.localizar("Objetivos cumpridos. Falhou ao guardar os arquivos do laboratório. Confira o espaço e valide novamente."))
-	if ativo:
-		_atualizar_painel()
 
 
 ## Guarda a conquista e aplica os eventos da campanha quando for uma missão do CRT.
@@ -617,7 +606,7 @@ func reiniciar_missao() -> void:
 	if not _reiniciando.is_empty():
 		return
 	var missao := terminal.missao if terminal != null else missao_atual()
-	if terminal == null and _bancada != null and _bancada.estudo.missao in [REVISAO, RotaSinais.MISSAO]:
+	if terminal == null and _bancada != null and _bancada.estudo.missao in [REVISAO, Campanha.SINAIS]:
 		missao = _bancada.estudo.missao
 	if not conectar_terminal:
 		if teatro != null:

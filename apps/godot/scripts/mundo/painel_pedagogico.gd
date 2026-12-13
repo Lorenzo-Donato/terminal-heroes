@@ -44,7 +44,7 @@ func apresentar(estudo: ContextoPedagogico, contexto: Dictionary, progresso: Pro
 		atual.text = ""
 		lista.text = ""
 		conceitos.text = ""
-	if estudo.missao == RotaSinais.MISSAO and not completa:
+	if estudo.missao == Campanha.SINAIS and not completa:
 		var chave := "rota.guia_sul" if identidade == "pc-sul" else "rota.guia"
 		intro.text = Roteiro.fala(chave) + "\n" + intro.text
 	if not progresso.historia.is_empty():
@@ -88,7 +88,7 @@ func _titulo(estudo: ContextoPedagogico, contexto: Dictionary, identidade: Strin
 	var missao := estudo.missao
 	var texto := str(contexto.get("titulo", ""))
 	var papel := str(contexto.get("papel", ""))
-	if missao == RotaSinais.MISSAO:
+	if missao == Campanha.SINAIS:
 		papel = identidade
 	if missao == Campanha.REVISAO and not identidade.is_empty():
 		papel = Configuracoes.localizar(papel, "estacao", "bancada." + identidade)

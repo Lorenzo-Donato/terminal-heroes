@@ -85,7 +85,9 @@ func _montar() -> void:
 			_habilitar(id)
 	if mundo.aurora != null:
 		elenco["Aurora"] = mundo.aurora
-	oficina.instalar(self, crt.celula)
+	mundo.add_child(oficina)
+	oficina.chamada_alterada.connect(_chamado)
+	oficina.instalar(elenco.Kernel, crt.celula, mundo.mapa, ocupadas)
 	farol = _legenda(mundo, Estacao.centro(crt.celula) + Vector2(-48, -55))
 	lampada.polygon = PackedVector2Array([Vector2(-5, 0), Vector2(-3, -4), Vector2(3, -4), Vector2(5, 0), Vector2(3, 4), Vector2(-3, 4)])
 	lampada.position = Vector2(48, 18)
@@ -197,7 +199,17 @@ func _reunir(carregando: bool) -> void:
 		_guia.direcao = Pinguins.direcao_de(elenco.Nix.position - _guia.position)
 
 
+func _chamado(ativa: bool) -> void:
+	if ativa:
+		_agendar("kernel.lume")
+	else:
+		fila.erase("kernel.lume")
+
+
 func _physics_process(delta: float) -> void:
+	if ator != oficina.mestre:
+		var livre := mundo.roteador.movimento_livre() and not rota.viajando and rota.local == 0
+		oficina.andar(delta, livre, mundo.jogador.position)
 	if _trajeto.is_empty() or ator == _guia:
 		return
 	if not mundo.roteador.movimento_livre():
@@ -532,19 +544,8 @@ func avancar(cancelar := false) -> void:
 			mundo._caixa.apresentar(_ultima, Roteiro.fala("erro_save"))
 			mundo._caixa.opcoes(opcoes, escolha)
 			return
-	if not cancelar and cena == "Kernel":
-		var visita := "kernel.disco" if escolha == 0 else "kernel.cha"
-		evento.emit(&"NarrativeDecisionMade", cena, visita)
-		_agendar(visita, true)
-	if not cancelar and cena == "kernel.disco" and escolha == 1:
-		destino = PrimeirosPassos.MISSAO
-	if not cancelar and cena == "TUX-01":
-		_agendar(["aula.cpu", "aula.linux", "aula.servidor"][escolha], true)
-	if not cancelar and cena == "Iris" and escolha < 2:
-		destino = Campanha.REVISAO
-		pc_destino = Estacao.BANCADAS_REVISAO[escolha]
-	if not cancelar and cena in ["Orin", "Bootstead"] and escolha == 0:
-		destino = mundo.missao_atual()
+	if not cancelar:
+		_aplicar_escolha()
 	_repor()
 	cena = ""
 	_ultima = ""
@@ -555,6 +556,22 @@ func avancar(cancelar := false) -> void:
 	evento.emit(&"CutsceneFinished", final, cancelar)
 	_atualizar_hud()
 	_proxima()
+
+
+func _aplicar_escolha() -> void:
+	if cena == "Kernel":
+		var visita := "kernel.disco" if escolha == 0 else "kernel.cha"
+		evento.emit(&"NarrativeDecisionMade", cena, visita)
+		_agendar(visita, true)
+	if cena == "kernel.disco" and escolha == 1:
+		destino = PrimeirosPassos.MISSAO
+	if cena == "TUX-01":
+		_agendar(["aula.cpu", "aula.linux", "aula.servidor"][escolha], true)
+	if cena == "Iris" and escolha < 2:
+		destino = Campanha.REVISAO
+		pc_destino = Estacao.BANCADAS_REVISAO[escolha]
+	if cena in ["Orin", "Bootstead"] and escolha == 0:
+		destino = mundo.missao_atual()
 
 
 func _registrar(amigo: String) -> bool:

@@ -59,3 +59,15 @@ func _animar(andando: bool) -> void:
 	sprite.speed_scale = velocidade_correndo / velocidade if andando and correndo else 1.0
 	if sprite.animation != nome:
 		sprite.play(nome)
+
+
+## Índice do ponto mais perto de `origem` a no máximo `alcance`, ou -1.
+static func mais_proximo(origem: Vector2, pontos: Array, alcance: float) -> int:
+	var melhor := -1
+	var menor := alcance
+	for i in pontos.size():
+		var distancia := origem.distance_to(pontos[i])
+		if distancia <= menor:
+			melhor = i
+			menor = distancia
+	return melhor

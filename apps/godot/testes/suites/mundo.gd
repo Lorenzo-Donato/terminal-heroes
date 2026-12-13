@@ -41,8 +41,8 @@ func _testar_pinguins() -> void:
 	conferir(is_equal_approx(reto.length(), 80.0) and is_equal_approx(diagonal.length(), 80.0), "diagonal normalizada")
 	conferir(Pinguim.velocidade_para(Vector2(0.5, 0), 80.0) == Vector2(40, 0), "analógico pela metade anda devagar")
 	var pontos := [Vector2(0, 0), Vector2(20, 0), Vector2(100, 0)]
-	conferir(Estacao.mais_proximo(Vector2(15, 0), pontos, 30.0) == 1, "interativo mais próximo")
-	conferir(Estacao.mais_proximo(Vector2(60, 0), pontos, 30.0) == -1, "nada ao alcance")
+	conferir(Pinguim.mais_proximo(Vector2(15, 0), pontos, 30.0) == 1, "interativo mais próximo")
+	conferir(Pinguim.mais_proximo(Vector2(60, 0), pontos, 30.0) == -1, "nada ao alcance")
 	Controles.registrar()
 	Controles.registrar() # duas vezes não duplica
 	conferir(InputMap.action_get_events("interagir").size() == 2, "interagir com E e espaço")
