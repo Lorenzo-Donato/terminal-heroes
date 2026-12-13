@@ -77,6 +77,7 @@ func _jogar(idioma: String) -> void:
 	e.sair_do_terminal()
 	conferir(e.jogador.controlado and t.camera.offset == Vector2.ZERO, "devolve controle")
 	_credencial(e, t)
+	_indice(e, t)
 	_oficina(t, arquivo)
 	t.interagir("TUX-01")
 	t.escolher(-1)
@@ -85,6 +86,15 @@ func _jogar(idioma: String) -> void:
 	t.avancar(true)
 	_carta(e, t, idioma)
 	await _revisao(e, t, idioma)
+	await _campanha(e, t, idioma, arquivo)
+	_escuta(t, idioma)
+	await _ilhas(e, t)
+	e.queue_free()
+	await process_frame
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
+
+
+func _campanha(e: Estacao, t: Teatro, idioma: String, arquivo: String) -> void:
 	for id in Campanha.MISSOES:
 		e.concluir_missao(id)
 		await process_frame
@@ -94,6 +104,9 @@ func _jogar(idioma: String) -> void:
 			if id == "silent-radio" and idioma == "en":
 				t.escolher(1)
 			t.avancar()
+		if id == Campanha.MANUAL:
+			t.invalidar(id)
+			conferir(t.indice_mira.visible and t.indice_mira.text == Roteiro.fala("indice.arquivado"), "arquivo histórico independe da sessão")
 		if id == Campanha.IDENTIDADE:
 			var salvo := Progresso.carregar(arquivo)
 			conferir(salvo.completa(id) and e.fala_do_npc().contains(Roteiro.fala("credencial.arquivo")), "registro lembra a identidade e indica a biblioteca")
@@ -101,11 +114,6 @@ func _jogar(idioma: String) -> void:
 			conferir(t.cena == ("registro.Mira" if idioma == "en" else "registro.Sudo"), "escolha após o rádio")
 			t.avancar()
 	conferir(e.porta_aberta and eventos.has(&"LocationUnlocked"), "o portão responde ao progresso")
-	_escuta(t, idioma)
-	await _ilhas(e, t)
-	e.queue_free()
-	await process_frame
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
 
 
 func _carta(e: Estacao, t: Teatro, idioma: String) -> void:
@@ -273,3 +281,24 @@ func _credencial(e: Estacao, t: Teatro) -> void:
 	conferir(t.faixa.text.contains(Roteiro.fala("credencial.incerta")), "leitura parcial não confirma cadastro")
 	t.encerrar(terminal)
 	conferir(t.credencial(id) == Roteiro.fala("credencial.sem-leitura") and not e.progresso.completa(id), "fim da sessão limpa a leitura")
+
+
+func _indice(e: Estacao, t: Teatro) -> void:
+	var id := Campanha.MANUAL
+	var leitura := {"objetivos": [true, false, false]}
+	t.validar(id, leitura)
+	conferir(not t.indice_mira.visible, "código sozinho não confirma o índice")
+	leitura.objetivos[2] = true
+	t.validar(id, leitura)
+	conferir(t.indice_mira.visible and t.cena.is_empty(), "ficha no mapa sem interromper o jogador")
+	t.interagir("Mira")
+	conferir(e.fala_visivel() == Roteiro.fala("indice.mira"), "Mira reage ao índice confirmado")
+	t.avancar(true)
+	leitura.observados = [true, true, false]
+	t.validar(id, leitura)
+	conferir(not t.indice_mira.visible, "leitura inconclusiva recolhe ficha provisória")
+	leitura.erase("observados")
+	t.validar(id, leitura)
+	conferir(t.indice_mira.visible, "readquirir leitura devolve ficha")
+	t.invalidar(id)
+	conferir(not t.indice_mira.visible, "desconexão limpa a ficha provisória")

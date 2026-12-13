@@ -22,6 +22,7 @@ var ator: Pinguim
 var casa := Vector2.ZERO
 var faixa := Label.new()
 var farol: Label
+var indice_mira: Label
 var luz := -1
 var lampada := Polygon2D.new()
 var _leituras := {}
@@ -90,6 +91,9 @@ func _montar() -> void:
 	mundo.add_child(oficina)
 	oficina.chamada_alterada.connect(_chamado)
 	oficina.instalar(elenco.Kernel, crt.celula, mundo.mapa, ocupadas)
+	if elenco.has("Mira"):
+		indice_mira = _legenda(elenco.Mira, Vector2(-48, -76))
+		_atualizar_indice()
 	farol = _legenda(mundo, Estacao.centro(crt.celula) + Vector2(-48, -55))
 	lampada.polygon = PackedVector2Array([Vector2(-5, 0), Vector2(-3, -4), Vector2(3, -4), Vector2(5, 0), Vector2(3, 4), Vector2(-3, 4)])
 	lampada.position = Vector2(48, 18)
@@ -197,7 +201,7 @@ func _titulo_crt(id: String) -> String:
 
 
 func credencial(missao: String) -> String:
-	if missao == "forgotten-manual" and mundo.progresso.completa(Campanha.IDENTIDADE):
+	if missao == Campanha.MANUAL and mundo.progresso.completa(Campanha.IDENTIDADE):
 		return Roteiro.fala("credencial.arquivo")
 	if missao != Campanha.IDENTIDADE:
 		return ""
@@ -291,6 +295,8 @@ func _falha_boletim(_motivo: String) -> void:
 
 func concluiu(id: String) -> void:
 	evento.emit(&"MissionCompleted", id, null)
+	if id == Campanha.MANUAL:
+		_atualizar_indice()
 	if id == Campanha.REVISAO:
 		fila.erase("amostra")
 	if id == Campanha.PORTA:
@@ -347,6 +353,8 @@ func validar(id: String, estado: Dictionary) -> void:
 	evento.emit(&"LaboratoryStateChanged", id, valores)
 	if id == Campanha.IDENTIDADE:
 		_atualizar_hud()
+	if id == Campanha.MANUAL:
+		_atualizar_indice()
 	if id == Campanha.LINUX:
 		atlas.observar(valores)
 	if id == RotaSinais.MISSAO:
@@ -357,7 +365,7 @@ func validar(id: String, estado: Dictionary) -> void:
 
 func encerrar(t: TerminalVivo) -> void:
 	_iniciadas.erase(t.identidade)
-	if t.missao in [Campanha.LINUX, Campanha.IDENTIDADE]:
+	if t.missao in [Campanha.LINUX, Campanha.IDENTIDADE, Campanha.MANUAL]:
 		invalidar(t.missao)
 	if t.missao == PrimeirosPassos.MISSAO:
 		_leituras.erase(t.missao)
@@ -388,8 +396,24 @@ func invalidar(id := "") -> void:
 		fila.erase(id)
 	if id.is_empty() or id == Campanha.IDENTIDADE:
 		_atualizar_hud()
+	if id.is_empty() or id == Campanha.MANUAL:
+		_atualizar_indice()
 	if id.is_empty() or id == PrimeirosPassos.MISSAO:
 		_indicar(-1)
+
+
+func _indice_conferido() -> bool:
+	var lidas: Array = _leituras.get(Campanha.MANUAL, [])
+	return lidas.size() == 3 and lidas[0] == true and lidas[2] == true
+
+
+func _atualizar_indice() -> void:
+	if indice_mira == null:
+		return
+	var arquivado := mundo.progresso.completa(Campanha.MANUAL)
+	indice_mira.visible = arquivado or _indice_conferido()
+	indice_mira.text = Roteiro.fala("indice.arquivado" if arquivado else "indice.conferido")
+	indice_mira.modulate = Color("#ffda91") if arquivado else Color.AQUAMARINE
 
 
 func _indicar(valor: int) -> void:
@@ -496,6 +520,8 @@ func _mostrar() -> void:
 	var linha: Array = Roteiro.CENAS[cena][pagina]
 	_ultima = linha[0]
 	var texto := Roteiro.fala(linha[1])
+	if cena == "Mira" and _indice_conferido() and not mundo.progresso.completa(Campanha.MANUAL):
+		texto = Roteiro.fala("indice.mira")
 	if cena == "escuta" and pagina == 0 and memoria.has("kernel.lume"):
 		texto = Roteiro.fala("escuta.lume")
 	if cena == "Iris":

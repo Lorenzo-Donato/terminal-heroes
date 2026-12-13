@@ -6,13 +6,14 @@ extends RefCounted
 ## (content/missions); aqui ficam só a ordem e o que o pinguim da estação fala sobre cada uma.
 
 const IDENTIDADE := "who-am-i"
+const MANUAL := "forgotten-manual"
 const LINUX := "linux-station"
 const RADIO := "silent-radio"
 const SINAIS := "signal-route"
 const PORTA := "permission-gate"
 const REVISAO := "two-penguin-review"
 const TITULO_REVISAO := "Revisão em Dupla"
-const MISSOES := [IDENTIDADE, "forgotten-manual", "home-for-everything", "before-the-storm", RADIO, PORTA]
+const MISSOES := [IDENTIDADE, MANUAL, "home-for-everything", "before-the-storm", RADIO, PORTA]
 
 const TITULOS := {
 	LINUX: "Estação Linux",

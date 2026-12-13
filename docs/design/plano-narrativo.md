@@ -8,7 +8,7 @@ A [bíblia narrativa](biblia-narrativa.md) define a história, o elenco e o curr
 
 A etapa 2 já liga o disquete de Kernel e a rotina de Iris à recuperação do rádio. Quem ouviu a história de LUME reconhece a batida da irmã. Quem ouviu Iris relatar outra queda tem apenas o horário e o som. Nenhuma das pistas identifica o emissor. O jogador escolhe um parceiro e guarda a observação no diário. Ver [roteiro do plantão](../teatro.md#dois-toques).
 
-**Who Am I?** mostra quantas entregas o CRT confirmou. Em uma visita ao técnico, a fala reconhece a palavra-código assim que ela é confirmada. A conclusão gravada leva à biblioteca e liga o desaparecimento do endereço de Nix a **The Forgotten Manual**. O próximo passo é deixar a descoberta do índice visível no arquivo da estação, com uma reação de Mira que permaneça compreensível para quem pulou o prólogo.
+**Who Am I?** mostra quantas entregas o CRT confirmou. Em uma visita ao técnico, a fala reconhece a palavra-código assim que ela é confirmada. A conclusão gravada leva à biblioteca e liga o desaparecimento do endereço de Nix a **The Forgotten Manual**. Em **The Forgotten Manual**, o código e a lista ordenada confirmados exibem o índice junto a Mira. A ficha provisória depende da leitura do laboratório. A ficha arquivada e a revelação sobre a rua de Nix dependem da conclusão salva.
 
 ## O que já existe
 
