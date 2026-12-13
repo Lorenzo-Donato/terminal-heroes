@@ -1,4 +1,5 @@
 {
+  "signal-route": [["tcp"], ["tcp"], ["processos"], ["processos"]],
   "first-boot": [
     ["entrada", "saida", "entrada-arquivo"], ["caminhos"], ["lista"], ["leitura"], ["erros"]
   ],
