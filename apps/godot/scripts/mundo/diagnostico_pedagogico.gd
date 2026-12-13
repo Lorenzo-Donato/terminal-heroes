@@ -3,7 +3,7 @@ extends RefCounted
 ## Sondas explicam falhas já observadas. Somente os verificadores do manifesto aprovam entregas.
 
 const ENTREGAS_IDENTIDADE := ["resposta", "identidade", "uid"]
-const MANUAL := "forgotten-manual"
+const MANUAL := Campanha.MANUAL
 const ORGANIZACAO := "home-for-everything"
 const ENTREGAS_MANUAL := ["codigo", "linhas", "ordenados"]
 
