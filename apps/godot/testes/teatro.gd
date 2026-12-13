@@ -86,6 +86,15 @@ func _jogar(idioma: String) -> void:
 	t.avancar(true)
 	_carta(e, t, idioma)
 	await _revisao(e, t, idioma)
+	await _campanha(e, t, idioma, arquivo)
+	_escuta(t, idioma)
+	await _ilhas(e, t)
+	e.queue_free()
+	await process_frame
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
+
+
+func _campanha(e: Estacao, t: Teatro, idioma: String, arquivo: String) -> void:
 	for id in Campanha.MISSOES:
 		e.concluir_missao(id)
 		await process_frame
@@ -105,11 +114,6 @@ func _jogar(idioma: String) -> void:
 			conferir(t.cena == ("registro.Mira" if idioma == "en" else "registro.Sudo"), "escolha após o rádio")
 			t.avancar()
 	conferir(e.porta_aberta and eventos.has(&"LocationUnlocked"), "o portão responde ao progresso")
-	_escuta(t, idioma)
-	await _ilhas(e, t)
-	e.queue_free()
-	await process_frame
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
 
 
 func _carta(e: Estacao, t: Teatro, idioma: String) -> void:
