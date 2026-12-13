@@ -95,8 +95,16 @@ func mostrar_principal() -> void:
 	if tem_jogo:
 		_botao(Configuracoes.localizar("Carregar jogo"), func() -> void: mostrar_espacos(false))
 	_botao(Configuracoes.localizar("Configurações"), mostrar_configuracoes)
+	_botao("English" if configuracoes.idioma == "pt" else "Português", _alternar_idioma)
 	_botao(Configuracoes.localizar("Sair"), func() -> void: get_tree().quit())
 	_focar()
+
+
+func _alternar_idioma() -> void:
+	configuracoes.idioma = CatalogoIdiomas.proximo(configuracoes.idioma)
+	configuracoes.salvar()
+	configuracoes.aplicar()
+	mostrar_principal()
 
 
 func mostrar_espacos(novo: bool, apagar := false) -> void:
@@ -287,6 +295,8 @@ func jogar(espaco: int) -> void:
 	var arvore := get_tree()
 	arvore.root.add_child(estacao)
 	arvore.current_scene = estacao
+	estacao.teatro = Teatro.new()
+	estacao.teatro.instalar(estacao)
 	queue_free()
 
 

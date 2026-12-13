@@ -4,10 +4,12 @@ extends Panel
 
 signal terminou
 
+var _rosto := TextureRect.new()
 var _titulo := Label.new()
 var _coluna := VBoxContainer.new()
 var _leitura := ScrollContainer.new()
 var _fala := Label.new()
+var _opcoes := Label.new()
 var _continuar := Button.new()
 
 
@@ -21,6 +23,12 @@ func _ready() -> void:
 	clip_contents = true
 	_coluna.position = Vector2(8, 8)
 	add_child(_coluna)
+	add_child(_rosto)
+	_rosto.position = Vector2(8, 6)
+	_rosto.size = Vector2(80, 80)
+	_rosto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_rosto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rosto.hide()
 	resized.connect(_encaixar_leitura)
 	_coluna.minimum_size_changed.connect(func() -> void: _encaixar_leitura.call_deferred())
 	_titulo.add_theme_color_override("font_color", Color("#85c78a"))
@@ -30,11 +38,17 @@ func _ready() -> void:
 	_leitura.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_coluna.add_child(_leitura)
 	_fala.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_fala.add_theme_font_size_override("font_size", 10)
+	_fala.add_theme_font_size_override("font_size", 11)
 	_fala.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_leitura.add_child(_fala)
+	_opcoes.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_opcoes.add_theme_color_override("font_color", Color("#f5da92"))
+	_opcoes.add_theme_font_size_override("font_size", 11)
+	_opcoes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_opcoes.hide()
+	_coluna.add_child(_opcoes)
 	_continuar.text = Configuracoes.localizar("E / Enter · Continuar    ↑/↓ · Ler    Esc · Fechar")
-	_continuar.add_theme_font_size_override("font_size", 8)
+	_continuar.add_theme_font_size_override("font_size", 9)
 	_continuar.focus_mode = Control.FOCUS_NONE
 	_continuar.pressed.connect(avancar)
 	_coluna.add_child(_continuar)
@@ -42,9 +56,28 @@ func _ready() -> void:
 
 
 func apresentar(titulo: String, texto: String) -> void:
+	_opcoes.hide()
+	_rosto.hide()
+	_encaixar_leitura()
 	_titulo.text = titulo
 	_fala.text = texto
 	_leitura.scroll_vertical = 0
+
+
+func retrato(pinguim: Pinguim) -> void:
+	if pinguim == null or size.x < 360:
+		return
+	_rosto.texture = pinguim.sprite.sprite_frames.get_frame_texture("parado_sul", 0)
+	_rosto.show()
+	_encaixar_leitura()
+
+
+func opcoes(alternativas: Array, selecionada: int) -> void:
+	_opcoes.visible = not alternativas.is_empty()
+	if _opcoes.visible:
+		var itens := PackedStringArray(alternativas)
+		itens[selecionada] = "[ " + itens[selecionada] + " ]"
+		_opcoes.text = "←  " + "  ·  ".join(itens) + "  →"
 
 
 func texto_visivel() -> String:
@@ -59,7 +92,9 @@ func posicionar(tela: Vector2) -> void:
 
 
 func _encaixar_leitura() -> void:
-	_coluna.size = size - Vector2(16, 16)
+	var margem := 96.0 if _rosto.visible else 8.0
+	_coluna.position.x = margem
+	_coluna.size = size - Vector2(margem + 8, 16)
 
 
 func rolar(direcao: int) -> void:

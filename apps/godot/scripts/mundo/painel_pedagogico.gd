@@ -42,6 +42,12 @@ func apresentar(estudo: ContextoPedagogico, contexto: Dictionary, progresso: Pro
 		atual.text = ""
 		lista.text = ""
 		conceitos.text = ""
+	if not progresso.historia.is_empty():
+		var revisao := progresso.completa(Campanha.REVISAO)
+		if handbook_aberto:
+			intro.text = Roteiro.diario(progresso.historia, revisao) + "\n\n" + intro.text
+		else:
+			intro.text += "\n\n" + Roteiro.boletim(progresso.historia, identidade, revisao)
 	dica.visible = not handbook_aberto and not dica.text.is_empty()
 	passos.visible = identidade == "crt" and not tutorial and not handbook_aberto
 	passos.text = Configuracoes.localizar("Primeiros Passos")
