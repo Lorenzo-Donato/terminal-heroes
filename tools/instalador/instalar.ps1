@@ -113,8 +113,11 @@ function Instalar-TerminalHeroes {
         $instalada = ''
         if (Test-Path "$destino\versao") { $instalada = (Get-Content "$destino\versao" -Raw).Trim() }
         $canalConfere = if ($versao -eq 'dev-main') { $instalada -match '^main@[a-f0-9]{12}$' } else { $instalada -eq $versao }
+        $integro = (Test-Path -LiteralPath $jogo -PathType Leaf) -and
+            (Test-Path "$destino\executavel.sha256" -PathType Leaf) -and
+            ((Get-FileHash -LiteralPath $jogo -Algorithm SHA256).Hash -eq (Get-Content "$destino\executavel.sha256" -Raw).Trim())
         if ($canalConfere -and $assinaturaInstalada -eq $assinatura -and $distroGravada -eq $nomeDistro -and -not $env:TH_FORCAR -and
-            (Test-Path -LiteralPath $jogo -PathType Leaf) -and (Test-Path "$destino\Atualizar.cmd")) {
+            $integro -and (Test-Path "$destino\Atualizar.cmd")) {
             Write-Host "O Terminal Heroes $instalada ja esta instalado. (TH_FORCAR=1 reinstala.)" -ForegroundColor Green
             Abrir-Jogo $jogo
             return
@@ -154,7 +157,7 @@ function Instalar-TerminalHeroes {
         $hashInstalado = ''
         if (Test-Path "$destino\jogo.sha256") { $hashInstalado = (Get-Content "$destino\jogo.sha256" -Raw).Trim() }
         $jogoNovo = "$temp\jogo\TerminalHeroes.exe"
-        if ($env:TH_FORCAR -or $hashInstalado -ne $hashJogo -or -not (Test-Path -LiteralPath $jogo -PathType Leaf)) {
+        if ($env:TH_FORCAR -or $hashInstalado -ne $hashJogo -or -not $integro) {
             Write-Host '== Baixando o jogo' -ForegroundColor Cyan
             Baixar 'terminal-heroes-windows.zip'
             Expand-Archive -LiteralPath "$temp\terminal-heroes-windows.zip" -DestinationPath "$temp\jogo"
@@ -175,6 +178,7 @@ function Instalar-TerminalHeroes {
             } else {
                 [IO.File]::Move($jogoNovo, $jogo)
             }
+            Set-Content "$destino\executavel.sha256" (Get-FileHash -LiteralPath $jogo -Algorithm SHA256).Hash -Encoding ASCII
             Set-Content "$destino\jogo.sha256" $hashJogo -Encoding ASCII
         }
 

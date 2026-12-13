@@ -8,6 +8,9 @@ const VERSAO := 2
 
 ## O prólogo é optativo. Os índices preservam o progresso de saves anteriores.
 var historia := {}
+var minutos := 8 * 60
+var amizade_mina := 0
+var ultimo_cha := -1
 var tutorial_ativo := false
 var etapas_tutorial: Array[int] = []
 var conceitos_descobertos: Array[String] = []
@@ -34,6 +37,9 @@ static func carregar(arquivo: String = ARQUIVO_PADRAO) -> Progresso:
 	var dados = json.data
 	if dados is Dictionary:
 		p.historia = _ler_historia(dados)
+		p.minutos = _numero(dados, "minutos", 480, 1000000000)
+		p.amizade_mina = _numero(dados, "amizade_mina", 0, 10)
+		p.ultimo_cha = _numero(dados, "ultimo_cha", -1, p.minutos / 1440)
 		p.tutorial_ativo = dados.get("tutorial_ativo", false) == true
 		p.etapas_tutorial = _ler_etapas(dados.get("etapas_tutorial"))
 		p.atualizado = str(dados.get("atualizado", ""))
@@ -53,12 +59,38 @@ static func carregar(arquivo: String = ARQUIVO_PADRAO) -> Progresso:
 				p.completas.append(nome)
 	if dados is Dictionary and dados.get("reinicios_pendentes") is Array:
 		for nome in dados["reinicios_pendentes"]:
-			if nome is String and (nome in Campanha.MISSOES or nome == PrimeirosPassos.MISSAO or nome in ["two-penguin-review", "treino", Campanha.SINAIS, Campanha.LINUX]):
+			if nome is String and (nome in Campanha.MISSOES or nome == PrimeirosPassos.MISSAO or nome in ["two-penguin-review", "treino", Campanha.SINAIS, Campanha.LINUX, Campanha.VIGIA]):
 				if not p.reinicios_pendentes.has(nome):
 					p.reinicios_pendentes.append(nome)
 	if dados is Dictionary:
 		p._recuperar_conceitos(dados.get("conceitos_descobertos"))
 	return p
+
+
+static func _numero(dados: Dictionary, id: String, padrao: int, limite: int) -> int:
+	var numero: Variant = dados.get(id)
+	if (numero is int or numero is float) and numero >= 0 and numero <= limite:
+		return int(numero)
+	return padrao
+
+
+func compartilhar_cha() -> bool:
+	var dia := minutos / 1440
+	if ultimo_cha == dia:
+		return false
+	var anterior := ultimo_cha
+	var pontos := amizade_mina
+	var primeiro := not historia.has("mina.cha")
+	historia["mina.cha"] = "Bruma"
+	ultimo_cha = dia
+	amizade_mina = mini(10, pontos + 1)
+	if salvar():
+		return true
+	if primeiro:
+		historia.erase("mina.cha")
+	ultimo_cha = anterior
+	amizade_mina = pontos
+	return false
 
 
 static func _ler_historia(dados: Dictionary) -> Dictionary:
@@ -70,7 +102,7 @@ static func _ler_historia(dados: Dictionary) -> Dictionary:
 				continue
 			if id in Roteiro.ESCOLHAS and not pessoa in Roteiro.ESCOLHAS[id]:
 				continue
-			if pessoa in Roteiro.ELENCO or pessoa in ["Aurora", "Clank", "legado"]:
+			if pessoa in Roteiro.ELENCO or pessoa in ["Aurora", "Clank", "Bruma", "Sol", "legado"]:
 				memoria[id] = pessoa
 	elif dados.get("completas") is Array:
 		# A campanha antiga já passou por essas transições.
@@ -160,6 +192,7 @@ func salvar() -> bool:
 	var agora := Time.get_datetime_string_from_system()
 	var dados := {"versao": VERSAO, "campanha": campanha, "completas": completas,
 		"atualizado": agora, "reinicios_pendentes": reinicios_pendentes,
+		"minutos": minutos, "amizade_mina": amizade_mina, "ultimo_cha": ultimo_cha,
 		"historia": historia, "tutorial_ativo": tutorial_ativo, "etapas_tutorial": etapas_tutorial,
 		"conceitos_descobertos": conceitos_descobertos}
 	arquivo.store_string(JSON.stringify(dados, "\t") + "\n")

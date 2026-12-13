@@ -23,6 +23,10 @@ Os cinco pinguins iniciais, os oito da atualização de Bootstead, Clank (peng-m
 
 Os oito tilesets e os 85 objetos da estação também são próprios do projeto, gerados no PixelLab e importados para `apps/godot/assets/tiles/` e `apps/godot/assets/objetos/` ([tiles](docs/assets/tiles.md)). Alterações: peças recortadas e reorganizadas em atlas, duas peças montadas com quadrantes de outras, variações giradas e espelhadas. Valem os mesmos termos do PixelLab acima.
 
+### Taberna e mina
+
+Os atlas taberna, mina, campina, lago e margem vieram das cinco folhas Godot de 768×256 do acervo PixelLab fornecidas pelo autor (be106418, fcf29d3f, 59436f5c, 90c6d516 e 0debacbd). Os balcões, as mesas e os barris em `apps/godot/assets/` vieram do pacote `pixellab-25-objects-2026-12-06.zip`. As variações de orientação do piso são aplicadas no Godot.
+
 ## Imagens de referência
 
 `docs/referencias/` guarda pranchas e mockups de conceito usados só como referência de composição. Não são assets de produção.

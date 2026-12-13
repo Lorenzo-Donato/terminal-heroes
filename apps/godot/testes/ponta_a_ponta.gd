@@ -20,6 +20,14 @@ var _checkpoint := ""
 
 
 func _initialize() -> void:
+	if OS.get_cmdline_user_args().has("dupla"):
+		_etapa = 14
+		_testar_dupla.call_deferred()
+		return
+	if OS.get_cmdline_user_args().has("vigia"):
+		_etapa = 14
+		_testar_vigia.call_deferred()
+		return
 	if OS.get_cmdline_user_args().has("descarte"):
 		_etapa = 14
 		_testar_so_descarte.call_deferred()
@@ -139,8 +147,9 @@ func _permission_gate(tela: String) -> bool:
 
 ## Exercita os dois PTYs na estação, inclusive com respostas chegando à bancada escondida.
 func _testar_dupla() -> void:
-	_terminal.liberar_sessao()
-	_terminal.queue_free()
+	if _terminal != null:
+		_terminal.liberar_sessao()
+		_terminal.queue_free()
 	var e: Estacao = preload("res://cenas/estacao.tscn").instantiate()
 	_pasta_saves = "user://ponta-a-ponta-dupla-%d" % OS.get_process_id()
 	_arquivo_dupla = Saves.novo(1, _pasta_saves)
@@ -334,9 +343,48 @@ func _testar_descarte(e: Estacao) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_pasta_saves.path_join(DescarteCampanhas.PASTA_FILA)))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_pasta_saves))
 	var resumo := "fila de descarte com campanha ocupada e depois encerrada"
-	if not OS.get_cmdline_user_args().has("descarte"):
+	if OS.get_cmdline_user_args().has("vigia"):
+		resumo = "A Vigília da Mina, processo, checkpoint e " + resumo
+	elif OS.get_cmdline_user_args().has("dupla"):
+		resumo = "Revisão em Dupla, rádio e " + resumo
+	elif not OS.get_cmdline_user_args().has("descarte"):
 		resumo = "Treino, Permission Gate, Revisão em Dupla, rádio e " + resumo
 	_terminar(true, resumo)
+
+
+func _testar_vigia() -> void:
+	_pasta_saves = "user://ponta-a-ponta-vigia-%d" % OS.get_process_id()
+	_arquivo_dupla = Saves.novo(1, _pasta_saves)
+	var e := Estacao.new()
+	e.arquivo_progresso = _arquivo_dupla
+	root.add_child(e)
+	e.teatro = Teatro.new()
+	e.teatro.instalar(e)
+	await e.teatro.rota.viajar(TurnoPolar.MINA)
+	e.teatro.avancar()
+	e.teatro.avancar()
+	var t := e.terminal
+	var turno := e.teatro.rota.turno
+	t.falha.connect(func(motivo: String) -> void: _falha = motivo)
+	if not await _esperar(func() -> bool: return t.sessao > 0 and turno.frio(), "abrir o CRT da mina"):
+		return
+	_digitar_em(t, "ps -p $$ -o comm= > ~/shell.txt")
+	_digitar_em(t, "sleep 600 &")
+	if not await _esperar(turno.quente, "partida real do vigia", t.texto_visivel):
+		return
+	_digitar_em(t, "ps -p $! -o args= > ~/vigia.txt")
+	if not await _esperar(func() -> bool: return e.progresso.completa(Campanha.VIGIA),
+			"restaurar e conferir o relatório na cópia", t.texto_visivel, 60000):
+		return
+	_digitar_em(t, "kill $!")
+	if not await _esperar(turno.frio, "esfriar a mina", t.texto_visivel):
+		return
+	if not Progresso.carregar(_arquivo_dupla).completa(Campanha.VIGIA):
+		_terminar(false, "a conquista sumiu ao encerrar o processo")
+		return
+	_digitar_em(t, "sleep 600 &")
+	if await _esperar(turno.quente, "religar depois do checkpoint"):
+		await _testar_descarte(e)
 
 
 func _testar_so_descarte() -> void:

@@ -37,6 +37,9 @@ Cada ciclo termina numa versão jogável, com testes, documentação e o que fic
 
 ### Ciclo B — The Penguin Brain (Terminal Brain Engine)
 
+- [x] Um PenguinBrain por estação compartilha o estudo da missão entre PCs e parceiros. F1 na conversa consulta a mesma sequência de pistas do CRT. Esc retorna à escolha.
+- [x] O labd valida a missão no PTY existente. A confirmação de uma consulta pode se repetir, mas o Teatro só recebe mudanças de objetivos ou sondas. A Vigília consulta a cada quatro segundos e descarta a leitura após doze segundos sem confirmação.
+
 - [x] Identidade, contexto e estado por terminal. A Revisão em Dupla usa dois PTYs no mesmo laboratório.
 - [x] Eventos tipados e regras de missão com gatilhos e argumentos validados
 - [x] Catálogo de ações da estação para o portão, clima, rádio e diálogo

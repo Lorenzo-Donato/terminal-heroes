@@ -76,18 +76,18 @@ func _registrar(tipo: StringName, id: String, _valor: Variant) -> void:
 
 func _ruido(t: Teatro) -> void:
 	var leitura := {"objetivos": [true, true, true, false, false], "sondas": {"turno": true}}
-	t.validar("first-boot", leitura)
+	t.mundo.brain.projetar("first-boot", leitura)
 	await process_frame
 	_exigir(t.cena == "kernel.lume", "chamado ausente")
 	t.avancar(true)
-	t.validar("first-boot", leitura)
+	t.mundo.brain.projetar("first-boot", leitura)
 	await process_frame
 	_exigir(t.cena.is_empty(), "leitura repetida reabriu diálogo cancelado")
 	t.interagir("Kernel")
 	_exigir(t.cena == "kernel.lume", "retomar com Kernel")
 	t.avancar(true)
 	leitura.sondas = null
-	t.validar("first-boot", leitura)
+	t.mundo.brain.projetar("first-boot", leitura)
 	_exigir(not t.oficina.chamada, "sonda inválida")
 	t.invalidar()
 	_exigir(not t.oficina.chamada and t.fila.is_empty(), "chamado fantasma")
@@ -109,7 +109,7 @@ func _passeio(t: Teatro) -> void:
 			radio.definir(EstadoEquipamento.Estado.DESCONHECIDO)
 			t.invalidar()
 		elif acao == 4:
-			t.validar("first-boot", {"objetivos": [true, true, true, true, rng.randf() > 0.5]})
+			t.mundo.brain.projetar("first-boot", {"objetivos": [true, true, true, true, rng.randf() > 0.5]})
 		elif t.cena.is_empty():
 			var id: String = nomes[rng.randi_range(0, nomes.size() - 1)]
 			e.jogador.position = t.elenco[id].position + Vector2.DOWN * 12

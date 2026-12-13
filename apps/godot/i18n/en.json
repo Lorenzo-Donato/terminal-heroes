@@ -1,5 +1,30 @@
 {
   "teatro": {
+    "brain.aguardar": "I still need to check the lab. Ask me again in a moment.",
+    "brain.ajuda": "Terminal hint",
+    "mina.lembranca": "A blue mug from Bruma. There is always a third seat at the table.",
+    "mina.Bruma": "Tea, Sol?",
+    "mina.Sol": "Three mugs? ♥",
+    "mina.data": "Cycle %d · Day %02d    %02d:%02d",
+    "mina.taberna": "Two Mugs Tavern",
+    "mina.nome": "Echo Mine",
+    "mina.horario": "Tea at 18:00 · E to chat",
+    "mina.incerto": "Heater · no reading. Press E at the CRT to check.",
+    "mina.aceso": "Heater on · the watch is on duty.",
+    "mina.apagado": "Cold mine · E at the CRT, then sleep 600 &",
+    "mina.usar": "E · Mine Watch",
+    "mina.chegada": "Hear the pipes clicking? Every ten minutes the heater looks for a watch. Today all it found was my name on paper.",
+    "mina.experimento": "A process is a program at work. Type ps and press Enter to meet the crew. Shall we leave a timer on watch?",
+    "mina.fria": "A name on paper won’t warm my feet. At the CRT, type sleep 600 & and press Enter. The & keeps the watch running while you do something else.",
+    "mina.calor": "The floor just warmed up. Bruma, do you still have that chipped mug?",
+    "mina.resposta": "The blue one? It never left your spot. Even when the mine fell silent I still boiled water for two.",
+    "mina.cha": "Sol, I saved your tea. And I brought a third mug for our visitor.",
+    "mina.obrigado": "Thanks, Bruma. I’ll wash all three tomorrow. Will you teach me how to see who’s on duty?",
+    "mina.volta": "Tea is at six in the evening. If the watch is working, I take the kettle to the mine earlier.",
+    "mina.fim": "I found a sheet like yours in my coat. 03:17. The process number changed so often I only recognised my handwriting.",
+    "mina.futuro": "Now I can check the shift with ps. If the light goes out, I can call another watch with sleep 600 &.",
+    "mina.kernel": "Show me that ps trick again? I saved the watch number on a floppy and it already changed. Then we can read the log or have tea.",
+    "mina.presente": "Tea from Bruma · Bruma and Sol ♥",
     "credencial.incerta": "no reading",
     "credencial.sem-leitura": "I haven't received a reading from the CRT yet. Start with the welcome message. Each confirmed file moves your registration forward.",
     "credencial.pendente": "The CRT sent a reading. The code word is still pending. Check the name and contents of resposta.txt in the panel.",
@@ -62,7 +87,7 @@
     "kernel.passo4": "Kernel · Compare the failed name with the list. A missing letter doesn't mean a missing file.",
     "kernel.passo3": "Kernel · cat reads the bulletin. Which word would you pass to the next shift?",
     "kernel.passo2": "Kernel · I count disks. You list files with ls. One per line so I can check.",
-    "kernel.passo1": "Kernel · Inside the workshop? pwd shows the full address. ~ is home.",
+    "kernel.passo1": "Kernel · Type cd ~/treino and press Enter. Already inside? pwd shows the address. Save it at home (~) with pwd > ~/pasta.txt.",
     "kernel.passo0": "Kernel · An echo fades. Think of > as an arrow to paper. Careful, it replaces what was there.",
     "kernel.caderno": "Kernel's floppy · 03:17 · LUME · Who changed the last process?",
     "kernel.rede": "Clank told me about the two ports. I laid all the cable and never learnt to tell the listener from the caller. Teach me with our two mugs?",
@@ -319,7 +344,9 @@
     "Voltar à campanha (Ctrl+Shift+N)": "Return to the campaign (Ctrl+Shift+N)",
     "Conclua uma etapa de The First Boot para descobrir seu primeiro conceito.": "Complete a First Boot step to discover your first concept.",
     "Sintaxe: %s\nExemplo: %s\n%s": "Syntax: %s\nExample: %s\n%s",
-    "%s está em ~/treino. A entrega pede o arquivo diretamente em ~/.": "%s is in ~/treino. This task asks for the file directly in ~/.",
+    "Veja cat ~/pasta.txt. Se o caminho não termina em /treino, entre com cd ~/treino e grave o pwd novamente.": "Run cat ~/pasta.txt. If the path does not end in /treino, run cd ~/treino and save the output of pwd again.",
+    "Confira cat ~/lista.txt. Nomes extras? Dentro de ~/treino, use ls -1 boletim.txt mapa.txt > ~/lista.txt.": "Check cat ~/lista.txt. Extra names? Inside ~/treino, use ls -1 boletim.txt mapa.txt > ~/lista.txt.",
+    "%s está em ~/treino. Repita a gravação com ~/ antes do nome para entregar em casa.": "%s is in ~/treino. Save it again with ~/ before the name to put it in your home folder.",
     "%s ainda não foi encontrado em ~/. Confira o nome e o destino.": "%s is missing from ~/. Check the name and destination.",
     "%s existe, mas o usuário penguin não consegue lê-lo. Confira as permissões.": "%s exists, but penguin cannot read it. Check the permissions.",
     "%s foi encontrado. Confira se o conteúdo corresponde ao enunciado.": "Found %s. Check that its contents match the task.",
@@ -428,6 +455,19 @@
     "★ Missão concluída: %s ★": "★ Mission complete: %s ★"
   },
   "missoes": {
+    "night-watch": {
+      "title": "Mine Watch",
+      "objectives": [
+        "Identify your command interpreter. Save its name in ~/shell.txt with ps -p $$ -o comm= > ~/shell.txt.",
+        "Start the watch with sleep 600 & and Enter. Inspect it with ps -p $! -o args= and save the output in ~/vigia.txt."
+      ],
+      "hints": [
+        "A process is a running program. Type ps to list processes. Each has a number called a PID.",
+        "For ps, -p selects a PID. $$ is your shell’s PID. -o comm= shows the name without a heading.",
+        "sleep 600 waits ten minutes. & frees the keyboard. $! holds the last background PID.",
+        "Type sleep 600 & and press Enter. Then run ps -p $! -o args= > ~/vigia.txt. Press F10 to see the heater."
+      ]
+    },
     "linux-station": {
       "title": "Linux Station",
       "objectives": [
@@ -588,6 +628,17 @@
     "who-am-i": "The radio recognizes you, penguin! The library needs help next. Return to the CRT."
   },
   "pedagogia": {
+    "night-watch": {
+      "intro": "Kernel · The mine heater only works while the watch is on duty. Shall we see who is working?",
+      "entrada": "Type ps and press Enter. Look for bash, the program reading your commands. F1 gives one hint at a time.",
+      "conceitos": "PIDs can change. $$ identifies the shell and $! the last background process. Your log stays on disk. If the light goes out, run sleep 600 & again.",
+      "feedback_0": "You found bash. Now let’s leave a second process at work.",
+      "feedback_1": "Your log identifies the timer and its 600 seconds.",
+      "conclusao": "Report saved. F10 returns to the mine. After restoring a save, use sleep 600 & to restart the heater.",
+      "apagado": "No watch. Type sleep 600 & and press Enter. The number you see is the PID.",
+      "divergente": "Run cat ~/vigia.txt. The args column shows the full command, including 600.",
+      "ativo": "Your watch is running. Use ps -p $! -o args= to check the command."
+    },
     "linux-station": {
       "intro": "Kernel · Light four signs with addresses. The shell and your feet each have their own location.",
       "entrada": "One command at a time, then Enter. cd changes directory. .. is the parent. > writes the output, replacing the file contents. ~ is home. F10 returns to the map.",

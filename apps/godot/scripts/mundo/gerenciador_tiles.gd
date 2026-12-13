@@ -90,7 +90,7 @@ func peca(tileset_id: String, alto: bool, m: int, celula: Vector2i) -> Vector2i:
 	var t: Dictionary = dados["tilesets"][tileset_id]
 	var indice: int
 	if not alto:
-		indice = _sortear(t["vazio"], celula)
+		indice = _piso(tileset_id, t["vazio"], celula)
 	elif m == 255:
 		indice = _sortear(t["cheio"], celula)
 	else:
@@ -118,6 +118,16 @@ static func _quina(pontos: PackedVector2Array, vertice: Vector2, antes: Vector2,
 	pontos.append(vertice + antes * 3.0 if solta else vertice)
 	if solta:
 		pontos.append(vertice + depois * 3.0)
+
+
+static func _piso(id: String, variantes: Array, celula: Vector2i) -> int:
+	# O atlas tem quatro giros e seus espelhos. Cada faixa de tábuas mantém o veio.
+	if id == "taberna" and variantes.size() == 8:
+		var transversal := int(celula.y in [2, 11])
+		return int(variantes[transversal + 2 * (hash(celula) % 4)])
+	if id == "mina":
+		return int(variantes[hash(celula) % variantes.size()])
+	return _sortear(variantes, celula)
 
 
 ## Sorteio estável pela posição: a mesma célula sempre recebe a mesma variação.
@@ -154,7 +164,7 @@ func _construir() -> TileSet:
 			var dados_peca := fonte_atlas.get_tile_data(coords, 0)
 			var alto := mascaras.has(indice)
 			dados_peca.set_custom_data("tipo", tipo(nome, alto))
-			if alto and solido(nome, true):
+			if solido(nome, alto):
 				dados_peca.add_collision_polygon(0)
-				dados_peca.set_collision_polygon_points(0, 0, poligono(mascaras[indice]))
+				dados_peca.set_collision_polygon_points(0, 0, poligono(mascaras.get(indice, 255)))
 	return ts

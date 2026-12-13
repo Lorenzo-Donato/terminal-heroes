@@ -79,6 +79,10 @@ echo checkpoint > "$checkpoint"
 grep -qx primeiro "$teste/saida"
 [ "$(wc -l < "$REGISTRO")" -eq 1 ]
 
+echo incompleto > "$dados/jogo/terminal-heroes.x86_64"
+"$th" > "$teste/saida"
+grep -qx primeiro "$teste/saida"
+
 montar_release dev-main 1234567890123456789012345678901234567890 segundo
 : > "$REGISTRO"
 "$th" > "$teste/saida"

@@ -5,7 +5,7 @@ extends RefCounted
 const CORRENTE := preload("res://scripts/mundo/corrente_mar.gdshader")
 
 
-static func desenhar(mapa: Mapa, tiles: GerenciadorTiles) -> TileMapLayer:
+static func desenhar(mapa: Mapa, tiles: GerenciadorTiles, litoral := true) -> TileMapLayer:
 	var terreno := TileMapLayer.new()
 	terreno.name = "Terreno"
 	terreno.tile_set = tiles.tileset
@@ -22,7 +22,8 @@ static func desenhar(mapa: Mapa, tiles: GerenciadorTiles) -> TileMapLayer:
 					var vizinho := celula + Vector2i(dx, dy)
 					return not mapa.dentro(vizinho) or (mapa.e_alto(vizinho) and tiles.tipo(mapa.bioma(vizinho), true) == tipo))
 			terreno.set_cell(celula, tiles.fonte(bioma), tiles.peca(bioma, alto, mascara, celula))
-	terreno.add_child(_litoral(mapa, tiles))
+	if litoral:
+		terreno.add_child(_litoral(mapa, tiles))
 	return terreno
 
 

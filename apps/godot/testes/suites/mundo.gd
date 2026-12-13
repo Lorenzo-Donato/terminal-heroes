@@ -9,6 +9,7 @@ func executar(raiz: Window) -> int:
 	_testar_roteador()
 	_testar_aviso(raiz)
 	_testar_estado_objetivos()
+	_testar_penguin_brain()
 	_testar_diagnostico_tempestade()
 	_testar_diagnosticos_primeiro_voo()
 	_testar_handbook()
@@ -71,12 +72,17 @@ func _testar_tiles() -> void:
 		"litoral respeita o centro da terra e arredonda no vértice com três vizinhos de mar")
 	var t := GerenciadorTiles.carregar()
 	conferir(t == GerenciadorTiles.carregar(), "gerenciador em cache")
-	conferir(t.nomes.size() == 8, "8 tilesets")
+	for id in ["mina", "taberna", "lago", "campina", "margem"]:
+		conferir(t.fonte(id) >= 0, "atlas do PixelLab: " + id)
+	for pedra in [false, true]:
+		var sala := InteriorPolar.planta(pedra)
+		conferir(sala.andavel(Vector2i(10, 5)) and sala.andavel(Vector2i(11, 11)), "CRT e escada livres")
+		conferir(sala.e_alto(Vector2i(0, 5)) and sala.e_alto(Vector2i(10, 12)), "limites sólidos")
 	for nome in t.nomes:
 		var dados: Dictionary = t.dados["tilesets"][nome]
 		conferir(dados["blob"].size() == 47, "%s: as 47 máscaras do blob" % nome)
 		conferir(dados["cheio"].size() > 1 and dados["vazio"].size() > 1, "%s: variações giradas do cheio e do vazio" % nome)
-		conferir(not t.solido(nome, false), "%s: terreno baixo é chão" % nome)
+		conferir(t.solido(nome, false) == (nome == "margem"), "%s: semântica do terreno baixo" % nome)
 	conferir(t.tipo("deep-dark-blue", true) == "agua" and t.solido("deep-dark-blue", true), "mar é água e colide")
 	conferir(t.tipo("cold-blue-grey", true) == "parede", "bloco de aço é parede")
 	var c := Vector2i(5, 9)
@@ -205,6 +211,56 @@ func _testar_aviso(raiz: Window) -> void:
 	aviso._process(Aviso.DURACAO + 0.01)
 	conferir(not aviso.visible and not aviso.ocupado(), "aviso: fila vazia, some")
 	aviso.free()
+
+
+func _testar_penguin_brain() -> void:
+	var brain := PenguinBrain.new()
+	var pc := TerminalVivo.new()
+	pc.missao = Campanha.VIGIA
+	pc.identidade = "pc-mina"
+	pc.sessao = 51
+	var b := brain.registrar(pc)
+	var dados := {"objetivos": ["a", "b"], "validavel": true}
+	brain.abrir(b, dados)
+	conferir(brain.consultar("Sol") and not brain.consultar("Aurora"), "consulta restrita ao parceiro")
+	conferir(brain.apoio("Bruma") == b.estudo and brain.apoio("visitante") == null, "parceiros compartilham o estudo")
+	var mudancas := []
+	brain.mudou.connect(func(_m: String, v: Array, _s: Dictionary) -> void: mudancas.append(v))
+	var leitura := {"missao": pc.missao, "sessao": 51, "objetivos": [true, false],
+		"observados": [true, true], "sondas": {"aceso": false}, "completa": false}
+	for erro in [{"sessao": 50}, {"missao": Campanha.RADIO}, {"observados": [false]}]:
+		conferir(not brain.receber(b, leitura.merged(erro, true)), "rejeita leitura indevida")
+	brain.receber(b, leitura)
+	brain.receber(b, leitura)
+	leitura.sondas.aceso = true
+	brain.receber(b, leitura)
+	leitura.observados[0] = false
+	brain.receber(b, leitura)
+	conferir(mudancas == [[true, false], [true, false], [null, false]], "distingue sonda, repetição e incerteza")
+	mudancas.back()[1] = true
+	conferir(brain.objetivos(pc.missao) == [null, false], "ouvintes não alteram a leitura")
+	b.estudo.objetivos.atualizar([true, true], [])
+	conferir(brain.dica("Bruma") == Roteiro.fala("brain.aguardar"), "não garante sucesso com leitura inconclusiva")
+	brain.atualizar(12.1)
+	conferir(brain.objetivos(pc.missao).is_empty(), "vigia sem confirmação expira")
+	brain.invalidar()
+	conferir(not brain.receber(b, leitura) and not brain.consultar("Sol"), "descarta retorno após desconexão")
+	pc.sessao = 52
+	brain.abrir(b, dados)
+	leitura.sessao = 52
+	conferir(brain.receber(b, leitura), "aceita nova sessão")
+	var outro := TerminalVivo.new()
+	outro.missao = pc.missao
+	outro.identidade = "outro"
+	outro.sessao = 53
+	var outro_pc := brain.registrar(outro)
+	brain.abrir(outro_pc, dados)
+	brain.encerrar(outro_pc)
+	conferir(b.estudo == outro_pc.estudo and not brain.objetivos(pc.missao).is_empty(), "fechar um PC preserva a leitura do par")
+	outro.free()
+	brain.encerrar(b)
+	conferir(not brain.receber(b, leitura) and brain.objetivos(pc.missao).is_empty(), "bancada encerrada")
+	pc.free()
 
 
 func _testar_estado_objetivos() -> void:

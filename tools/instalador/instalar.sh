@@ -32,7 +32,7 @@ case "${1:-}" in
 esac
 [ "$#" -le 1 ] || falhar 'Veja o uso com --ajuda.'
 [ "$(id -u)" != 0 ] || falhar 'Rode com seu usuário para usar o Podman rootless.'
-for programa in curl unzip sha256sum flock; do
+for programa in curl sha256sum flock; do
     command -v "$programa" >/dev/null || falhar "Falta $programa. Instale-o pelo gerenciador de pacotes da sua distribuição."
 done
 
@@ -82,10 +82,14 @@ baixar() {
 }
 
 assinatura="$versao/$(sha256sum < "$TEMP/SHA256SUMS")"
+integro=false
+if [ -x "$JOGO" ] && [ "$(sha256sum < "$JOGO")" = "$(cat "$DESTINO/executavel.sha256" 2>/dev/null || true)" ]; then
+    integro=true
+fi
 imagem="$(cat "$DESTINO/imagem.tag" 2>/dev/null || true)"
 imagem_id="$(podman image inspect --format '{{.Id}}' "$imagem" 2>/dev/null || true)"
 if [ -z "${TH_FORCAR:-}" ] && [ "$assinatura/$canal" = "$(cat "$DESTINO/release" 2>/dev/null || true)" ] &&
-   [ -x "$JOGO" ] && [ -x "$DESTINO/labd" ] && [ -n "$imagem_id" ] &&
+   [ "$integro" = true ] && [ -x "$DESTINO/labd" ] && [ -n "$imagem_id" ] &&
    [ "$imagem_id" = "$(cat "$DESTINO/imagem.id" 2>/dev/null || true)" ]; then
     echo "== Terminal Heroes $(cat "$DESTINO/versao") já está em dia."
     finalizar
@@ -103,10 +107,24 @@ baixar instalar-labd.sh
 baixar instalar.sh
 
 hash_jogo="$(hash_de terminal-heroes-linux.zip)"
-if [ -n "${TH_FORCAR:-}" ] || [ "$(cat "$DESTINO/jogo.sha256" 2>/dev/null || true)" != "$hash_jogo" ] || [ ! -x "$JOGO" ]; then
+if [ -n "${TH_FORCAR:-}" ] || [ "$(cat "$DESTINO/jogo.sha256" 2>/dev/null || true)" != "$hash_jogo" ] || [ "$integro" = false ]; then
     echo '== Baixando o jogo'
     baixar terminal-heroes-linux.zip
-    unzip -p "$TEMP/terminal-heroes-linux.zip" terminal-heroes.x86_64 > "$TEMP/jogo"
+    if command -v unzip >/dev/null; then
+        unzip -p "$TEMP/terminal-heroes-linux.zip" terminal-heroes.x86_64 > "$TEMP/jogo"
+    elif command -v python3 >/dev/null; then
+        python3 - "$TEMP/terminal-heroes-linux.zip" > "$TEMP/jogo" <<'PY'
+import shutil
+import sys
+import zipfile
+
+with zipfile.ZipFile(sys.argv[1]) as pacote, pacote.open("terminal-heroes.x86_64") as jogo:
+    shutil.copyfileobj(jogo, sys.stdout.buffer)
+PY
+    else
+        falhar 'Instale unzip ou python3 para extrair o jogo.'
+    fi
+    [ -s "$TEMP/jogo" ] || falhar 'O executável do pacote está vazio.'
     chmod +x "$TEMP/jogo"
 fi
 
@@ -121,6 +139,7 @@ fi
 if [ -x "$TEMP/jogo" ]; then
     mkdir -p "$DESTINO/jogo"
     mv -f "$TEMP/jogo" "$JOGO"
+    sha256sum < "$JOGO" > "$DESTINO/executavel.sha256"
     printf '%s\n' "$hash_jogo" > "$DESTINO/jogo.sha256"
 fi
 # Conserve o atualizador instalado quando o pacote for anterior ao comando th.

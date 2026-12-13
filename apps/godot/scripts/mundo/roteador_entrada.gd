@@ -89,6 +89,8 @@ func acao(evento: InputEvent) -> String:
 			if Controles.funcao_do_terminal(evento) == "dica":
 				return "dica"
 		Contexto.DIALOGO:
+			if Controles.funcao_do_terminal(evento) == "dica":
+				return "dica"
 			if evento.is_action("interagir") or evento.is_action("ui_accept"):
 				return "dialogo_avancar"
 			if evento.is_action("pausar") and not f12:

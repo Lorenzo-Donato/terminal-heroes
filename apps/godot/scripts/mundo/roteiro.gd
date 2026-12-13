@@ -10,6 +10,12 @@ const ELENCO := {
 }
 const ESCOLHAS := {"Vera": ["Mira", "Pax"], "vigilia": ["Nix", "Iris"], "escuta": ["Kernel", "Iris"]}
 const CENAS := {
+	"mina.chegada": [["Sol", "mina.chegada"], ["Kernel", "mina.experimento"]],
+	"mina.fria": [["Sol", "mina.fria"]],
+	"mina.calor": [["Sol", "mina.calor"], ["Bruma", "mina.resposta"]],
+	"mina.cha": [["Bruma", "mina.cha"], ["Sol", "mina.obrigado"]],
+	"mina.volta": [["Bruma", "mina.volta"]],
+	"night-watch": [["Kernel", "mina.fim"], ["Sol", "mina.futuro"]],
 	"escuta": [["Iris", "escuta.sinal"], ["Kernel", "escuta.turno"]],
 	"escuta.Kernel": [["Kernel", "escuta.Kernel"]],
 	"escuta.Iris": [["Iris", "escuta.Iris"]],
@@ -124,7 +130,9 @@ static func diario(memoria: Dictionary, revisao: bool) -> String:
 		linhas.append(fala("escuta.convite"))
 	if memoria.has("kernel.lume"):
 		linhas.append(fala("kernel.caderno"))
-	for id in ELENCO.keys() + ["Aurora", "Clank"]:
+	if memoria.has("mina.cha"):
+		linhas.append(fala("mina.lembranca"))
+	for id in ELENCO.keys() + ["Aurora", "Clank", "Sol", "Bruma"]:
 		var pontos := memoria.values().count(id)
 		if pontos > 0:
 			linhas.append("%s  ♥ %d" % [id, pontos])

@@ -1,0 +1,74 @@
+{
+  "versao": 1,
+  "nome": "night-watch",
+  "laboratorio": "th-night-watch",
+  "usuario": "penguin",
+  "host": "mina",
+  "titulo": "A Vigília da Mina",
+  "terminais": [
+    {"id": "pc-mina", "usuario": "penguin", "papel": "CRT"}
+  ],
+  "validacao_em_lote": true,
+  "objetivos": [
+    {
+      "texto": "Identifique o programa que interpreta seus comandos. Grave seu nome em ~/shell.txt com ps -p $$ -o comm= > ~/shell.txt.",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": [
+            "grep",
+            "-zqxP",
+            "bash\\n",
+            "/home/penguin/shell.txt"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Ligue o vigia com sleep 600 & e Enter. Veja o comando com ps -p $! -o args= e grave a saída em ~/vigia.txt.",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": [
+            "grep",
+            "-zqxP",
+            "sleep 600\\n",
+            "/home/penguin/vigia.txt"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    }
+  ],
+  "sondas": [
+    {
+      "como": "penguin",
+      "comando": [
+        "pgrep",
+        "-u",
+        "penguin",
+        "-fx",
+        "sleep 600"
+      ],
+      "espera": "sucesso",
+      "id": "aceso"
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "test",
+        "-f",
+        "/home/penguin/vigia.txt"
+      ],
+      "espera": "sucesso",
+      "id": "registro"
+    }
+  ],
+  "dicas": [
+    "Um processo é um programa em execução. Digite ps para ver a lista. PID é o número de cada processo.",
+    "Em ps, -p escolhe o PID. $$ é o número do shell. -o comm= mostra o nome sem cabeçalho.",
+    "sleep 600 espera dez minutos. & libera o teclado. $! guarda o PID do último processo em segundo plano.",
+    "Digite sleep 600 & e pressione Enter. Depois use ps -p $! -o args= > ~/vigia.txt. Veja o aquecedor com F10."
+  ]
+}

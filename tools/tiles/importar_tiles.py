@@ -70,6 +70,11 @@ for _r, _linha in enumerate([[7, 3, 11, 8, 4], [5, 0, 10, 2, 1], [13, 12, 14, 6,
 # (docs/assets/tiles.md): em quase todos o terreno alto é um bloco elevado com contorno, que vira
 # parede; na água, o alto é o mar escuro e o baixo é o gelo da beira.
 SEMANTICA = {
+    "taberna": ("tábuas", "chao", "madeira elevada", "parede"),
+    "mina": ("calçamento", "chao", "rocha", "parede"),
+    "campina": ("terra", "chao", "grama", "chao"),
+    "lago": ("grama", "chao", "água", "agua"),
+    "margem": ("água", "agua", "grama", "chao"),
     "antartic-field": ("neve", "chao", "monte de neve", "parede"),
     "cold-blue-grey": ("piso de aço", "chao", "bloco de aço", "parede"),
     "dark-frozen": ("chão da caverna", "chao", "gelo elevado", "parede"),
@@ -152,8 +157,11 @@ def importar_tileset(pasta: Path) -> tuple[Image.Image, dict, Image.Image | None
     if folha_godot is None:
         raise ErroTiles(f"{pasta.name}: falta a folha -godot-")
     folha = Image.open(folha_godot).convert("RGBA")
-    if folha.size != (12 * PECA, 4 * PECA):
-        raise ErroTiles(f"{pasta.name}: a folha da Godot deveria ter 384x128, tem {folha.size}")
+    padrao = (12 * PECA, 4 * PECA)
+    if folha.size == (24 * PECA, 8 * PECA):
+        folha = folha.resize(padrao, Image.Resampling.NEAREST)
+    if folha.size != padrao:
+        raise ErroTiles(f"{pasta.name}: esperado 384x128 ou 768x256, recebido {folha.size}")
     pecas: dict[int, Image.Image] = {}
     cheios: list[Image.Image] = []
     vazios: list[Image.Image] = []

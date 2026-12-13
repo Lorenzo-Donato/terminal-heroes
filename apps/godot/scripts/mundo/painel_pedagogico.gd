@@ -3,6 +3,7 @@ extends Panel
 
 var sala_linux := ""
 var handbook_aberto := false
+var _passo_exibido := ""
 var _proxima_anunciada := ""
 
 @onready var coluna: VBoxContainer = $Coluna
@@ -39,21 +40,11 @@ func apresentar(estudo: ContextoPedagogico, contexto: Dictionary, progresso: Pro
 		dica.text = estudo.dica_automatica()
 	if tutorial and not handbook_aberto:
 		_orientar(estudo, progresso, completa)
-	if handbook_aberto:
-		titulo.text = "Penguin Handbook"
-		intro.text = ColecaoHandbook.leitura(progresso.conceitos_descobertos)
-		atual.text = ""
-		lista.text = ""
-		conceitos.text = ""
-	if estudo.missao == Campanha.SINAIS and not completa:
-		var chave := "rota.guia_sul" if identidade == "pc-sul" else "rota.guia"
-		intro.text = Roteiro.fala(chave) + "\n" + intro.text
-	if not progresso.historia.is_empty():
-		var revisao := progresso.completa(Campanha.REVISAO)
-		if handbook_aberto:
-			intro.text = Roteiro.diario(progresso.historia, revisao) + "\n\n" + intro.text
-		else:
-			intro.text += "\n\n" + Roteiro.boletim(progresso.historia, identidade, revisao)
+	_contextualizar(estudo, progresso, identidade, completa)
+	var passo := "%s/%d/%s" % [estudo.missao, estudo.primeiro_pendente(), completa]
+	if not handbook_aberto and passo != _passo_exibido:
+		_passo_exibido = passo
+		leitura.set_deferred("scroll_vertical", 0)
 	dica.visible = not handbook_aberto and not dica.text.is_empty()
 	passos.visible = identidade == "crt" and not tutorial and not handbook_aberto
 	passos.text = Configuracoes.localizar("Primeiros Passos")
@@ -76,6 +67,24 @@ func apresentar(estudo: ContextoPedagogico, contexto: Dictionary, progresso: Pro
 	_proxima_anunciada = proxima_missao
 
 
+func _contextualizar(estudo: ContextoPedagogico, progresso: Progresso, identidade: String, completa: bool) -> void:
+	if handbook_aberto:
+		titulo.text = "Penguin Handbook"
+		intro.text = ColecaoHandbook.leitura(progresso.conceitos_descobertos)
+		atual.text = ""
+		lista.text = ""
+		conceitos.text = ""
+	if estudo.missao == Campanha.SINAIS and not completa and not handbook_aberto:
+		var chave := "rota.guia_sul" if identidade == "pc-sul" else "rota.guia"
+		intro.text = Roteiro.fala(chave) + "\n" + intro.text
+	if not progresso.historia.is_empty():
+		var revisao := progresso.completa(Campanha.REVISAO)
+		if handbook_aberto:
+			intro.text = Roteiro.diario(progresso.historia, revisao) + "\n\n" + intro.text
+		elif estudo.missao not in [PrimeirosPassos.MISSAO, Campanha.VIGIA]:
+			intro.text += "\n\n" + Roteiro.boletim(progresso.historia, identidade, revisao)
+
+
 func _orientar(estudo: ContextoPedagogico, progresso: Progresso, completa: bool) -> void:
 	var etapa := estudo.primeiro_pendente()
 	if not completa and etapa >= 0 and etapa < 5 and Configuracoes.perfil_ativo != "Veterano":
@@ -95,7 +104,7 @@ func _titulo(estudo: ContextoPedagogico, contexto: Dictionary, identidade: Strin
 		papel = Configuracoes.localizar(papel, "estacao", "bancada." + identidade)
 	if texto.is_empty():
 		texto = TraducoesMissao.titulo(missao, str(Campanha.TITULOS.get(missao, estudo.texto("titulo"))))
-	if papel.is_empty() or missao == Campanha.LINUX:
+	if papel.is_empty() or missao in [Campanha.LINUX, Campanha.VIGIA]:
 		return texto
 	var usuario := str(contexto.get("usuario", ""))
 	return texto + "\n" + papel if usuario.is_empty() else texto + "\n%s · %s" % [papel, usuario]
@@ -131,6 +140,8 @@ func _passo_atual(estudo: ContextoPedagogico, completa: bool) -> String:
 	if not estudo.validavel:
 		return Configuracoes.localizar("Prática livre")
 	if completa:
+		if estudo.missao == Campanha.VIGIA:
+			return Configuracoes.localizar("Missão concluída") + "\n" + estudo.texto("conclusao")
 		return Configuracoes.localizar("Missão concluída")
 	var total := estudo.enunciados.size()
 	if total == 0:

@@ -4,6 +4,12 @@ extends Panel
 
 signal terminou
 
+var brain: PenguinBrain
+var lendo_dica := false
+var _parceiro := ""
+var _pagina := ""
+var _rolagem := 0
+var _tinha_opcoes := false
 var _placa := Sprite2D.new()
 var _rosto := TextureRect.new()
 var _titulo := Label.new()
@@ -78,7 +84,13 @@ func _moldura() -> void:
 	borda.size = size * 2
 
 
-func apresentar(titulo: String, texto: String) -> void:
+func apresentar(titulo: String, texto: String, ator := "") -> void:
+	lendo_dica = false
+	_parceiro = ""
+	if brain != null and brain.apoio(ator) != null:
+		_parceiro = ator
+		var tecla := "Ctrl+Shift+F1" if Controles.funcoes_com_modificador else "F1"
+		titulo += "    " + tecla + " · " + Roteiro.fala("brain.ajuda")
 	_opcoes.hide()
 	_placa.hide()
 	_rosto.hide()
@@ -86,6 +98,29 @@ func apresentar(titulo: String, texto: String) -> void:
 	_titulo.text = titulo
 	_fala.text = texto
 	_leitura.scroll_vertical = 0
+
+
+func pedir_dica() -> void:
+	if _parceiro.is_empty():
+		return
+	var pista := brain.dica(_parceiro)
+	if pista.is_empty():
+		return
+	if not lendo_dica:
+		_pagina = _fala.text
+		_rolagem = _leitura.scroll_vertical
+		_tinha_opcoes = _opcoes.visible
+	lendo_dica = true
+	_opcoes.hide()
+	_fala.text = pista
+	_leitura.scroll_vertical = 0
+
+
+func voltar_da_dica() -> void:
+	lendo_dica = false
+	_fala.text = _pagina
+	_opcoes.visible = _tinha_opcoes
+	_leitura.set_deferred("scroll_vertical", _rolagem)
 
 
 func retrato(pinguim: Pinguim) -> void:
@@ -130,5 +165,7 @@ func avancar() -> void:
 	var barra := _leitura.get_v_scroll_bar()
 	if barra.value + barra.page < barra.max_value - 1:
 		rolar(1)
+	elif lendo_dica:
+		voltar_da_dica()
 	else:
 		terminou.emit()
