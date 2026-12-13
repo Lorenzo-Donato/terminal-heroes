@@ -25,7 +25,7 @@ Os oito tilesets e os 85 objetos da estação também são próprios do projeto,
 
 ### Taberna e mina
 
-Os atlas `taberna.png` e `mina.png` vieram das folhas de madeira e pedra do acervo PixelLab do projeto. Os balcões, as mesas e os barris em `apps/godot/assets/` vieram do pacote `pixellab-25-objects-2026-12-06.zip`. As variações de orientação do piso são aplicadas no Godot.
+Os atlas taberna, mina, campina, lago e margem vieram das cinco folhas Godot de 768×256 do acervo PixelLab fornecidas pelo autor (be106418, fcf29d3f, 59436f5c, 90c6d516 e 0debacbd). Os balcões, as mesas e os barris em `apps/godot/assets/` vieram do pacote `pixellab-25-objects-2026-12-06.zip`. As variações de orientação do piso são aplicadas no Godot.
 
 ## Imagens de referência
 

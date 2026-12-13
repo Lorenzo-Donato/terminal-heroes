@@ -13,7 +13,7 @@ Cada tileset vem em três folhas com dois terrenos, um baixo e um alto:
 
 | Folha | Tamanho | Uso |
 | --- | --- | --- |
-| `-godot-` (modelo 3x3 mínimo da Godot) | 384x128, 12x4 peças de 32 px | Fonte das peças do jogo |
+| `-godot-` (modelo 3x3 mínimo da Godot) | 384×128 ou 768×256, 12×4 peças de 32 ou 64 px | Fonte das peças do jogo |
 | `-wang-` (Wang de 2 cantos) | 80x64, peças de 16 px | Mapeada em `wang.cantos` e usada no litoral em meia célula |
 | folha 15x15 de pré-visualização | | Não importada |
 
@@ -21,11 +21,12 @@ O modelo 3x3 tem 47 máscaras de vizinhança mais 1 peça só de terreno baixo. 
 
 ## O que o importador faz
 
+- Reduz folhas de 64 px por peça para a grade de 32 px por vizinho mais próximo antes de calcular as quinas.
 - Recorta as 45 máscaras presentes e monta as 2 que faltam.
 - Gera variações do terreno alto cheio e do terreno baixo girando e espelhando as peças (até 8, sem repetir imagens), para o chão não ficar repetitivo.
 - Escreve um atlas de 8 colunas por tileset e `tilesets.json`, com a máscara de cada peça e o tipo de cada terreno.
 
-No jogo, `GerenciadorTiles` monta o `TileSet` a partir do manifesto. A colisão recua 4 px nas arestas soltas e chanfra as quinas externas. Nas junções, as peças continuam encostadas. Cada célula sorteia uma variação de forma estável pela posição.
+No jogo, `GerenciadorTiles` monta o `TileSet` a partir do manifesto. A colisão recua 4 px nas arestas soltas e chanfra as quinas externas. Nas junções, as peças continuam encostadas. A posição determina a variação. Na mina, as pedras variam por célula. Na taberna, faixas de tábuas compartilham orientação para que os veios continuem alinhados. Mesas e barris ficam em escala nativa. Os atlas campina, lago e margem ficam no catálogo para novos mapas. Em lago a água ocupa o terreno alto e em margem ocupa o baixo.
 
 O litoral é desenhado em peças Wang de 16 px sobre a grade de jogo de 32 px. As quatro peças que se encontram em um vértice compartilham a mesma decisão de terra ou mar. As correntes usam coordenadas do mundo no shader, com dois sentidos de movimento, para atravessar os limites das peças e manter o gelo estável.
 

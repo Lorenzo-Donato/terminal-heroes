@@ -62,7 +62,9 @@ O perfil sintético permaneceu em 0 linhas reconstruídas para 12 atualizações
 - [ ] Migração assistida do Linux legado.
 - [ ] Encerramento supervisionado no Windows/WSL, sem respostas antigas após trocar save.
 - [ ] Abstração reutilizável de equipamentos, IDs semânticos dos objetivos e escalonamento das observações. Rádio como primeiro consumidor.
-- [ ] Penguin Brain determinístico com ações autorizadas pelo labd, sessão própria e explicações bilíngues.
+- [x] Penguin Brain determinístico com consultas por parceiro e explicações em PT/EN. Cada parceiro usa o laboratório da missão em uma bancada já aberta. A conversa exibe a última leitura aceita e solicita outra de forma assíncrona. A próxima pista usa os resultados atualizados.
+- [ ] Sessão exclusiva para ações autônomas de NPCs. Hoje o NPC apenas pede validação. Ele não digita no shell do jogador.
+- Para testar Aurora com dois PCs, execute `godot --headless --path apps/godot --script res://testes/ponta_a_ponta.gd -- dupla` com o labd, Ghostty e Podman preparados. O teste também cobre reabertura, reset, queda do rádio e descarte do save temporário.
 - [ ] Missão cooperativa de processos, somente após concluir os fundamentos anteriores.
 - [ ] ABNT2 físico e som audível nos ambientes suportados; benchmarks antes/depois.
 

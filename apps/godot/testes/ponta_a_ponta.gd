@@ -20,6 +20,10 @@ var _checkpoint := ""
 
 
 func _initialize() -> void:
+	if OS.get_cmdline_user_args().has("dupla"):
+		_etapa = 14
+		_testar_dupla.call_deferred()
+		return
 	if OS.get_cmdline_user_args().has("vigia"):
 		_etapa = 14
 		_testar_vigia.call_deferred()
@@ -143,8 +147,9 @@ func _permission_gate(tela: String) -> bool:
 
 ## Exercita os dois PTYs na estação, inclusive com respostas chegando à bancada escondida.
 func _testar_dupla() -> void:
-	_terminal.liberar_sessao()
-	_terminal.queue_free()
+	if _terminal != null:
+		_terminal.liberar_sessao()
+		_terminal.queue_free()
 	var e: Estacao = preload("res://cenas/estacao.tscn").instantiate()
 	_pasta_saves = "user://ponta-a-ponta-dupla-%d" % OS.get_process_id()
 	_arquivo_dupla = Saves.novo(1, _pasta_saves)
@@ -340,6 +345,8 @@ func _testar_descarte(e: Estacao) -> void:
 	var resumo := "fila de descarte com campanha ocupada e depois encerrada"
 	if OS.get_cmdline_user_args().has("vigia"):
 		resumo = "A Vigília da Mina, processo, checkpoint e " + resumo
+	elif OS.get_cmdline_user_args().has("dupla"):
+		resumo = "Revisão em Dupla, rádio e " + resumo
 	elif not OS.get_cmdline_user_args().has("descarte"):
 		resumo = "Treino, Permission Gate, Revisão em Dupla, rádio e " + resumo
 	_terminar(true, resumo)
