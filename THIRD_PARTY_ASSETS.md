@@ -17,7 +17,7 @@ Nenhum asset ou biblioteca de terceiros foi incorporado ao repositório até ago
 
 ## Sprites dos pinguins
 
-Os cinco pinguins iniciais e os oito da atualização de Bootstead são próprios do projeto, gerados no PixelLab ([auditoria](docs/assets/auditoria-sprites.md)) e importados para `apps/godot/assets/personagens/` por `tools/sprites/importar.py` (só reposicionados pelos pés, sem outra alteração). Os [termos do PixelLab](https://www.pixellab.ai/termsofservice), lidos em 2026-12-09, dão ao usuário os direitos autorais do que ele gera, com uso comercial permitido, e pedem conformidade com a licença Open RAIL-M. Reler os termos antes de distribuir.
+Os cinco pinguins iniciais, os oito da atualização de Bootstead e Clank (peng-mechanic) são próprios do projeto, gerados no PixelLab ([auditoria](docs/assets/auditoria-sprites.md)) e importados para `apps/godot/assets/personagens/` por `tools/sprites/importar.py` (só reposicionados pelos pés, sem outra alteração). Os [termos do PixelLab](https://www.pixellab.ai/termsofservice), lidos em 2026-12-09, dão ao usuário os direitos autorais do que ele gera, com uso comercial permitido, e pedem conformidade com a licença Open RAIL-M. Reler os termos antes de distribuir.
 
 ## Tiles e objetos
 
