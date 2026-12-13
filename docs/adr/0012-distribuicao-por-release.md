@@ -18,7 +18,7 @@ Para jogar era preciso o editor da Godot, GCC, CMake e Zig para compilar o labd,
 - O instalador não pede root para o jogo. Só usa `sudo apt-get` para instalar o Podman e o que ele precisa, uma vez, e recusa rodar como root. No Windows, se não houver WSL, chama `wsl --install` (que pede permissão de administrador) e para, pedindo para criar o usuário do Linux.
 - O jogo exportado procura o labd em `~/.local/share/terminal-heroes/labd` (Linux) ou nesse mesmo caminho dentro do WSL (Windows, [ADR 0011](0011-labd-no-wsl.md)). No menu, ele pergunta ao GitHub qual é o release mais novo e só avisa; quem atualiza é o instalador.
 - Atalhos "Terminal Heroes" e "Atualizar Terminal Heroes" ficam no menu de aplicativos (Linux) ou na área de trabalho e no menu Iniciar (Windows).
-- No Linux, a pré-release `dev-main` é publicada quando o CI da `main` passa. Ela contém a revisão testada em `revisao.txt` e pode ser escolhida com `--main`. As tags `v*` continuam publicando o canal estável para Linux e Windows.
+- A pré-release `dev-main` é publicada para Linux e Windows quando o CI da `main` passa. Ela contém a revisão testada em `revisao.txt`. Use `--main` no instalador Linux ou `Instalar-Terminal-Heroes-Dev.cmd` no Windows. O atalho Windows de atualização acompanha esse canal e o instalador reaproveita a distribuição WSL escolhida. As tags `v*` publicam o canal estável.
 - O comando `th` atualiza o canal escolhido e abre o jogo. Em `th jogar`, abre diretamente a cópia local. O instalador reaproveita a imagem pelo hash do pacote e pela identidade da imagem no Podman. O arquivo `imagem-lab.txt` registra a tag usada pelo `labd`.
 
 ## Alternativas consideradas

@@ -46,15 +46,18 @@ Não precisa compilar nada nem instalar a Godot ([ADR 0012](docs/adr/0012-distri
 
 No Arch Linux, instale os pré-requisitos uma vez com `sudo pacman -S --needed podman curl unzip`. Rode o instalador e o jogo com seu usuário comum para usar o Podman rootless.
 
-Para acompanhar a **main** no Linux com o jogo e o laboratório já compilados, instale o canal de teste:
+Para acompanhar a **main** com o jogo e o laboratório já compilados, instale o canal de teste.
+
+- **Windows 10/11:** baixe e abra [Instalar-Terminal-Heroes-Dev.cmd](https://github.com/Lorenzo-Donato/terminal-heroes/releases/download/dev-main/Instalar-Terminal-Heroes-Dev.cmd). Ele instala ou atualiza e abre o jogo. O atalho **Atualizar Terminal Heroes** continua nesse canal. Para voltar à versão estável, execute o instalador estável acima.
+- **Linux x86-64:**
 
 ```bash
 curl -fsSL https://github.com/Lorenzo-Donato/terminal-heroes/releases/download/dev-main/instalar.sh | bash -s -- --main
 ```
 
-A pré-release Linux é atualizada depois que o CI passa na `main`. Depois de instalar, `th` busca atualizações e abre o jogo. `th jogar` abre a versão local sem consultar o GitHub, `th versao` mostra a revisão instalada e `th atualizar --stable` volta ao canal estável. Caso `th` fique fora do seu `PATH`, execute `~/.local/bin/th`. O menu de aplicativos também tem atalhos para jogar e atualizar.
+A pré-release é atualizada depois que o CI passa na `main`. No Linux, `th` busca atualizações e abre o jogo. `th jogar` abre a versão local sem consultar o GitHub, `th versao` mostra a revisão instalada e `th atualizar --stable` volta ao canal estável. Caso `th` fique fora do seu `PATH`, execute `~/.local/bin/th`. O menu de aplicativos também tem atalhos para jogar e atualizar.
 
-No Windows, use os atalhos "Terminal Heroes" e "Atualizar Terminal Heroes". O jogo avisa quando sai uma nova versão estável.
+No Windows, o atalho **Terminal Heroes** abre a cópia instalada diretamente. A revisão do canal de teste aparece no instalador.
 
 ## Compilar o labd
 

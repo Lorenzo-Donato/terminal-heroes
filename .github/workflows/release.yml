@@ -2,7 +2,7 @@ name: release
 
 # Release do Terminal Heroes (ADR 0012): jogo exportado para Windows e Linux, labd portátil, imagem do
 # laboratório e os instaladores, com SHA256SUMS. Uma tag v* publica; um PR que mexe na distribuição
-# só monta tudo (para conferir). O CI verde da main publica o canal Linux dev-main.
+# só monta tudo (para conferir). O CI verde da main publica o canal dev-main.
 #
 #   git tag v0.2.0 && git push origin v0.2.0
 
@@ -133,7 +133,7 @@ jobs:
             $erros = $null
             [System.Management.Automation.Language.Parser]::ParseFile("tools/instalador/instalar.ps1", [ref]$null, [ref]$erros) | Out-Null
             if ($erros) { $erros | ForEach-Object { Write-Host $_ }; exit 1 }'
-          if grep -nP '[^\x00-\x7F]' tools/instalador/instalar.ps1 tools/instalador/Instalar-Terminal-Heroes.cmd; then
+          if grep -nP '[^\x00-\x7F]' tools/instalador/instalar.ps1 tools/instalador/*.cmd; then
             echo "::error::O instalador do Windows tem que ficar em ASCII."; exit 1
           fi
 
@@ -159,17 +159,13 @@ jobs:
           cp templates/* "$destino/"
 
       - name: Exporta o jogo
-        env:
-          MONTAR_WINDOWS: ${{ github.event_name != 'workflow_run' }}
         run: |
           godot=~/godot-cache/godot
           $godot --headless --path apps/godot --import
           mkdir -p build/export/windows build/export/linux saida
-          if [ "$MONTAR_WINDOWS" = true ]; then
-            $godot --headless --path apps/godot --export-release Windows
-            test -s build/export/windows/TerminalHeroes.exe
-            (cd build/export/windows && zip -q -9 ../../../saida/terminal-heroes-windows.zip TerminalHeroes.exe)
-          fi
+          $godot --headless --path apps/godot --export-release Windows
+          test -s build/export/windows/TerminalHeroes.exe
+          (cd build/export/windows && zip -q -9 ../../../saida/terminal-heroes-windows.zip TerminalHeroes.exe)
           $godot --headless --path apps/godot --export-release Linux
           test -s build/export/linux/terminal-heroes.x86_64
           (cd build/export/linux && zip -q -9 ../../../saida/terminal-heroes-linux.zip terminal-heroes.x86_64)
@@ -185,9 +181,31 @@ jobs:
           path: saida/
           retention-days: 7
 
+  windows:
+    needs: jogo
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: jogo
+          path: artefato-windows
+      - name: Testa o instalador e o jogo exportado no Windows
+        shell: powershell
+        run: |
+          & ./tools/instalador/testar-windows.ps1
+          Expand-Archive -LiteralPath artefato-windows/terminal-heroes-windows.zip -DestinationPath artefato-windows/jogo
+          $jogo = (Resolve-Path artefato-windows/jogo/TerminalHeroes.exe).Path
+          $processo = Start-Process -FilePath $jogo -ArgumentList '--headless', '--quit-after', '30' -WindowStyle Hidden -PassThru
+          if (-not $processo.WaitForExit(60000)) { $processo.Kill(); throw 'O jogo exportado nao fechou no tempo previsto.' }
+          if ($processo.ExitCode -ne 0) { throw "O jogo exportado encerrou com codigo $($processo.ExitCode)." }
+
   publicar:
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_run'
-    needs: [labd, jogo]
+    needs: [labd, jogo, windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -211,11 +229,12 @@ jobs:
         run: |
           mkdir -p release
           cp artefatos/* release/
-          cp tools/instalador/{instalar.sh,instalar-labd.sh} release/
+          cp tools/instalador/{instalar.sh,instalar-labd.sh,instalar.ps1} release/
           if [ "$CANAL_MAIN" = true ]; then
             git rev-parse HEAD > release/revisao.txt
+            cp tools/instalador/Instalar-Terminal-Heroes-Dev.cmd release/
           else
-            cp tools/instalador/{instalar.ps1,Instalar-Terminal-Heroes.cmd} release/
+            cp tools/instalador/Instalar-Terminal-Heroes.cmd release/
           fi
           (cd release && sha256sum -- * > SHA256SUMS)
           cat release/SHA256SUMS
@@ -230,7 +249,7 @@ jobs:
             --notes "Windows: baixe e abra **Instalar-Terminal-Heroes.cmd**. Linux: \`curl -fsSL https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/instalar.sh | bash\`. Os mesmos comandos atualizam. Novidades no CHANGELOG.md." \
             --verify-tag
 
-      - name: Publica o pacote Linux da main
+      - name: Publica os pacotes da main
         if: github.event_name == 'workflow_run'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -240,7 +259,7 @@ jobs:
             echo 'A main avançou enquanto este pacote era montado. A revisão nova tem a própria execução.'
             exit 0
           fi
-          notas="Build Linux de $REVISAO. Instale com: \`curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/download/dev-main/instalar.sh | bash -s -- --main\`. Depois use \`th\` para atualizar e jogar."
+          notas="Build de $REVISAO. Windows: baixe e abra **Instalar-Terminal-Heroes-Dev.cmd**. Linux: \`curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/download/dev-main/instalar.sh | bash -s -- --main\`. Depois use \`th\` para atualizar e jogar no Linux."
           if gh release view dev-main >/dev/null 2>&1; then
             gh api "repos/$GITHUB_REPOSITORY/releases/tags/dev-main" \
               --jq '.assets[] | [.digest, .name] | @tsv' > "$RUNNER_TEMP/dev-main-somas"
@@ -256,8 +275,8 @@ jobs:
             # Troca o manifesto por último. O instalador rejeita arquivos que não batem com o manifesto.
             gh release upload dev-main release/SHA256SUMS --clobber
             gh api "repos/$GITHUB_REPOSITORY/git/refs/tags/dev-main" --method PATCH -f sha="$REVISAO" -F force=true >/dev/null
-            gh release edit dev-main --notes "$notas"
+            gh release edit dev-main --title 'Terminal Heroes · main (Windows e Linux)' --notes "$notas"
           else
-            gh release create dev-main release/* --target "$REVISAO" --title 'Terminal Heroes · main (Linux)' \
+            gh release create dev-main release/* --target "$REVISAO" --title 'Terminal Heroes · main (Windows e Linux)' \
               --notes "$notas" --prerelease --latest=false
           fi
