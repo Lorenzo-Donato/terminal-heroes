@@ -33,6 +33,14 @@ O projeto concluiu o **M3 — The First Penguin**: o labd cria, reseta e destró
 
 Referência rápida: o [guia do projeto](docs/guia/index.html) (regras, comandos, receitas, roadmap) e o [painel de arquitetura](docs/painel/arquitetura.html) (acoplamento, complexidade ciclomática, testes). São HTML: abra no navegador a partir do clone.
 
+## A Vigília da Mina · Mine Watch
+
+Em exploração, **T** leva da estação à Taberna das Duas Canecas, à Mina do Eco e de volta à estação. Nos interiores, **E** junto à escada também avança. Fale com Sol e Bruma. Às 18h elas se encontram para o chá. Cada ciclo tem 28 dias e o tempo do calendário só avança em exploração. O relógio do processo Linux continua correndo durante a leitura.
+
+No CRT da mina, **E** abre a atividade opcional. Use **F1** para dicas, **F11** para ampliar o terminal e **F10** para ver os canos. O aquecedor acompanha o processo `sleep 600` de penguin. O checkpoint guarda os relatórios. Depois de restaurar, confira o estado do equipamento e inicie outro turno se necessário.
+
+In exploration, press **T** to cycle through the station, Two Mugs Tavern and Echo Mine. Press **E** near the stairs or the mine computer. **F1** gives hints, **F11** expands the terminal and **F10** returns to the room. The heater follows a running `sleep 600` process. Your reports survive a restore. Meet Bruma and Sol for tea at 18:00.
+
 ## Arquitetura em uma frase
 
 A Godot desenha o mundo e o terminal; um processo C++20 separado, o **labd**, cuida dos laboratórios Linux, das sessões e da validação. O shell do jogador nunca roda no computador do jogador, só dentro do laboratório. Detalhes em [visão geral](docs/arquitetura/visao-geral.md) e nos [ADRs](docs/adr/README.md).

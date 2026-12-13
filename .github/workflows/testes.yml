@@ -152,7 +152,9 @@ jobs:
       - name: Ponta a ponta (Godot → labd → Podman → libghostty-vt)
         env:
           TH_LABD: ${{ github.workspace }}/build/libs/labd/labd
-        run: timeout 300 ./godot --headless --path apps/godot --script res://testes/ponta_a_ponta.gd
+        run: |
+          timeout 300 ./godot --headless --path apps/godot --script res://testes/ponta_a_ponta.gd
+          timeout 240 ./godot --headless --path apps/godot --script res://testes/ponta_a_ponta.gd -- vigia
 
   godot:
     runs-on: ubuntu-24.04
