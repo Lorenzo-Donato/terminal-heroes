@@ -14,6 +14,7 @@ func executar(raiz: Window) -> int:
 	_testar_diagnosticos_primeiro_voo()
 	_testar_handbook()
 	_testar_assistencia()
+	_testar_orientacoes()
 	_testar_progresso()
 	_testar_eventos()
 	_testar_observador_radio()
@@ -343,6 +344,56 @@ func _testar_handbook() -> void:
 	for missao: String in Campanha.MISSOES:
 		conferir(not ColecaoHandbook.trilha(missao).is_empty(), "%s concede conceitos" % missao)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(CAMINHO))
+
+
+func _testar_orientacoes() -> void:
+	var idioma := Configuracoes.idioma_ativo
+	var perfil := Configuracoes.perfil_ativo
+	for lingua in ["pt", "en"]:
+		Configuracoes.idioma_ativo = lingua
+		Configuracoes.perfil_ativo = "Explorador"
+		for missao in Campanha.MISSOES:
+			var estudo := ContextoPedagogico.new(missao)
+			var quantidade := 3 if missao in [Campanha.IDENTIDADE, Campanha.MANUAL] else 4
+			estudo.enunciados.resize(quantidade)
+			var leitura := []
+			leitura.resize(quantidade)
+			leitura.fill(false)
+			var catalogo: Dictionary = CatalogoIdiomas.buscar(lingua, "pedagogia", missao, {})
+			for i in quantidade:
+				var passo := estudo.orientacao_atual()
+				conferir(not passo.is_empty() and passo == catalogo.get("passo_%d" % i), "orientação de %s em %s" % [missao, lingua])
+				if i > 0:
+					var pista := estudo.proxima_dica()
+					Configuracoes.perfil_ativo = "Filhote"
+					conferir(not pista.is_empty() and pista == catalogo.get("pista_%d" % i) and estudo.dica_automatica() == pista, "pista acompanha a etapa")
+					Configuracoes.perfil_ativo = "Explorador"
+				estudo.dica = "anterior"
+				leitura[i] = true
+				estudo.observar_validacao({"objetivos": leitura})
+				conferir(estudo.dica.is_empty(), "limpa pista ao avançar")
+			conferir(estudo.orientacao_atual().is_empty(), "fim das orientações")
+		_testar_radio_e_porta()
+	Configuracoes.idioma_ativo = idioma
+	Configuracoes.perfil_ativo = perfil
+
+
+func _testar_radio_e_porta() -> void:
+	var radio := ContextoPedagogico.new(Campanha.RADIO)
+	radio.observar_validacao({"objetivos": [true, true, true, false], "sondas": {"portadora": true}})
+	conferir(radio.diagnosticos == {3: radio.texto("diagnostico_parcial")}, "reconhece frequência correta")
+	radio.observar_validacao({"objetivos": [true, true, true, false], "sondas": {"portadora": false}})
+	conferir(radio.diagnosticos == {3: radio.texto("diagnostico_frequencia")}, "orienta a recalibração")
+	var porta := ContextoPedagogico.new(Campanha.PORTA)
+	porta.enunciados = ["a", "b", "c", "d"]
+	porta.observar_validacao({"objetivos": [false, true, true, false]})
+	conferir(porta.diagnosticos.keys() == [3], "texto divergente não prova falta de permissão")
+	porta.observar_validacao({"objetivos": [false, false, false, true], "observados": [true, true, false, true]})
+	conferir(porta.diagnosticos.keys() == [0, 1], "escrita inconclusiva aguarda confirmação")
+	Configuracoes.perfil_ativo = "Veterano"
+	conferir(porta.orientacao_atual().is_empty(), "Veterano pede a pista quando quiser")
+	porta.observar_validacao({"objetivos": [true, true, true, true]})
+	conferir(porta.diagnosticos.is_empty(), "recuperação limpa diagnósticos")
 
 
 func _testar_assistencia() -> void:

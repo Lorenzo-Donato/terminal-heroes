@@ -9,8 +9,8 @@ const ENTREGAS_MANUAL := ["codigo", "linhas", "ordenados"]
 
 
 static func explicar(missao: String, estado: Dictionary, texto: Callable) -> Dictionary:
-	var sondas: Variant = estado.get("sondas")
-	if not sondas is Dictionary or sondas.is_empty():
+	var sondas: Variant = estado.get("sondas", {})
+	if not sondas is Dictionary or (sondas.is_empty() and missao != Campanha.PORTA):
 		return {}
 	var observados: Array = estado.get("observados", [])
 	var cumpridos: Array = estado["objetivos"]
@@ -18,6 +18,8 @@ static func explicar(missao: String, estado: Dictionary, texto: Callable) -> Dic
 	for i in cumpridos.size():
 		if cumpridos[i] or (not observados.is_empty() and not observados[i]):
 			continue
+		if missao == Campanha.PORTA and i == 0 and (cumpridos.size() < 4 or not cumpridos[3]):
+			continue # A leitura também compara o conteúdo. Primeiro restaure o texto.
 		var mensagem := _mensagem(missao, i, sondas, cumpridos, texto)
 		if not mensagem.is_empty():
 			diagnosticos[i] = mensagem
@@ -26,6 +28,12 @@ static func explicar(missao: String, estado: Dictionary, texto: Callable) -> Dic
 
 static func _mensagem(missao: String, i: int, sondas: Dictionary, cumpridos: Array, texto: Callable) -> String:
 	match missao:
+		Campanha.PORTA:
+			return _por_indice(i, ["leitura", "visitante", "escrita", "conteudo"], texto)
+		Campanha.RADIO:
+			if i == 3 and sondas.get("portadora") is bool:
+				return texto.call("diagnostico_parcial" if sondas.portadora else "diagnostico_frequencia")
+			return _por_indice(i, ["erros", "total", "antena"], texto)
 		Campanha.VIGIA:
 			if i == 1 and sondas.get("aceso") is bool:
 				if not sondas.aceso:
@@ -47,6 +55,10 @@ static func _mensagem(missao: String, i: int, sondas: Dictionary, cumpridos: Arr
 			var chave := _organizacao(i, sondas)
 			return texto.call(chave) if not chave.is_empty() else ""
 	return ""
+
+
+static func _por_indice(i: int, chaves: Array, texto: Callable) -> String:
+	return texto.call("diagnostico_" + chaves[i]) if i < chaves.size() else ""
 
 
 static func _identidade(i: int, sondas: Dictionary, texto: Callable) -> String:

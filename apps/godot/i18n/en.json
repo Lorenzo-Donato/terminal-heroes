@@ -699,6 +699,11 @@
       "feedback_4": "You diagnosed a missing file, corrected the path and recovered the output."
     },
     "who-am-i": {
+      "passo_0": "~ is your home folder. cat displays a file. echo prints a line and > saves the output, replacing the previous contents.",
+      "passo_1": "whoami prints the current account name. Try it on screen before saving the output with >.",
+      "passo_2": "A UID is an account number. Compare id with id -u to see which prints just that number.",
+      "pista_1": "Try whoami. Use > ~/identidade.txt to save the result.",
+      "pista_2": "Try id -u. Check the saved result with cat ~/uid.txt.",
       "diagnostico_ausente": "I haven't found ~/%s. Check its name and save it in your home directory.",
       "diagnostico_resposta": "Read the welcome note and compare the code word with cat ~/resposta.txt.",
       "diagnostico_identidade": "Run whoami to check the account name. Compare it with cat ~/identidade.txt.",
@@ -710,6 +715,11 @@
       "feedback_2": "The UID is the number Linux uses to identify the account, independently of its name."
     },
     "forgotten-manual": {
+      "passo_0": "A leading dot hides a name. man ls opens the listing manual. Search with /all and Enter, then press q to quit.",
+      "passo_1": "wc -l counts lines. In command < file, < supplies the input. Use > to save output to a different file.",
+      "passo_2": "sort prints lines in order. Try it on screen and choose a separate output file because > overwrites its contents.",
+      "pista_1": "Try wc -l < /srv/biblioteca/registro.log before saving the count.",
+      "pista_2": "Compare cat ~/nomes.txt with sort ~/nomes.txt.",
       "entrada": "Start with man ls. Press g to go to the top, search for /all with Enter, and use n to find the option that lists hidden names in ~/arquivo.",
       "conceitos": "Names beginning with a dot are hidden in a normal listing. wc -l counts lines and sort orders them. In wc -l < file, < feeds the file to the command. > saves output to the named file and replaces its previous contents.",
       "diagnostico_ausente": "~/%s is missing. Check the home directory and the output filename.",
@@ -725,6 +735,13 @@
       "feedback_2": "You sorted the result while keeping the original list."
     },
     "home-for-everything": {
+      "passo_0": "mkdir creates directories. With -p it creates missing parent directories too. Inspect the result with ls.",
+      "passo_1": "The shell expands *.png to matching names. Preview with ls ~/bagunca/*.png before using mv source destination.",
+      "passo_2": "mv moves files into the final directory you name. Check which notes match *.txt and whether the destination exists.",
+      "passo_3": "rm deletes without a trash bin. Preview with find ~ -name '*.tmp'. Check each path before removing temporary files.",
+      "pista_1": "Check the destination with ls -ld ~/organizado/fotos before moving.",
+      "pista_2": "List the notes with ls ~/bagunca/*.txt. Which folder should receive them?",
+      "pista_3": "The star in *.tmp matches any name prefix. Quotes let find look in each folder.",
       "entrada": "List ~/bagunca to see the files. Create the destinations before moving the photos and notes.",
       "diagnostico_pastas": "Some directories are missing. Check for fotos and notas inside ~/organizado.",
       "diagnostico_destino_fotos": "~/organizado/fotos is missing. Check the destination before moving the photos.",
@@ -744,6 +761,13 @@
       "feedback_3": "You removed only the set of temporary files."
     },
     "before-the-storm": {
+      "passo_0": "cp makes a copy and keeps the original. The -r option includes all subdirectories.",
+      "passo_1": "Compare dates in the names with ls ~/estacao/diario. The last argument of cp can give the copy a new name.",
+      "passo_2": "cd enters a directory and pwd prints its path from the root /. Check that you are in the original station before saving the output.",
+      "passo_3": "Keep both the original and the backup. Use ls to locate the surviving files and cp to restore missing ones.",
+      "pista_1": "Use the dated filename as the source. Name the copy diario.txt.",
+      "pista_2": "Locate the lighthouse with find ~/estacao -name farol.txt. Enter the directory containing that file.",
+      "pista_3": "Compare ls ~/estacao and ls /srv/backup. Check subdirectories too.",
       "entrada": "Locate the maps and journal. The backup destination is /srv/backup.",
       "conceitos": "An absolute path starts at /. cd changes your current directory and pwd shows where you are. cp preserves the original, including when copying a directory recursively.",
       "diagnostico_mapas_ausentes": "The mapas folder is missing from /srv/backup. Check the destination and the recursive option of cp.",
@@ -768,6 +792,18 @@
       "feedback_3": "The team can recover the backup and keep working on the originals."
     },
     "silent-radio": {
+      "passo_0": "grep selects lines containing text. Look for the ERRO marker in /srv/radio/registro.log. Case matters.",
+      "passo_1": "Each error takes one line. wc -l counts lines and < supplies a file as input. Preview the count on screen.",
+      "passo_2": "In ~/erros.log, the antenna is field five. cut -d ' ' -f5 reads that field. Use | to pass names to sort to group them, then another | to uniq -c to count repeats.",
+      "passo_3": "The calibration log gives the frequency. nano opens the editor. Ctrl+O then Enter saves, Ctrl+X exits.",
+      "pista_1": "Try wc -l < ~/erros.log. Check that the list has already passed validation.",
+      "pista_2": "Try cut -d ' ' -f5 ~/erros.log | sort | uniq -c. Which name has the highest count?",
+      "pista_3": "Look for calibration in /srv/radio/registro.log with less. Press q to return.",
+      "diagnostico_parcial": "The frequency is correct. Check that potencia is still alta and that all other lines of radio.conf are intact.",
+      "diagnostico_frequencia": "Check for a single frequencia= line in radio.conf and compare the value with the calibration log.",
+      "diagnostico_erros": "Check ~/erros.log. Keep complete ERRO lines in their original order. An INFO line also mentions lowercase erro.",
+      "diagnostico_total": "Check ~/total.txt. Count only error lines and save the count.",
+      "diagnostico_antena": "Check ~/antena.txt. Save only the most frequent name among errors, without the trailing colon.",
       "entrada": "Read the radio log. Compare the errors with the calibration before editing radio.conf.",
       "conceitos": "grep filters lines, and | sends one command’s output to another command’s input. Make a small configuration change and check the radio’s state.",
       "programas": "Use less for long files: arrows or PgUp/PgDn to navigate, / to search, and q to return to the shell. If you prefer an editor that displays its shortcuts, use nano.",
@@ -777,6 +813,17 @@
       "feedback_3": "The frequency fix preserved the radio’s other settings."
     },
     "permission-gate": {
+      "passo_0": "In ls -l, the three groups after the first character represent owner, group and others. r allows reading. chgrp changes file group ownership.",
+      "passo_1": "The last block in ls -l covers other users. In chmod, o means others and -r removes read access.",
+      "passo_2": "w allows writing. In chmod, u means owner, g means group and o means others. Check where w appears.",
+      "passo_3": "Permissions are separate from the text. cat displays file contents and ls -l shows who can access them.",
+      "pista_1": "Try chmod o-r ~/oficina/porta.conf and check with ls -l ~/oficina.",
+      "pista_2": "With chmod, u+w gives the owner write access and go-w removes it from the group and others.",
+      "pista_3": "Use cat ~/oficina/porta.conf. Changing permissions with chmod keeps the text intact.",
+      "diagnostico_leitura": "Check the group of porta.conf with ls -l ~/oficina. The porta account needs read access through the oficina group.",
+      "diagnostico_visitante": "The visitor can still read the file. Review the last permission block while keeping workshop access.",
+      "diagnostico_escrita": "Check that penguin can write and that porta and visitante cannot. Use ls -l ~/oficina.",
+      "diagnostico_conteudo": "Check porta.conf, including line breaks. If you edited the text, restore an original copy before changing permissions.",
       "entrada": "Inspect the configuration and its permissions. Consider the owner, the group, and outsiders separately.",
       "conceitos": "Linux decides access from the user, groups, and effective permissions. chmod changes mode bits and chgrp changes the owning group. Grant only what each account needs.",
       "feedback_0": "The controller account has the working access it needs.",
