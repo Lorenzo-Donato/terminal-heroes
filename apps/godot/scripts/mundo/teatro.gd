@@ -467,11 +467,9 @@ func _iniciar(id: String) -> void:
 	pagina = 0
 	escolha = 0
 	evento.emit(&"CutsceneStarted", cena, null)
-	if cena in ["Bootstead", Campanha.PORTA]:
-		_sons.tocar(SonsEstacao.Efeito.TEMA)
-	elif cena in ["queda", "before-the-storm"]:
+	if cena in ["queda", "before-the-storm"]:
 		_sons.tocar(SonsEstacao.Efeito.FALHA)
-	else:
+	elif cena not in ["Bootstead", Campanha.PORTA]:
 		_sons.tocar(SonsEstacao.Efeito.RECUPERACAO)
 	mundo.roteador.ir(RoteadorEntrada.Contexto.DIALOGO)
 	_mostrar()

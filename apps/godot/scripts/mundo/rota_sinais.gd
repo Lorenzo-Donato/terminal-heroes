@@ -15,7 +15,6 @@ var monitores := {}
 var leitura := []
 var clank: Pinguim
 var cortina := ColorRect.new()
-var audio := PaisagemSonora.new()
 var viajando := false
 
 
@@ -23,7 +22,6 @@ func instalar(teatro: Teatro) -> void:
 	palco = teatro
 	mundo = palco.mundo
 	palco.add_child(self)
-	add_child(audio)
 	add_child(turno)
 	turno.instalar(mundo)
 	turno.hora_mudou.connect(palco._atualizar_hud)
@@ -36,7 +34,6 @@ func instalar(teatro: Teatro) -> void:
 	cortina.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cortina.hide()
 	camada.add_child(cortina)
-	audio.mudar(0)
 
 
 func na_mina() -> bool:
@@ -95,7 +92,6 @@ func viajar(proximo := -1) -> void:
 	cortina.show()
 	if proximo < 0:
 		proximo = (local + 1) % PCS.size()
-	audio.mudar(proximo % 3)
 	await create_tween().tween_property(cortina, "modulate:a", 1.0, 0.26).finished
 	_chegar(proximo)
 	await create_tween().tween_property(cortina, "modulate:a", 0.0, 0.35).finished

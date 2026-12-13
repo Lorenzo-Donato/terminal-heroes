@@ -2,9 +2,8 @@ class_name SonsEstacao
 extends AudioStreamPlayer
 ## Sinais curtos sintetizados, separados da saída do shell.
 
-enum Efeito { OBJETIVO, FALHA, RECUPERACAO, OPERACIONAL, TEMA }
-const NOTAS := [[440.0], [220.0, 155.0], [330.0, 440.0], [440.0, 660.0, 880.0],
-	[293.66, 369.99, 440.0, 440.0, 493.88, 440.0, 369.99, 329.63, 293.66, 293.66]]
+enum Efeito { OBJETIVO, FALHA, RECUPERACAO, OPERACIONAL }
+const NOTAS := [[440.0], [220.0, 155.0], [330.0, 440.0], [440.0, 660.0, 880.0]]
 const TAXA := 22050
 
 var _sinais: Array[AudioStreamWAV] = []
