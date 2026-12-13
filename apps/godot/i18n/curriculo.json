@@ -1,4 +1,5 @@
 {
+  "linux-station": [["caminhos", "saida"], ["caminhos"], ["caminhos"], ["caminhos"]],
   "signal-route": [["tcp"], ["tcp"], ["processos"], ["processos"]],
   "first-boot": [
     ["entrada", "saida", "entrada-arquivo"], ["caminhos"], ["lista"], ["leitura"], ["erros"]

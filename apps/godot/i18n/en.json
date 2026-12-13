@@ -374,6 +374,20 @@
     "★ Missão concluída: %s ★": "★ Mission complete: %s ★"
   },
   "missoes": {
+    "linux-station": {
+      "title": "Linux Station",
+      "objectives": [
+        "Type cd ~ and press Enter. Type cd .. and press Enter. Check with pwd. If you see /home, save with pwd > ~/1.",
+        "Go up with cd .. and check with pwd. At /, type pwd > ~/2.",
+        "From the root, type cd var and then cd log, one at a time. Check with pwd. In /var/log, type pwd > ~/3.",
+        "Go home with cd ~. Check with pwd. In /home/penguin, type pwd > ~/4."
+      ],
+      "hints": [
+        "cd means change directory. Type a space after cd. Leave out the period at the end of a sentence.",
+        "pwd prints your address. > saves the output to a file, replacing its previous contents. ~/1 is file 1 in your home directory.",
+        "To get your bearings, use cd /home, cd /, cd /var/log or cd ~ for the current step. Repeat the save if needed."
+      ]
+    },
     "signal-route": {
       "title": "Signal Route",
       "objectives": [
@@ -520,6 +534,16 @@
     "who-am-i": "The radio recognizes you, penguin! The library needs help next. Return to the CRT."
   },
   "pedagogia": {
+    "linux-station": {
+      "intro": "Kernel · Light four signs with addresses. The shell and your feet each have their own location.",
+      "entrada": "One command at a time, then Enter. cd changes directory. .. is the parent. > writes the output, replacing the file contents. ~ is home. F10 returns to the map.",
+      "conceitos": "cd / goes to the root. cd .. goes up one level. At / you stay at /. cd - switches to your previous directory, even on another branch.",
+      "feedback_0": "The /home sign lit up.",
+      "feedback_1": "You found the root.",
+      "feedback_2": "You found the logs.",
+      "feedback_3": "Welcome home!",
+      "conclusao": "Four addresses saved. Press F10 to check the signs on the map."
+    },
     "signal-route": {
       "intro": "Clank needs two servers to exchange a message over local TCP.",
       "entrada": "Run cat ~/porta on each PC. Fix both files before starting the servers. Use G in exploration to cycle through the islands.",

@@ -224,6 +224,16 @@
     "fim": "Você terminou tudo o que a estação precisava! Quer treinar de novo? O CRT abre a Permission Gate, e R na pausa reinicia a missão."
   },
   "pedagogia": {
+    "linux-station": {
+      "intro": "Kernel · Vamos acender quatro placas com endereços. O terminal tem sua própria posição, independente dos seus pés.",
+      "entrada": "Um comando por vez, depois Enter. cd muda de pasta. .. é a pasta que contém a atual. > grava a saída e sobrescreve o arquivo. ~ é sua casa. F10 volta ao mapa.",
+      "conceitos": "cd / vai à raiz. cd .. sobe um nível. Na raiz você continua em /. cd - troca para a pasta anterior, que pode estar em outro ramo.",
+      "feedback_0": "A placa de /home acendeu.",
+      "feedback_1": "Você encontrou a raiz.",
+      "feedback_2": "Você encontrou o arquivo de registros.",
+      "feedback_3": "De volta a casa!",
+      "conclusao": "Quatro endereços registrados. Use F10 e confira as placas no mapa."
+    },
     "signal-route": {
       "intro": "Clank precisa trocar um recado entre dois servidores por TCP local.",
       "entrada": "Use cat ~/porta em cada PC. Corrija ambos antes de iniciar. Na exploração, G alterna entre as ilhas.",

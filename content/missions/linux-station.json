@@ -1,0 +1,76 @@
+{
+  "versao": 1,
+  "nome": "linux-station",
+  "laboratorio": "th-linux-station",
+  "usuario": "penguin",
+  "host": "atlas",
+  "titulo": "Estação Linux",
+  "validacao_em_lote": true,
+  "objetivos": [
+    {
+      "texto": "Digite cd ~ e aperte Enter. Digite cd .. e aperte Enter. Confira com pwd. Se aparecer /home, grave com pwd > ~/1.",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": [
+            "grep",
+            "-zqxP",
+            "/home\\n",
+            "/home/penguin/1"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Suba com cd .. e confira com pwd. Em /, digite pwd > ~/2.",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": [
+            "grep",
+            "-zqxP",
+            "/\\n",
+            "/home/penguin/2"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Na raiz, digite cd var e depois cd log, um por vez. Confira com pwd. Em /var/log, digite pwd > ~/3.",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": [
+            "grep",
+            "-zqxP",
+            "/var/log\\n",
+            "/home/penguin/3"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Volte para casa com cd ~. Confira com pwd. Em /home/penguin, digite pwd > ~/4.",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": [
+            "grep",
+            "-zqxP",
+            "/home/penguin\\n",
+            "/home/penguin/4"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    }
+  ],
+  "dicas": [
+    "cd é change directory, mudar de pasta. Separe cd e o destino por um espaço. Não digite o ponto final da frase.",
+    "Use pwd para ver seu endereço. > grava a saída em um arquivo e substitui o conteúdo anterior. ~/1 é o arquivo 1 na sua pasta pessoal.",
+    "Para se reencontrar, digite cd /home, cd /, cd /var/log ou cd ~ conforme a etapa. Repita a gravação se errar."
+  ]
+}
