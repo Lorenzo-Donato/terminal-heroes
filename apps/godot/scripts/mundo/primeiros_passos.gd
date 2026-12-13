@@ -29,10 +29,14 @@ static func diagnostico(etapa: int, sondas: Dictionary) -> String:
 static func _conferir_arquivo(nome: String, existe: Variant, legivel: Variant, em_treino: Variant) -> String:
 	if existe == false:
 		if em_treino == true:
-			return Configuracoes.localizar("%s está em ~/treino. A entrega pede o arquivo diretamente em ~/.") % nome
+			return Configuracoes.localizar("%s está em ~/treino. Repita a gravação com ~/ antes do nome para entregar em casa.") % nome
 		return Configuracoes.localizar("%s ainda não foi encontrado em ~/. Confira o nome e o destino.") % nome
 	if existe == true and legivel == false:
 		return Configuracoes.localizar("%s existe, mas o usuário penguin não consegue lê-lo. Confira as permissões.") % nome
 	if legivel == true:
+		if nome == "pasta.txt":
+			return Configuracoes.localizar("Veja cat ~/pasta.txt. Se o caminho não termina em /treino, entre com cd ~/treino e grave o pwd novamente.")
+		if nome == "lista.txt":
+			return Configuracoes.localizar("Confira cat ~/lista.txt. Nomes extras? Dentro de ~/treino, use ls -1 boletim.txt mapa.txt > ~/lista.txt.")
 		return Configuracoes.localizar("%s foi encontrado. Confira se o conteúdo corresponde ao enunciado.") % nome
 	return Configuracoes.localizar("Laboratório ainda não confirmou esta etapa.")

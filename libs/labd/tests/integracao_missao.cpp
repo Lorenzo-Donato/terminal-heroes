@@ -298,6 +298,30 @@ std::vector<Caso> casosDaCampanha() {
     return casos;
 }
 
+void vigia(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
+    const auto m = manifesto("night-watch");
+    conferir(th::missao::perfilTerminal(m, "pc-mina").usuario == "penguin", "bancada da mina");
+    LaboratorioPodman lab(executor, terminais, {m.laboratorio, imagem, {}, m.host});
+    lab.criar();
+    const auto validar = [&lab, &m] { return th::missao::validar(lab, m); };
+    try {
+        th::missao::preparar(lab, m);
+        conferir(!validar().sondas.at("aceso"), "mina fria");
+        conferir(jogador(lab, {"bash", "-c", "ps -p $$ -o comm= > ~/shell.txt; "
+                         "sleep 600 </dev/null >/dev/null 2>&1 & "
+                         "echo $! > ~/pid; ps -p $! -o args= > ~/vigia.txt"}) == 0, "registrar processos");
+        const auto ligada = validar();
+        conferir(ligada.completa && ligada.sondas.at("aceso"), "vigia ativo");
+        conferir(jogador(lab, {"bash", "-c", "kill $(cat ~/pid)"}) == 0, "fim do turno");
+        const auto fria = validar();
+        conferir(fria.completa && !fria.sondas.at("aceso"), "registro sobrevive ao processo");
+    } catch (...) {
+        lab.remover();
+        throw;
+    }
+    lab.remover();
+}
+
 void estacaoLinux(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
     const auto m = manifesto("linux-station");
     conferir(th::missao::perfilTerminal(m, "pc-atlas").usuario == "penguin", "bancada do atlas");
@@ -492,7 +516,7 @@ int main(int argc, char** argv) {
         th::processo::AbridorPty terminais;
         th::teste::garantirImagem(executor);
         const std::map<std::string, decltype(&cenario)> atividades{
-            {"permission-gate", cenario}, {"linux-station", estacaoLinux}, {"first-boot", firstBoot}, {"signal-route", rotaDosSinais}, {"two-penguin-review", revisaoEmDupla}};
+            {"permission-gate", cenario}, {"night-watch", vigia}, {"linux-station", estacaoLinux}, {"first-boot", firstBoot}, {"signal-route", rotaDosSinais}, {"two-penguin-review", revisaoEmDupla}};
         for (const auto& [nome, testar] : atividades) {
             if (so.empty() || so == nome) {
                 testar(executor, terminais);

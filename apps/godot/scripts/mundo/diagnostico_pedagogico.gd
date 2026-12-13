@@ -26,6 +26,11 @@ static func explicar(missao: String, estado: Dictionary, texto: Callable) -> Dic
 
 static func _mensagem(missao: String, i: int, sondas: Dictionary, cumpridos: Array, texto: Callable) -> String:
 	match missao:
+		Campanha.VIGIA:
+			if i == 1 and sondas.get("aceso") is bool:
+				if not sondas.aceso:
+					return texto.call("apagado")
+				return texto.call("divergente" if sondas.get("registro") == true else "ativo")
 		PrimeirosPassos.MISSAO:
 			return PrimeirosPassos.diagnostico(i, sondas) if i < PrimeirosPassos.ARQUIVOS.size() else ""
 		DiagnosticoTempestade.MISSAO:
