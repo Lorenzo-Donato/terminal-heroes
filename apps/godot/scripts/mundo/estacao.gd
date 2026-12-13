@@ -321,9 +321,9 @@ func fala_do_npc() -> String:
 	var missao := missao_atual()
 	var estudo := _estudo(missao)
 	var dica := estudo.proxima_dica()
-	if not dica.is_empty():
-		return dica
-	return estudo.introducao()
+	var orientacao := dica if not dica.is_empty() else estudo.introducao()
+	var leitura := teatro.credencial(missao) if teatro != null else ""
+	return orientacao if leitura.is_empty() else leitura + "\n\n" + orientacao
 
 
 func _estudo(missao: String) -> ContextoPedagogico:

@@ -5,13 +5,14 @@ extends RefCounted
 ## destrava a porta do servidor. O que cada missão pede e confere está nos manifestos do labd
 ## (content/missions); aqui ficam só a ordem e o que o pinguim da estação fala sobre cada uma.
 
+const IDENTIDADE := "who-am-i"
 const LINUX := "linux-station"
 const RADIO := "silent-radio"
 const SINAIS := "signal-route"
 const PORTA := "permission-gate"
 const REVISAO := "two-penguin-review"
 const TITULO_REVISAO := "Revisão em Dupla"
-const MISSOES := ["who-am-i", "forgotten-manual", "home-for-everything", "before-the-storm", RADIO, PORTA]
+const MISSOES := [IDENTIDADE, "forgotten-manual", "home-for-everything", "before-the-storm", RADIO, PORTA]
 
 const TITULOS := {
 	LINUX: "Estação Linux",

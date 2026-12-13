@@ -2,6 +2,7 @@ class_name DiagnosticoPedagogico
 extends RefCounted
 ## Sondas explicam falhas já observadas. Somente os verificadores do manifesto aprovam entregas.
 
+const ENTREGAS_IDENTIDADE := ["resposta", "identidade", "uid"]
 const MANUAL := "forgotten-manual"
 const ORGANIZACAO := "home-for-everything"
 const ENTREGAS_MANUAL := ["codigo", "linhas", "ordenados"]
@@ -33,11 +34,25 @@ static func _mensagem(missao: String, i: int, sondas: Dictionary, cumpridos: Arr
 				if not chave.is_empty():
 					mensagens.append(texto.call(chave))
 			return " ".join(mensagens)
+		Campanha.IDENTIDADE:
+			return _identidade(i, sondas, texto)
 		MANUAL:
 			return _manual(i, sondas, texto)
 		ORGANIZACAO:
 			var chave := _organizacao(i, sondas)
 			return texto.call(chave) if not chave.is_empty() else ""
+	return ""
+
+
+static func _identidade(i: int, sondas: Dictionary, texto: Callable) -> String:
+	if i >= ENTREGAS_IDENTIDADE.size():
+		return ""
+	var id: String = ENTREGAS_IDENTIDADE[i]
+	match sondas.get(id + "-presente"):
+		false:
+			return str(texto.call("diagnostico_ausente")) % (id + ".txt")
+		true:
+			return texto.call("diagnostico_" + id)
 	return ""
 
 

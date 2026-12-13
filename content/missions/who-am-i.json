@@ -70,6 +70,38 @@
       ]
     }
   ],
+  "sondas": [
+    {
+      "id": "resposta-presente",
+      "como": "root",
+      "comando": [
+        "test",
+        "-f",
+        "/home/penguin/resposta.txt"
+      ],
+      "espera": "sucesso"
+    },
+    {
+      "id": "identidade-presente",
+      "como": "root",
+      "comando": [
+        "test",
+        "-f",
+        "/home/penguin/identidade.txt"
+      ],
+      "espera": "sucesso"
+    },
+    {
+      "id": "uid-presente",
+      "como": "root",
+      "comando": [
+        "test",
+        "-f",
+        "/home/penguin/uid.txt"
+      ],
+      "espera": "sucesso"
+    }
+  ],
   "dicas": [
     "Comece lendo a mensagem: digite cat bem-vindo.txt e aperte Enter. cat mostra o que tem dentro de um arquivo.",
     "echo repete o que você escreve, e > manda isso para um arquivo em vez da tela: echo aurora > resposta.txt. Confira com cat resposta.txt.",
