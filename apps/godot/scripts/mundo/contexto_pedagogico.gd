@@ -12,6 +12,7 @@ var feedback := ""
 var validavel := false
 var diagnosticos: Dictionary = {}
 var etapa_dicas := -1
+var sondas := {}
 var rolagem := 0
 
 
@@ -107,6 +108,7 @@ func objetivo_atual() -> String:
 
 
 func observar_validacao(estado: Dictionary) -> Array[int]:
+	sondas = estado.get("sondas", {}).duplicate()
 	var novos := objetivos.atualizar(estado["objetivos"], estado.get("observados", []))
 	diagnosticos = DiagnosticoPedagogico.explicar(missao, estado, texto)
 	if missao == PrimeirosPassos.MISSAO:
@@ -135,6 +137,7 @@ func registrar_objetivo(indice: int) -> String:
 
 func limpar() -> void:
 	objetivos.limpar()
+	sondas.clear()
 	dicas_lidas = 0
 	dica = ""
 	feedback = ""

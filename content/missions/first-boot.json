@@ -7,6 +7,7 @@
   "titulo": "The First Boot",
   "validacao_em_lote": true,
   "preparacao": [
+    {"como": "root", "comando": ["tee", "/srv/kernel.log"], "entrada": "03:16  bootstead  LED=0\n03:17  last-process  uptime=11914d\n03:17  last-process  CALL=LUME\n03:18  operator=kernel  ACK=...\n"},
     {"como": "penguin", "comando": ["mkdir", "-p", "/home/penguin/treino"]},
     {"como": "penguin", "comando": ["tee", "/home/penguin/treino/boletim.txt"], "entrada": "aurora\n"},
     {"como": "penguin", "comando": ["tee", "/home/penguin/treino/mapa.txt"], "entrada": "Antarctica\n"}
@@ -45,6 +46,8 @@
     }
   ],
   "sondas": [
+    {"id": "disquete", "como": "penguin", "comando": ["test", "-r", "/srv/kernel.log"], "espera": "sucesso"},
+    {"id": "turno", "como": "penguin", "comando": ["grep", "-zqxP", "LUME\\n", "/home/penguin/turno.txt"], "espera": "sucesso"},
     {"id": "arquivo-0", "como": "penguin", "comando": ["test", "-e", "/home/penguin/sinal.txt"], "espera": "sucesso"},
     {"id": "leitura-0", "como": "penguin", "comando": ["test", "-r", "/home/penguin/sinal.txt"], "espera": "sucesso"},
     {"id": "pasta-0", "como": "penguin", "comando": ["test", "-f", "/home/penguin/treino/sinal.txt"], "espera": "sucesso"},

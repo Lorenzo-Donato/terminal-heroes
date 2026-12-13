@@ -36,6 +36,8 @@ func apresentar(estudo: ContextoPedagogico, contexto: Dictionary, progresso: Pro
 	var tutorial := estudo.missao == PrimeirosPassos.MISSAO
 	if not completa and dica.text.is_empty():
 		dica.text = estudo.dica_automatica()
+	if tutorial and not handbook_aberto:
+		_orientar(estudo, progresso, completa)
 	if handbook_aberto:
 		titulo.text = "Penguin Handbook"
 		intro.text = ColecaoHandbook.leitura(progresso.conceitos_descobertos)
@@ -71,6 +73,15 @@ func apresentar(estudo: ContextoPedagogico, contexto: Dictionary, progresso: Pro
 		if proxima_missao != _proxima_anunciada:
 			leitura.set_deferred("scroll_vertical", 0)
 	_proxima_anunciada = proxima_missao
+
+
+func _orientar(estudo: ContextoPedagogico, progresso: Progresso, completa: bool) -> void:
+	var etapa := estudo.primeiro_pendente()
+	if not completa and etapa >= 0 and etapa < 5 and Configuracoes.perfil_ativo != "Veterano":
+		atual.text += "\n" + Roteiro.fala("kernel.passo%d" % etapa)
+	if not progresso.historia.has("kernel.lume") and (etapa >= 3 or completa or progresso.historia.has("kernel.disco")):
+		var chave := "kernel.rotulo" if estudo.sondas.get("disquete") == false else "kernel.arquivo"
+		atual.text += "\n" + Roteiro.fala(chave)
 
 
 func _titulo(estudo: ContextoPedagogico, contexto: Dictionary, identidade: String) -> String:

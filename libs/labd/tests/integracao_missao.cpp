@@ -292,6 +292,14 @@ void firstBoot(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& 
     try {
         th::missao::preparar(lab, m);
         const auto vazio = validar();
+        conferir(vazio.sondas.at("disquete"), "registro legível");
+        conferir(!vazio.sondas.at("turno"), "sem resposta inicial");
+        conferir(shell("grep -q CALL=LUME /srv/kernel.log") == 0,
+                 "registro da oficina acessível fora de treino");
+        conferir(shell("echo LUME > ~/turno.txt") == 0 && validar().sondas.at("turno"),
+                 "resposta opcional no Linux");
+        conferir(shell("echo LUZ > ~/turno.txt") == 0 && !validar().sondas.at("turno"),
+                 "alterar a resposta desfaz a leitura");
         conferir(!vazio.completa && !vazio.sondas.at("arquivo-0") && !vazio.sondas.at("pasta-0"),
                  "first boot: arquivo ainda não criado");
         conferir(shell("cd ~/treino && echo farol > sinal.txt && pwd > ~/pasta.txt") == 0, "first boot: caminho e redirecionamento");

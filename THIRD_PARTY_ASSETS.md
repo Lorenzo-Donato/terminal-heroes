@@ -17,7 +17,7 @@ Nenhum asset ou biblioteca de terceiros foi incorporado ao repositório até ago
 
 ## Sprites dos pinguins
 
-Os cinco pinguins iniciais, os oito da atualização de Bootstead e Clank (peng-mechanic) são próprios do projeto, gerados no PixelLab ([auditoria](docs/assets/auditoria-sprites.md)) e importados para `apps/godot/assets/personagens/` por `tools/sprites/importar.py` (só reposicionados pelos pés, sem outra alteração). Os [termos do PixelLab](https://www.pixellab.ai/termsofservice), lidos em 2026-12-09, dão ao usuário os direitos autorais do que ele gera, com uso comercial permitido, e pedem conformidade com a licença Open RAIL-M. Reler os termos antes de distribuir.
+Os cinco pinguins iniciais, os oito da atualização de Bootstead, Clank (peng-mechanic) e Kernel (peng-kernel) são próprios do projeto, gerados no PixelLab ([auditoria](docs/assets/auditoria-sprites.md)) e importados para `apps/godot/assets/personagens/` por `tools/sprites/importar.py` (só reposicionados pelos pés, sem outra alteração). Os [termos do PixelLab](https://www.pixellab.ai/termsofservice), lidos em 2026-12-09, dão ao usuário os direitos autorais do que ele gera, com uso comercial permitido, e pedem conformidade com a licença Open RAIL-M. Reler os termos antes de distribuir.
 
 ## Tiles e objetos
 
@@ -26,3 +26,7 @@ Os oito tilesets e os 85 objetos da estação também são próprios do projeto,
 ## Imagens de referência
 
 `docs/referencias/` guarda pranchas e mockups de conceito usados só como referência de composição. Não são assets de produção.
+
+### Oficina de Kernel
+
+O pacote PixelLab fornecido para Kernel inclui caminhada e repouso em oito direções. A caminhada segue a folha padrão do projeto. A folha opcional `kernel-idle.png` usa oito quadros por linha ancorados pelos pés, com a variante `east-139aa91a` para leste. Os três PNGs de interface em `apps/godot/assets/ui` vieram da pasta UI do mesmo acervo. O recorte da moldura, placa de retrato e balão ocorre no Godot.

@@ -43,11 +43,15 @@ func _jogar(idioma: String) -> void:
 	t.instalar(e)
 	await process_frame
 	conferir(t.cena == "Bootstead" and not e.jogador.controlado, "abertura controla a câmera")
-	conferir(t.elenco.size() == 9, "oito personagens e Aurora")
+	conferir(t.elenco.size() == 10, "nove personagens e Aurora")
+	var inicio := e.jogador.position
+	e.jogador.position = t.oficina.position + Vector2(-20, 34)
+	conferir(e.interativo_perto().get("nome") == "crt", "bancada livre para interação")
+	e.jogador.position = inicio
 	conferir(e.fala_visivel().contains("Bootstead"), "primeira fala")
-	for i in 4:
+	for i in Roteiro.CENAS.Bootstead.size():
 		e.fechar_fala()
-	conferir(e.roteador.no_terminal() and e.terminal.missao == "first-boot", "Orin abre o CRT")
+	conferir(e.roteador.no_terminal() and e.terminal.missao == "first-boot", "Kernel abre o CRT")
 	var terminal := e.terminal
 	terminal.missao_aberta.emit({"objetivos": ["a", "b", "c", "d", "e"], "validavel": true})
 	var leitura := {"missao": "first-boot", "objetivos": [true, true, true, true, false], "completa": false}
@@ -56,11 +60,11 @@ func _jogar(idioma: String) -> void:
 	leitura.objetivos[4] = true
 	terminal.validacao.emit(leitura)
 	terminal.validacao.emit(leitura)
-	conferir(t.luz == 1 and t.fila.size() == 1 and t.cena.is_empty(), "reparo único sem roubar o foco")
+	conferir(t.oficina.halo.visible and t.luz == 1 and t.fila.size() == 1 and t.cena.is_empty(), "reparo único sem roubar o foco")
 	conferir(not e.progresso.completa("first-boot"), "o reparo aguarda checkpoint")
 	leitura.observados = [true, true, true, true, false]
 	terminal.validacao.emit(leitura)
-	conferir(t.luz == -1 and not t.fila.has("sinal"), "leitura inconclusiva invalida o reparo")
+	conferir(not t.oficina.halo.visible and t.luz == -1 and not t.fila.has("sinal"), "leitura inconclusiva invalida o reparo")
 	leitura.erase("observados")
 	leitura.completa = true
 	terminal.validacao.emit(leitura)
@@ -72,6 +76,7 @@ func _jogar(idioma: String) -> void:
 	conferir(e.terminal.missao == "who-am-i" and e.roteador.atual == RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA, "retoma tela cheia")
 	e.sair_do_terminal()
 	conferir(e.jogador.controlado and t.camera.offset == Vector2.ZERO, "devolve controle")
+	_oficina(t, arquivo)
 	t.interagir("TUX-01")
 	t.escolher(-1)
 	t.avancar()
@@ -116,7 +121,7 @@ func _carta(e: Estacao, t: Teatro, idioma: String) -> void:
 		t.interagir("Nix")
 		t.avancar()
 		t.avancar()
-	conferir(eventos.count(&"HistoricalArtifactDiscovered") == 1, "recompensa única")
+	conferir(eventos.count(&"HistoricalArtifactDiscovered") == 2, "um disquete e uma carta sem duplicação")
 	var salvo := Progresso.carregar(e.arquivo_progresso)
 	conferir(salvo.historia.get("carta") == "Nix" and salvo.historia.get("Vera") == guia, "decisão e vínculo persistem")
 
@@ -167,3 +172,40 @@ func _ilhas(e: Estacao, t: Teatro) -> void:
 	e.sair_do_terminal()
 	await t.rota.viajar()
 	conferir(e.jogador.position == posicao and t.rota.local == 0 and not t.rota.viajando, "volta à estação")
+
+
+func _oficina(t: Teatro, arquivo: String) -> void:
+	t.interagir("Kernel")
+	t.escolher(1)
+	t.avancar()
+	conferir(t.cena == "kernel.cha", "pausa para chá")
+	t.avancar()
+	t.avancar()
+	t.interagir("Kernel")
+	t.avancar()
+	conferir(t.cena == "kernel.disco", "revisita ao arquivo")
+	t.avancar()
+	t.avancar()
+	var estudo := ContextoPedagogico.new("first-boot")
+	estudo.receber({"objetivos": ["a", "b", "c", "d", "e"]})
+	estudo.observar_validacao({"objetivos": [true, true, true, true, false], "sondas": {"disquete": false}})
+	t.mundo.objetivo._orientar(estudo, t.mundo.progresso, false)
+	conferir(t.mundo.objetivo.atual.text.contains("CALL=LUME"), "rótulo em checkpoints antigos")
+	var leitura := {"objetivos": [true, true, true, true, false], "sondas": {"turno": true}}
+	t.validar("first-boot", leitura)
+	t.validar("first-boot", leitura)
+	conferir(t.fila.count("kernel.lume") == 1 and t.oficina.chamada, "um chamado por leitura")
+	leitura.sondas.turno = false
+	t.validar("first-boot", leitura)
+	conferir(not t.oficina.chamada and t.fila.is_empty(), "sonda muda sem trocar objetivos")
+	leitura.sondas.turno = true
+	t.validar("first-boot", leitura)
+	t._proxima()
+	conferir(t.cena == "kernel.lume", "revela o indicativo")
+	t.avancar()
+	t.avancar()
+	t.invalidar()
+	conferir(eventos.count(&"HistoricalArtifactDiscovered") == 1, "disquete único")
+	var memoria := Progresso.carregar(arquivo).historia
+	conferir(not t.oficina.chamada and memoria.has("kernel.cha"), "visita sobrevive à queda")
+	conferir(Roteiro.encontro("Kernel", memoria) == "kernel.amigo", "inversão de papéis")

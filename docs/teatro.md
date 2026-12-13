@@ -1,6 +1,6 @@
 # Teatro de Bootstead
 
-Em **Novo jogo**, escolha **The First Boot** para abrir a oficina de Orin. Quem vai direto a **Who Am I?** encontra a mesma estação, os personagens e a trama da carta. A abertura usa a entrada da estação Antarctica gerada por semente. Bootstead ainda não tem mapa separado.
+Em **Novo jogo**, escolha **The First Boot** para abrir a oficina de Bootstead com Orin e Kernel. Quem vai direto a **Who Am I?** encontra a mesma estação, os personagens e a trama da carta. A abertura usa a entrada da estação Antarctica gerada por semente. Bootstead ainda não tem mapa separado.
 
 ## Jogar
 
@@ -32,3 +32,15 @@ Clank recebe o jogador na oficina. O número amarelo no monitor indica que a por
 As ilhas são geradas na primeira visita pelas sementes 53 e 119. A câmera muda de limites sob uma cortina opaca enquanto o áudio faz uma transição gradual entre três ambientes sintetizados. A estação permanece carregada. Ao reabrir o jogo, o jogador volta à base e pode viajar outra vez. Os checkpoints preservam arquivos, sem retomar processos em execução.
 
 No playtest, confira o desembarque com som ligado e desligado, a troca de ilha sem fechar o primeiro shell e a resposta de Clank após a [troca TCP](../content/missions/README.md#rota-dos-sinais). Altere uma porta depois do sucesso e confira que o indicador muda sem perder a conquista.
+
+## Kernel · The Last Maintainer
+
+A oficina ocupa a entrada de Bootstead, junto ao CRT. Em **Novo jogo → The First Boot**, Orin apresenta o problema e Kernel propõe um turno em dupla. As setas escolhem entre abrir o CRT e explorar. **E** perto de Kernel permite ler um disquete, voltar ao prólogo ou tomar chá. A rotina de bancada pausa durante o diálogo e quando o jogador se aproxima.
+
+### Roteiro curto de playtest
+
+1. Compare Filhote, Explorador e Veterano. Os dois primeiros recebem analogias do mentor para o próximo objetivo pendente. Filhote também recebe a dica automática. Use F1 para a ajuda do perfil. As regras Linux são as mesmas.
+2. Complete a recuperação do boletim e identifique o arquivo ausente. Use F10 para observar a luz âmbar. Altere o motivo e valide novamente. A luz deve apagar sem desfazer a história. Ao perder a sessão, a leitura volta a desconhecida.
+3. No prólogo, leia `cat /srv/kernel.log`. Grave o valor de CALL em `~/turno.txt` com uma quebra de linha. O chamado aparece no CRT e a cena aguarda a saída do terminal. Volte a Kernel, tome chá, abra o diário com Ctrl+Shift+J e recarregue o save. A caneca e o disquete devem ser lembrados uma vez. Depois da cena da Rota dos Sinais, volte para a conversa sobre as portas.
+
+O manifesto mantém cinco objetivos. A sonda extra verifica o conteúdo da resposta, sem exigir um comando específico ou provar que o arquivo foi lido. O registro é ficcional. Nenhum processo persistente ou acesso de rede foi adicionado. Em checkpoints anteriores sem o arquivo, a sonda de leitura habilita a pista do rótulo após uma validação. Recompile o labd para carregar o manifesto. A memória usa os IDs de cena no save existente e não substitui a validação atual.
