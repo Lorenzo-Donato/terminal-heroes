@@ -13,23 +13,11 @@ Um RPG educacional de exploração em que pequenos pinguins aprendem Linux, Bash
 
 ## Estado
 
-O projeto concluiu o **M3 — The First Penguin**: o labd cria, reseta e destrói laboratórios Linux reais em contêineres Podman rootless e abre neles um terminal interativo de verdade, e a Godot já tem uma estação polar gerada por semente, onde o pinguim anda, colide com paredes e água e usa o CRT para abrir o terminal. O M4 trouxe o contexto: o CRT abre o terminal por cima da estação, acoplado ou em tela cheia, com o objetivo da missão vindo do labd. O M5, The Permission Gate, trouxe a primeira missão validada: o jogador corrige as permissões de um arquivo no laboratório, o labd confere de fora pelo acesso efetivo (permissão demais não passa), e a porta do servidor abre. Falta o playtest com alguém que nunca usou terminal. O plano completo está no [roadmap](docs/roadmap.md).
+A campanha começa em Bootstead. O prólogo opcional **The First Boot** tem dicas progressivas e um manual que acompanha a aprendizagem. As seis missões principais são **Who Am I?**, **The Forgotten Manual**, **A Home for Everything**, **Before the Storm**, **The Silent Radio** e **The Permission Gate**.
 
-| Parte | Estado |
-| --- | --- |
-| ADRs, modelo de ameaças, direção de arte, auditoria dos sprites | Implementado |
-| labd: laboratório Podman rootless (conferido) sem rede, com limites, cota de disco, reset e limpeza de órfãos; só mexe em contêineres com o rótulo do jogo | Implementado e testado contra Podman real |
-| labd: execução de comandos como usuários específicos, com prazo e limite de saída | Implementado e testado |
-| labd: sessão de terminal interativa (PTY) no laboratório, `labd lab sessao` | Implementado e testado contra Podman real |
-| Imagem do laboratório (`environments/lab-debian`, Debian 13) | Implementado; construída no CI |
-| Arquitetura em portas e adaptadores com 11 fitness functions no CI | Implementado e testado |
-| Projeto Godot 4.7 com configuração de pixel art e tela inicial | Implementado, abre em modo headless |
-| Terminal desenhado na Godot (libghostty-vt e protocolo local) | Implementado; testado de ponta a ponta no CI |
-| Estação polar: cinco pinguins, movimento em 8 direções, câmera e colisão | Implementado; testado com física no CI |
-| Mapa gerado por semente com os tilesets e objetos do PixelLab: ilha, salas, portas, CRT, NPC, servidor trancado | Implementado; testado em várias sementes no CI |
-| Roteador de input, terminal acoplado ou em tela cheia sobre a estação, objetivo da missão vindo do labd | Implementado; testado no CI |
-| Missões com validação | Who Am I?, The Forgotten Manual, A Home for Everything, Before the Storm, The Silent Radio e The Permission Gate |
-| Máquinas virtuais QEMU, Windows | Planejado (M6) |
+A estação também oferece o **Atlas da Estação Linux**, a **Revisão em Dupla**, a **Rota dos Sinais** e a **Vigília da Mina**. O Penguin Brain compartilha o estado validado e as dicas entre terminais e parceiros. O rádio, o portão e o aquecedor refletem ações no laboratório.
+
+O terminal usa um PTY em Debian, com Podman rootless e libghostty-vt. A Rota dos Sinais usa TCP real em loopback dentro de um único laboratório. Os checkpoints preservam arquivos, e os processos precisam ser iniciados de novo ao restaurar. O próximo passo é testar a campanha inteira com iniciantes e melhorar a orientação entre as atividades. Veja o [roadmap](docs/roadmap.md).
 
 Referência rápida: o [guia do projeto](docs/guia/index.html) (regras, comandos, receitas, roadmap) e o [painel de arquitetura](docs/painel/arquitetura.html) (acoplamento, complexidade ciclomática, testes). São HTML: abra no navegador a partir do clone.
 
