@@ -53,7 +53,7 @@ static func carregar(arquivo: String = ARQUIVO_PADRAO) -> Progresso:
 				p.completas.append(nome)
 	if dados is Dictionary and dados.get("reinicios_pendentes") is Array:
 		for nome in dados["reinicios_pendentes"]:
-			if nome is String and (nome in Campanha.MISSOES or nome == PrimeirosPassos.MISSAO or nome == "two-penguin-review" or nome == "treino"):
+			if nome is String and (nome in Campanha.MISSOES or nome == PrimeirosPassos.MISSAO or nome in ["two-penguin-review", "treino", "signal-route"]):
 				if not p.reinicios_pendentes.has(nome):
 					p.reinicios_pendentes.append(nome)
 	if dados is Dictionary:
@@ -72,7 +72,7 @@ static func _ler_historia(dados: Dictionary) -> Dictionary:
 				continue
 			if id == "Vera" and not pessoa in ["Pax", "Mira"]:
 				continue
-			if pessoa in Roteiro.ELENCO or pessoa in ["Aurora", "legado"]:
+			if pessoa in Roteiro.ELENCO or pessoa in ["Aurora", "Clank", "legado"]:
 				memoria[id] = pessoa
 	elif dados.get("completas") is Array:
 		# A campanha antiga já passou por essas transições.

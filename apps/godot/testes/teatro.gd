@@ -92,6 +92,7 @@ func _jogar(idioma: String) -> void:
 			conferir(t.cena == ("registro.Mira" if idioma == "en" else "registro.Sudo"), "escolha após o rádio")
 			t.avancar()
 	conferir(e.porta_aberta and eventos.has(&"LocationUnlocked"), "o portão responde ao progresso")
+	await _ilhas(e, t)
 	e.queue_free()
 	await process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
@@ -143,3 +144,26 @@ func _revisao(e: Estacao, t: Teatro, idioma: String) -> void:
 	conferir(t.cena == ("chave.Iris" if idioma == "en" else "chave.Nix"), "reação do guardião da chave")
 	t.avancar(true)
 	conferir(Roteiro.diario(t.memoria, true).contains(t.memoria.vigilia), "diário guarda a chave")
+
+func _ilhas(e: Estacao, t: Teatro) -> void:
+	var posicao := e.jogador.position
+	await t.rota.viajar()
+	conferir(t.cena == "Clank" and t.rota.local == 1, "cena de desembarque")
+	t.avancar()
+	conferir(e.interagir() == "pc-norte", "PC do Norte acessível")
+	t.validar(RotaSinais.MISSAO, {"objetivos": [true, false, false, false]})
+	conferir(t.rota.monitores[1].nome.text.ends_with("24101"), "porta pronta sem recibo")
+	var norte := e.terminal
+	e.sair_do_terminal()
+	await t.rota.viajar()
+	conferir(e.interagir() == "pc-sul", "PC do Sul acessível")
+	conferir(e.terminal != norte and e.terminal.missao == norte.missao, "dois terminais no mesmo laboratório")
+	conferir(t.rota.monitores[2].nome.text.ends_with("!"), "Sul herda a leitura do Norte")
+	t.validar(RotaSinais.MISSAO, {"objetivos": [true, true, true, true]})
+	for pc in t.rota.monitores.values():
+		conferir(pc.nome.text.ends_with("RX"), "recibo em ambas as ilhas")
+	t.invalidar()
+	conferir(t.rota.monitores[1].nome.text.ends_with("?"), "queda limpa a leitura")
+	e.sair_do_terminal()
+	await t.rota.viajar()
+	conferir(e.jogador.position == posicao and t.rota.local == 0 and not t.rota.viajando, "volta à estação")

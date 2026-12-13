@@ -1,5 +1,18 @@
 {
   "teatro": {
+    "rota.limite": "Quatro terminais abertos. Use exit numa sessão ociosa da estação e volte.",
+    "rota.norte": "Norte · Oficina de máquinas",
+    "rota.sul": "Sul · Ilha do repetidor",
+    "rota.base": "Antarctica",
+    "rota.viajar": "G · Viajar para %s",
+    "rota.usar": "E · Abrir %s",
+    "rota.clank": "E · Clank",
+    "rota.inicio": "A nevasca trocou as portas. A oficina do Norte e o repetidor do Sul precisam trocar um recado. Viaje com G. O shell continua aberto.",
+    "rota.resposta": "Enviei NIX para a oficina. AURORA voltou? Confira os dois recibos. Escutar numa porta é só metade do trabalho.",
+    "rota.fim": "Dois recibos! O repetidor voltou a nos ouvir. Deixei uma cópia do diagrama para o próximo turno.",
+    "rota.guia": "Norte · Execute perl /srv/rota.pl e espere LISTEN. Oculte o terminal e use G para ir ao Sul. O servidor espera 3 minutos.",
+    "rota.guia_sul": "Sul · Execute perl /srv/rota.pl depois do Norte. Se a conexão falhar, confira as duas portas e reinicie o Norte.",
+    "rota.porta": "G · Oficina do Norte · Rota avançada",
     "mapa_entregue": "Mapa entregue · Iris no laboratório",
     "chave": "Chave do repetidor · %s",
     "farol_incerto": "Farol · ?",
@@ -81,6 +94,18 @@
     "queda.1": "Perdemos contato outra vez. A última chamada ficou registrada. Vamos conferir a configuração no CRT."
   },
   "handbook": {
+    "tcp": [
+      "TCP",
+      "127.0.0.1:PORT",
+      "127.0.0.1:24101",
+      "O endereço local aponta para esta máquina. A porta seleciona um serviço em escuta."
+    ],
+    "processos": [
+      "Processos",
+      "ps -ef",
+      "ps -ef | grep rota",
+      "Consulte os programas em execução. Um arquivo pode sobreviver ao processo que o escreveu."
+    ],
     "entrada-arquivo": ["Entrada a partir de arquivo","COMANDO < ARQUIVO","wc -l < sinal.txt","< faz o comando ler a entrada a partir do arquivo. wc conta as linhas de sinal.txt e mostra o total na tela. O arquivo de entrada continua intacto."],
     "identidade": ["Nome da conta","whoami","whoami","Mostra o nome da conta que está executando o comando."],
     "uid": ["Identidade numérica","id -u","id -u","O UID é o número da conta no Linux. id sem opção também mostra grupos."],
@@ -171,6 +196,16 @@
     "fim": "Você terminou tudo o que a estação precisava! Quer treinar de novo? O CRT abre a Permission Gate, e R na pausa reinicia a missão."
   },
   "pedagogia": {
+    "signal-route": {
+      "intro": "Clank precisa trocar um recado entre dois servidores por TCP local.",
+      "entrada": "Use cat ~/porta em cada PC. Corrija ambos antes de iniciar. Na exploração, G alterna entre as ilhas.",
+      "conceitos": "127.0.0.1 é local ao laboratório. Cada processo escuta em sua porta. Ctrl+C interrompe o processo em primeiro plano. Ao restaurar um save, reinicie a escuta pendente. Os arquivos ficam salvos.",
+      "feedback_0": "Norte configurado.",
+      "feedback_1": "Sul configurado.",
+      "feedback_2": "O Norte recebeu NIX.",
+      "feedback_3": "O Sul recebeu AURORA.",
+      "conclusao": "O caminho de volta funcionou. Veja ~/recibo em cada PC."
+    },
     "first-boot": {
       "intro": "O rádio da estação está desligado para recrutas. Treine no CRT antes de se identificar em Who Am I?",
       "entrada": "Digite no terminal e pressione Enter. > grava a saída em um arquivo. < usa um arquivo como entrada. O Handbook explica os dois sinais assim que você validar a primeira entrega.",

@@ -47,3 +47,13 @@ A ordem da campanha fica no jogo (`apps/godot/scripts/mundo/campanha.gd`): o CRT
 Revisão em Dupla é uma atividade paralela com Aurora. As duas bancadas usam o mesmo laboratório. Cada conta pode gravar na própria pasta e ler a entrega. A validação roda o script com a conta de serviço `porta` e confere a autoria dos arquivos pelo Linux.
 
 Ao rodar `ponta_a_ponta.gd` localmente, use armazenamento Podman descartável. O teste recria os laboratórios da Permission Gate e da Revisão em Dupla. O cenário da dupla usa um save temporário separado.
+
+## Rota dos Sinais
+
+`signal-route` inicia o currículo avançado opcional. Recompile o labd para embutir o manifesto. A missão usa dois processos servidores independentes no mesmo contêiner, sob contas distintas, comunicando-se por TCP em `127.0.0.1`. Não há portas publicadas, acesso externo ou máquinas virtuais adicionais.
+
+1. No Norte, rode `echo 24101 > ~/porta` e depois `perl /srv/rota.pl`. Espere `LISTEN`.
+2. Use F10, G e E para chegar ao Sul. Rode `echo 24102 > ~/porta` e depois `perl /srv/rota.pl` em até três minutos. Se expirar, reinicie primeiro o programa do Norte e depois o do Sul.
+3. Compare `cat ~/recibo` nos dois PCs. O Sul envia NIX e o Norte responde AURORA em uma segunda conexão. Os dois processos terminam após a troca.
+
+O validador confere conteúdo das portas, conteúdo e proprietário dos recibos. Os arquivos podem ser reproduzidos manualmente. A prova da troca TCP ocorre no teste de integração, que executa os dois processos, também verifica a ausência do par e altera e recupera uma porta. Rode `ctest --test-dir build -R signal-route --output-on-failure` após compilar os testes.

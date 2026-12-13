@@ -430,10 +430,11 @@ func fechar_fala(cancelar := false) -> void:
 		if conectar_terminal and not progresso.completa(REVISAO):
 			_aurora_brain.iniciar(mapa)
 
-
-## Abre a bancada, ou volta ao PTY e ao histórico que ela já tem.
 func abrir_terminal(missao: String, identidade := "crt") -> void:
 	if missao == _reiniciando:
+		return
+	if not _bancadas.has(identidade) and _bancadas.size() >= 4:
+		_comemorar.destacar(Roteiro.fala("rota.limite"))
 		return
 	if progresso.reinicios_pendentes.has(missao):
 		_enviar_reinicio(missao)
@@ -549,7 +550,7 @@ func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
 		for i in novos:
 			_comemorar.avisar(estudo.registrar_objetivo(i))
 			_ao_evento(EventosMissao.Evento.new(missao, EventosMissao.Gatilho.OBJETIVO_CONCLUIDO, i))
-	if (missao == REVISAO or missao == PrimeirosPassos.MISSAO or missao in Campanha.MISSOES) and not progresso.completa(missao):
+	if (missao in [REVISAO, PrimeirosPassos.MISSAO, RotaSinais.MISSAO] or missao in Campanha.MISSOES) and not progresso.completa(missao):
 		if estado["completa"]:
 			estudo.dica = ""
 			concluir_missao(missao)
@@ -571,7 +572,7 @@ func concluir_missao(missao: String) -> void:
 	_comemorar.destacar(Configuracoes.localizar("★ Missão concluída: %s ★") % titulo)
 	if teatro != null:
 		teatro.concluiu(missao)
-	if missao == REVISAO or missao == PrimeirosPassos.MISSAO:
+	if missao not in Campanha.MISSOES:
 		return
 	npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
 	_fala_pendente = ""
@@ -616,8 +617,8 @@ func reiniciar_missao() -> void:
 	if not _reiniciando.is_empty():
 		return
 	var missao := terminal.missao if terminal != null else missao_atual()
-	if terminal == null and _bancada != null and _bancada.contexto.get("missao") == REVISAO:
-		missao = REVISAO
+	if terminal == null and _bancada != null and _bancada.estudo.missao in [REVISAO, RotaSinais.MISSAO]:
+		missao = _bancada.estudo.missao
 	if not conectar_terminal:
 		if teatro != null:
 			teatro.invalidar(missao)

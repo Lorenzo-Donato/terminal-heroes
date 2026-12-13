@@ -11,6 +11,7 @@ const TITULO_REVISAO := "Revisão em Dupla"
 const MISSOES := ["who-am-i", "forgotten-manual", "home-for-everything", "before-the-storm", "silent-radio", PORTA]
 
 const TITULOS := {
+	"signal-route": "Rota dos Sinais",
 	PrimeirosPassos.MISSAO: "The First Boot",
 	"who-am-i": "Who Am I?",
 	"forgotten-manual": "The Forgotten Manual",
@@ -51,7 +52,7 @@ static func parabens(missao: String) -> String:
 
 
 static func resultado(missao: String) -> String:
-	if missao == PrimeirosPassos.MISSAO:
+	if missao in [PrimeirosPassos.MISSAO, "signal-route"]:
 		return ContextoPedagogico.new(missao).texto("conclusao")
 	if missao == ObservadorRadio.MISSAO:
 		return GuiaRadio.conclusao()

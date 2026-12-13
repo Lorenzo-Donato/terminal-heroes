@@ -1,5 +1,18 @@
 {
   "teatro": {
+    "rota.limite": "Four terminals open. Use exit in an idle station shell and come back.",
+    "rota.norte": "North · Machine shop",
+    "rota.sul": "South · Relay island",
+    "rota.base": "Antarctica",
+    "rota.viajar": "G · Travel to %s",
+    "rota.usar": "E · Open %s",
+    "rota.clank": "E · Clank",
+    "rota.inicio": "The blizzard swapped our ports. The north workshop and south relay must exchange a message. Use G to travel. Your shell stays open.",
+    "rota.resposta": "I sent NIX to the workshop. Did AURORA come back? Check both receipts. A listening socket is only half the story.",
+    "rota.fim": "Two receipts! The relay can hear us again. I left a copy of the diagram for the next shift.",
+    "rota.guia": "North · Start perl /srv/rota.pl and wait for LISTEN. Hide the terminal and press G for South. The listener expires in 3 minutes.",
+    "rota.guia_sul": "South · Start perl /srv/rota.pl after North. If the connection fails, check both ports and restart North.",
+    "rota.porta": "G · North workshop · Advanced route",
     "mapa_entregue": "Map delivered · Iris in the lab",
     "chave": "Repeater key · %s",
     "farol_incerto": "Beacon · ?",
@@ -81,6 +94,18 @@
     "queda.1": "We've lost contact again. The last call is still on record. Let's check the configuration at the CRT."
   },
   "handbook": {
+    "tcp": [
+      "TCP",
+      "127.0.0.1:PORT",
+      "127.0.0.1:24101",
+      "The local address selects this machine. The port selects a listening service."
+    ],
+    "processos": [
+      "Processes",
+      "ps -ef",
+      "ps -ef | grep rota",
+      "Inspect running programs. A file can outlive the process that wrote it."
+    ],
     "entrada-arquivo": ["Input from a file","COMMAND < FILE","wc -l < sinal.txt","< feeds the file to the command as input. wc counts the lines in sinal.txt and displays the total. The input file stays intact."],
     "identidade": ["Account name","whoami","whoami","Prints the name of the account running the command."],
     "uid": ["Numeric user ID","id -u","id -u","The UID is the Linux account number. Running id without options also shows groups."],
@@ -321,6 +346,21 @@
     "★ Missão concluída: %s ★": "★ Mission complete: %s ★"
   },
   "missoes": {
+    "signal-route": {
+      "title": "Signal Route",
+      "objectives": [
+        "North · Save only 24101 in ~/porta as penguin.",
+        "South · Save only 24102 in ~/porta as visitante.",
+        "North · Receive NIX via TCP. Run perl /srv/rota.pl first on North, then South.",
+        "South · Receive AURORA through the return connection."
+      ],
+      "hints": [
+        "Check the port files using cat.",
+        "North needs 24101 and South needs 24102. Check running processes using ps -ef.",
+        "On North use echo 24101 > ~/porta then perl /srv/rota.pl. Wait for LISTEN.",
+        "On South use echo 24102 > ~/porta then perl /srv/rota.pl. Restart North if it timed out."
+      ]
+    },
     "first-boot": {
       "title": "The First Boot",
       "hints": [],
@@ -452,6 +492,16 @@
     "who-am-i": "The radio recognizes you, penguin! The library needs help next. Return to the CRT."
   },
   "pedagogia": {
+    "signal-route": {
+      "intro": "Clank needs two servers to exchange a message over local TCP.",
+      "entrada": "Run cat ~/porta on each PC. Fix both files before starting the servers. Use G in exploration to cycle through the islands.",
+      "conceitos": "127.0.0.1 is local to this lab. Each process listens on its own port. Ctrl+C stops the foreground process. A restored save keeps files, so restart any pending listener.",
+      "feedback_0": "North is configured.",
+      "feedback_1": "South is configured.",
+      "feedback_2": "North received NIX.",
+      "feedback_3": "South received AURORA.",
+      "conclusao": "The return path worked. Check ~/recibo on each PC."
+    },
     "first-boot": {
       "intro": "The station radio is offline for recruits. Practice at the CRT before identifying yourself in Who Am I?",
       "entrada": "Type in the terminal and press Enter. > writes output to a file. < reads input from a file. The Handbook explains both operators after the first objective passes.",

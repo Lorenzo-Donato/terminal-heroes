@@ -3,6 +3,7 @@ extends Node
 ## O palco só ocupa o teclado em DIALOGO. Leituras do Linux nunca tomam o foco.
 signal evento(tipo: StringName, origem: String, valor: Variant)
 
+var rota := RotaSinais.new()
 var mundo: Estacao
 var elenco := {}
 var fila: Array[String] = []
@@ -38,6 +39,7 @@ func instalar(estacao: Estacao) -> void:
 	mundo.add_child(self)
 	add_child(_sons)
 	_montar()
+	rota.instalar(self)
 	mundo._radio.evento.connect(observar)
 	mundo._aurora_brain.mudou.connect(_aurora)
 	mundo._radio.observador.equipamento.mudou.connect(_estado_radio)
@@ -167,6 +169,10 @@ func _atualizar_hud() -> void:
 		var id := mundo.missao_atual()
 		var titulo := TraducoesMissao.titulo(id, Campanha.TITULOS.get(id, id))
 		faixa.text = "CRT · " + titulo + "\n" + faixa.text
+	if rota.local != 0:
+		faixa.text = rota.legenda()
+	elif mundo.porta_aberta:
+		faixa.text += "\n" + rota.legenda()
 	faixa.visible = mundo.roteador.movimento_livre()
 	farol.visible = mundo.progresso.tutorial_ativo or luz >= 0
 
@@ -211,6 +217,8 @@ func _estado_radio(_anterior: int, atual: int) -> void:
 
 
 func interagir(id: String) -> bool:
+	if rota.interagir(id):
+		return true
 	if id not in Roteiro.ELENCO:
 		return false
 	evento.emit(&"NPCEncountered", id, null)
@@ -287,6 +295,8 @@ func validar(id: String, estado: Dictionary) -> void:
 		return
 	_leituras[id] = valores
 	evento.emit(&"LaboratoryStateChanged", id, valores)
+	if id == RotaSinais.MISSAO:
+		rota.observar(valores)
 	if id == PrimeirosPassos.MISSAO and valores.size() == 5:
 		_indicar(-1 if valores[4] == null else int(valores[4]))
 
@@ -299,6 +309,8 @@ func encerrar(t: TerminalVivo) -> void:
 
 
 func invalidar(id := "") -> void:
+	if id.is_empty() or id == RotaSinais.MISSAO:
+		rota.observar([])
 	if id == Campanha.PORTA:
 		mundo.interativos = mundo.interativos.filter(func(alvo: Dictionary) -> bool: return alvo.nome != "Sudo")
 	if id == Campanha.REVISAO:
@@ -343,7 +355,7 @@ func transicao(proxima: String) -> bool:
 
 
 func _proxima() -> void:
-	if not mundo.roteador.movimento_livre() or not cena.is_empty():
+	if rota.viajando or not mundo.roteador.movimento_livre() or not cena.is_empty():
 		return
 	if not fila.is_empty():
 		_iniciar(fila.pop_front())
@@ -389,6 +401,8 @@ func _opcoes() -> Array:
 
 
 func tratar(tecla: InputEvent) -> bool:
+	if rota.tratar(tecla):
+		return true
 	if not mundo._caixa.visible or not tecla.is_pressed() or tecla.is_echo():
 		return false
 	if tecla.is_action("ui_left"):
@@ -435,6 +449,8 @@ func _mostrar() -> void:
 func _focar() -> void:
 	_repor()
 	if not elenco.has(_ultima):
+		return
+	if absf(elenco[_ultima].position.x - mundo.jogador.position.x) > RotaSinais.DISTANCIA * 0.6:
 		return
 	ator = elenco[_ultima]
 	casa = ator.position

@@ -8,6 +8,8 @@ const ELENCO := {
 	"Pax": ["mailman", "entrada"], "Sudo": ["emperor-security", "servidor"],
 }
 const CENAS := {
+	"Clank": [["Clank", "rota.inicio"]],
+	"signal-route": [["Clank", "rota.resposta"], ["Clank", "rota.fim"]],
 	"aula.cpu": [["TUX-01", "aula.cpu.1"], ["Orin", "aula.cpu.2"]],
 	"aula.linux": [["TUX-01", "aula.linux.1"], ["Vera", "aula.linux.2"]],
 	"aula.servidor": [["Iris", "aula.servidor.1"], ["Aurora", "aula.servidor.2"]],
@@ -91,7 +93,7 @@ static func diario(memoria: Dictionary, revisao: bool) -> String:
 	var linhas := PackedStringArray([boletim(memoria, "crt", revisao)])
 	if memoria.has("carta"):
 		linhas.append(fala("mapa_postal"))
-	for id in ELENCO.keys() + ["Aurora"]:
+	for id in ELENCO.keys() + ["Aurora", "Clank"]:
 		var pontos := memoria.values().count(id)
 		if pontos > 0:
 			linhas.append("%s  ♥ %d" % [id, pontos])
