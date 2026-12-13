@@ -1,0 +1,83 @@
+{
+  "versao": 1,
+  "nome": "linux-station",
+  "laboratorio": "th-linux-station",
+  "usuario": "penguin",
+  "host": "atlas",
+  "titulo": "Estação Linux",
+  "validacao_em_lote": true,
+  "objetivos": [
+    {
+      "texto": "Enter após cada linha.\ncd ~\ncd ..\npwd\nViu /home? > grava a saída.\npwd > ~/1",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": [
+            "grep",
+            "-zqxP",
+            "/home\\n",
+            "/home/penguin/1"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Suba até / e confira:\ncd ..\npwd\nSe aparecer /, grave com:\npwd > ~/2",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": [
+            "grep",
+            "-zqxP",
+            "/\\n",
+            "/home/penguin/2"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Entre em /var/log:\ncd /\ncd var\ncd log\npwd\nGrave com:\npwd > ~/3",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": [
+            "grep",
+            "-zqxP",
+            "/var/log\\n",
+            "/home/penguin/3"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Volte para casa com ~:\ncd ~\npwd\nViu /home/penguin? Grave com:\npwd > ~/4",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": [
+            "grep",
+            "-zqxP",
+            "/home/penguin\\n",
+            "/home/penguin/4"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    }
+  ],
+  "dicas": [
+    "cd é change directory, mudar de pasta. Separe cd e o destino por um espaço. Não digite o ponto final da frase.",
+    "Use pwd para ver seu endereço. > grava a saída em um arquivo e substitui o conteúdo anterior. ~/1 é o arquivo 1 na sua pasta pessoal.",
+    "Para se reencontrar, digite cd /home, cd /, cd /var/log ou cd ~ conforme a etapa. Repita a gravação se errar."
+  ],
+  "terminais": [
+    {
+      "id": "pc-atlas",
+      "usuario": "penguin",
+      "papel": "Atlas"
+    }
+  ]
+}

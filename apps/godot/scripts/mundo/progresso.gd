@@ -53,7 +53,7 @@ static func carregar(arquivo: String = ARQUIVO_PADRAO) -> Progresso:
 				p.completas.append(nome)
 	if dados is Dictionary and dados.get("reinicios_pendentes") is Array:
 		for nome in dados["reinicios_pendentes"]:
-			if nome is String and (nome in Campanha.MISSOES or nome == PrimeirosPassos.MISSAO or nome in ["two-penguin-review", "treino", "signal-route"]):
+			if nome is String and (nome in Campanha.MISSOES or nome == PrimeirosPassos.MISSAO or nome in ["two-penguin-review", "treino", Campanha.SINAIS, Campanha.LINUX]):
 				if not p.reinicios_pendentes.has(nome):
 					p.reinicios_pendentes.append(nome)
 	if dados is Dictionary:

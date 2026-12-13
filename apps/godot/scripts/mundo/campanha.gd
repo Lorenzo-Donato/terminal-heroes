@@ -5,13 +5,16 @@ extends RefCounted
 ## destrava a porta do servidor. O que cada missão pede e confere está nos manifestos do labd
 ## (content/missions); aqui ficam só a ordem e o que o pinguim da estação fala sobre cada uma.
 
+const LINUX := "linux-station"
+const RADIO := "silent-radio"
 const SINAIS := "signal-route"
 const PORTA := "permission-gate"
 const REVISAO := "two-penguin-review"
 const TITULO_REVISAO := "Revisão em Dupla"
-const MISSOES := ["who-am-i", "forgotten-manual", "home-for-everything", "before-the-storm", "silent-radio", PORTA]
+const MISSOES := ["who-am-i", "forgotten-manual", "home-for-everything", "before-the-storm", RADIO, PORTA]
 
 const TITULOS := {
+	LINUX: "Estação Linux",
 	SINAIS: "Rota dos Sinais",
 	PrimeirosPassos.MISSAO: "The First Boot",
 	"who-am-i": "Who Am I?",
@@ -53,7 +56,7 @@ static func parabens(missao: String) -> String:
 
 
 static func resultado(missao: String) -> String:
-	if missao in [PrimeirosPassos.MISSAO, "signal-route"]:
+	if missao in [PrimeirosPassos.MISSAO, SINAIS, LINUX]:
 		return ContextoPedagogico.new(missao).texto("conclusao")
 	if missao == ObservadorRadio.MISSAO:
 		return GuiaRadio.conclusao()

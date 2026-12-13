@@ -4,6 +4,7 @@ extends Node
 signal evento(tipo: StringName, origem: String, valor: Variant)
 
 var oficina := Oficina.new()
+var atlas := EstacaoLinux.new()
 var rota := RotaSinais.new()
 var mundo: Estacao
 var elenco := {}
@@ -41,6 +42,7 @@ func instalar(estacao: Estacao) -> void:
 	add_child(_sons)
 	_montar()
 	rota.instalar(self)
+	atlas.instalar(mundo, camera, faixa)
 	mundo._radio.evento.connect(observar)
 	mundo._aurora_brain.mudou.connect(_aurora)
 	mundo._radio.observador.equipamento.mudou.connect(_estado_radio)
@@ -180,7 +182,9 @@ func _atualizar_hud() -> void:
 		faixa.text = rota.legenda()
 	elif mundo.porta_aberta:
 		faixa.text += "\n" + rota.legenda()
-	faixa.visible = mundo.roteador.movimento_livre()
+	if rota.local == 0:
+		faixa.text += "\nL · " + Roteiro.fala("atlas.nome")
+	faixa.visible = mundo.roteador.movimento_livre() and not atlas.ativa
 	farol.visible = mundo.progresso.tutorial_ativo or luz >= 0
 
 
@@ -320,6 +324,8 @@ func validar(id: String, estado: Dictionary) -> void:
 		return
 	_leituras[id] = valores
 	evento.emit(&"LaboratoryStateChanged", id, valores)
+	if id == Campanha.LINUX:
+		atlas.observar(valores)
 	if id == RotaSinais.MISSAO:
 		rota.observar(valores)
 	if id == PrimeirosPassos.MISSAO and valores.size() == 5:
@@ -328,12 +334,16 @@ func validar(id: String, estado: Dictionary) -> void:
 
 func encerrar(t: TerminalVivo) -> void:
 	_iniciadas.erase(t.identidade)
+	if t.missao == Campanha.LINUX:
+		invalidar(t.missao)
 	if t.missao == PrimeirosPassos.MISSAO:
 		_leituras.erase(t.missao)
 		_indicar(-1)
 
 
 func invalidar(id := "") -> void:
+	if id.is_empty() or id == Campanha.LINUX:
+		atlas.observar([])
 	if id.is_empty() or id == RotaSinais.MISSAO:
 		rota.observar([])
 	if id == Campanha.PORTA:
@@ -341,7 +351,7 @@ func invalidar(id := "") -> void:
 	if id == Campanha.REVISAO:
 		fila.erase("vigilia")
 		fila.erase("amostra")
-	if id == ObservadorRadio.MISSAO:
+	if id == Campanha.RADIO:
 		fila.erase("retorno")
 		fila.erase("queda")
 	if id.is_empty():
@@ -383,7 +393,7 @@ func transicao(proxima: String) -> bool:
 
 
 func _proxima() -> void:
-	if rota.viajando or not mundo.roteador.movimento_livre() or not cena.is_empty():
+	if atlas.ativa or rota.viajando or not mundo.roteador.movimento_livre() or not cena.is_empty():
 		return
 	if not fila.is_empty():
 		_iniciar(fila.pop_front())
@@ -433,7 +443,12 @@ func _opcoes() -> Array:
 
 
 func tratar(tecla: InputEvent) -> bool:
-	if rota.tratar(tecla):
+	if not rota.viajando and rota.local == 0 and atlas.tratar(tecla):
+		if not atlas.ativa:
+			_atualizar_hud()
+			_proxima.call_deferred()
+		return true
+	if not atlas.ativa and rota.tratar(tecla):
 		return true
 	if not mundo._caixa.visible or not tecla.is_pressed() or tecla.is_echo():
 		return false

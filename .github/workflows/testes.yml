@@ -192,6 +192,9 @@ jobs:
       - name: Cenas e escolhas em português e inglês
         run: timeout 90 ./godot --headless --path apps/godot --script res://testes/teatro.gd
 
+      - name: Percorre a árvore da Estação Linux e verifica placas e teclado
+        run: timeout 90 ./godot --headless --path apps/godot --script res://testes/estacao_linux.gd
+
       - name: Simula esbarrões, diálogos e interrupções em paralelo
         run: python3 tools/ci/caos.py ./godot
 

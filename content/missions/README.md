@@ -57,3 +57,7 @@ Ao rodar `ponta_a_ponta.gd` localmente, use armazenamento Podman descartável. O
 3. Compare `cat ~/recibo` nos dois PCs. O Sul envia NIX e o Norte responde AURORA em uma segunda conexão. Os dois processos terminam após a troca.
 
 O validador confere conteúdo das portas, conteúdo e proprietário dos recibos. Os arquivos podem ser reproduzidos manualmente. A prova da troca TCP ocorre no teste de integração, que executa os dois processos, também verifica a ausência do par e altera e recupera uma porta. Rode `ctest --test-dir build -R signal-route --output-on-failure` após compilar os testes.
+
+## Estação Linux
+
+Recompile o labd para embutir `linux-station.json`. A bancada `pc-atlas` usa o usuário penguin no laboratório isolado th-linux-station. O validador lê os arquivos pessoais 1, 2, 3 e 4. Cada um deve conter exatamente uma linha com o endereço esperado, respectivamente `/home`, `/`, `/var/log` e `/home/penguin`. A atividade aceita soluções equivalentes e não verifica o histórico de comandos nem tenta inferir a pasta do processo interativo. A conquista entra no save e as placas dependem da leitura atual. Para testar, rode `ctest --test-dir build -R linux-station --output-on-failure`.
