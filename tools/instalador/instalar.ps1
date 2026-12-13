@@ -110,9 +110,11 @@ function Instalar-TerminalHeroes {
         $assinatura = "$versao/" + (Get-FileHash "$temp\SHA256SUMS" -Algorithm SHA256).Hash
         $assinaturaInstalada = ''
         if (Test-Path "$destino\release.sha256") { $assinaturaInstalada = (Get-Content "$destino\release.sha256" -Raw).Trim() }
-        if ($assinaturaInstalada -eq $assinatura -and $distroGravada -eq $nomeDistro -and -not $env:TH_FORCAR -and
-            (Test-Path -LiteralPath $jogo -PathType Leaf) -and (Test-Path "$destino\Atualizar.cmd") -and (Test-Path "$destino\versao")) {
-            $instalada = (Get-Content "$destino\versao" -Raw).Trim()
+        $instalada = ''
+        if (Test-Path "$destino\versao") { $instalada = (Get-Content "$destino\versao" -Raw).Trim() }
+        $canalConfere = if ($versao -eq 'dev-main') { $instalada -match '^main@[a-f0-9]{12}$' } else { $instalada -eq $versao }
+        if ($canalConfere -and $assinaturaInstalada -eq $assinatura -and $distroGravada -eq $nomeDistro -and -not $env:TH_FORCAR -and
+            (Test-Path -LiteralPath $jogo -PathType Leaf) -and (Test-Path "$destino\Atualizar.cmd")) {
             Write-Host "O Terminal Heroes $instalada ja esta instalado. (TH_FORCAR=1 reinstala.)" -ForegroundColor Green
             Abrir-Jogo $jogo
             return

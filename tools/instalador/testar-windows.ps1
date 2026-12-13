@@ -120,6 +120,15 @@ try {
     $estado.Downloads.Clear()
     Instalar-TerminalHeroes
     Exigir (-not $estado.Downloads.Contains('terminal-heroes-windows.zip')) 'Baixou novamente um binario identico.'
+
+    # O instalador estavel antigo grava a versao e o atalho, sem conhecer release.sha256.
+    Set-Content "$destino\versao" 'v0.3.0' -Encoding ASCII
+    Copy-Item "$PSScriptRoot\Instalar-Terminal-Heroes.cmd" "$destino\Atualizar.cmd" -Force
+    Set-Content $exe 'estavel antigo' -Encoding ASCII
+    Set-Content "$destino\jogo.sha256" ('0' * 64) -Encoding ASCII
+    Instalar-TerminalHeroes
+    Exigir ((Get-Content "$destino\versao") -eq 'main@333333333333') 'O cache impediu voltar do instalador estavel antigo.'
+    Exigir ((Get-Content $exe) -eq 'segundo') 'Voltar ao dev-main manteve o executavel estavel.'
     $instalacoes = $estado.Wsl
 
     Montar-Pacote 'dev-main' ('4' * 40) 'terceiro'
