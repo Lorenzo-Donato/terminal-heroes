@@ -1,5 +1,10 @@
 {
   "teatro": {
+    "credencial.incerta": "sem leitura",
+    "credencial.sem-leitura": "Ainda não recebi uma leitura do CRT. Comece pela mensagem de boas-vindas. Cada arquivo confirmado avança o cadastro.",
+    "credencial.pendente": "O CRT recebeu uma leitura. A palavra-código ainda está pendente. Confira o nome e o conteúdo de resposta.txt no painel.",
+    "credencial.codigo-ok": "A palavra-código passou na conferência. O CRT lê o arquivo que você entregou. Seu nome de usuário e seu UID têm conferências próprias.",
+    "credencial.arquivo": "Seu cadastro ficou no livro da estação. O mensageiro Pax levou seu nome à biblioteca. A lista de entregas perdeu um endereço. Mira pode usar o seu auxílio outra vez.",
     "atlas.rascunho": "Deixei um rascunho de papel. Ele dura só até você sair da Estação Linux com L.",
     "atlas.encontrado": "Seu rascunho ainda está aqui. Visite /dev para testar o descarte de uma cópia.",
     "atlas.rastro": "Últimas salas do passeio: %s",
@@ -330,6 +335,10 @@
       "feedback_4": "Você diagnosticou um arquivo ausente, corrigiu o caminho e recuperou a saída."
     },
     "who-am-i": {
+      "diagnostico_ausente": "Ainda não encontrei ~/%s. Confira o nome e grave na sua pasta pessoal.",
+      "diagnostico_resposta": "Leia o recado de boas-vindas e compare a palavra-código com cat ~/resposta.txt.",
+      "diagnostico_identidade": "Use whoami para consultar o nome da conta. Compare com cat ~/identidade.txt.",
+      "diagnostico_uid": "Use id -u para ver só o número da conta. Compare com cat ~/uid.txt.",
       "entrada": "Digite cat bem-vindo.txt e pressione Enter para ler a mensagem da base. Use whoami e id para descobrir sua identidade.",
       "conceitos": "O prompt avisa que o shell está pronto e ~ indica sua pasta pessoal. > envia a saída para um arquivo e substitui o conteúdo anterior. < lê de um arquivo para alimentar a entrada de um comando. Você pode experimentar com um rascunho no Handbook.",
       "feedback_0": "Você leu uma mensagem e gravou a resposta em um arquivo que a base consegue ler.",

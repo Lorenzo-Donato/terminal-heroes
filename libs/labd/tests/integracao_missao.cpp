@@ -167,6 +167,19 @@ void conferirSondasPrimeiroVoo(const Caso& caso, const std::string& errada,
     }
 }
 
+void conferirIdentidade(LaboratorioPodman& lab, const th::missao::Manifesto& m) {
+    const auto ausente = th::missao::validar(lab, m);
+    conferir(!ausente.sondas.at("resposta-presente"), "cadastro sem resposta");
+    conferir(shell(lab, "echo neve > ~/resposta.txt") == 0, "grava uma palavra incorreta");
+    const auto errada = th::missao::validar(lab, m);
+    conferir(errada.sondas.at("resposta-presente") && !errada.objetivos.at(0),
+             "o arquivo existe mas a resposta diverge");
+    conferir(shell(lab, "echo aurora > ~/resposta.txt") == 0, "corrige a resposta na mesma sessão");
+    const auto corrigida = th::missao::validar(lab, m);
+    conferir(corrigida.objetivos == std::vector<bool>{true, false, false},
+             "reconhece a correção parcial sem aprovar toda a credencial");
+}
+
 void missaoDaCampanha(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais, const Caso& caso) {
     const th::missao::Manifesto m = manifesto(caso.nome);
     conferir(m.validavel() && m.dicas.size() >= 3, caso.nome + ": validável e com dicas");
@@ -176,6 +189,10 @@ void missaoDaCampanha(th::processo::ExecutorPosix& executor, th::processo::Abrid
     try {
         th::missao::preparar(lab, m);
         conferir(!completa(lab, m), caso.nome + ": começa aberta");
+        if (caso.nome == "who-am-i") {
+            conferirIdentidade(lab, m);
+            recomecar(lab, m);
+        }
         if (caso.nome == "before-the-storm") {
             recuperarOriginais(lab, m);
             recomecar(lab, m);

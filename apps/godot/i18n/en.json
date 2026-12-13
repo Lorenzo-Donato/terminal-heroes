@@ -1,5 +1,10 @@
 {
   "teatro": {
+    "credencial.incerta": "no reading",
+    "credencial.sem-leitura": "I haven't received a reading from the CRT yet. Start with the welcome message. Each confirmed file moves your registration forward.",
+    "credencial.pendente": "The CRT sent a reading. The code word is still pending. Check the name and contents of resposta.txt in the panel.",
+    "credencial.codigo-ok": "The code word checks out. The CRT reads the file you submitted. Your username and UID are checked separately.",
+    "credencial.arquivo": "Your name is in the station register. Pax took it to the library. The delivery list lost an address. Mira could use your help again.",
     "atlas.rascunho": "I left a scrap of paper. It lasts until you leave Linux Station with L.",
     "atlas.encontrado": "Your draft is still here. Visit /dev to try discarding a copy.",
     "atlas.rastro": "Recent rooms on your walk: %s",
@@ -640,6 +645,10 @@
       "feedback_4": "You diagnosed a missing file, corrected the path and recovered the output."
     },
     "who-am-i": {
+      "diagnostico_ausente": "I haven't found ~/%s. Check its name and save it in your home directory.",
+      "diagnostico_resposta": "Read the welcome note and compare the code word with cat ~/resposta.txt.",
+      "diagnostico_identidade": "Run whoami to check the account name. Compare it with cat ~/identidade.txt.",
+      "diagnostico_uid": "Run id -u to see just the account number. Compare it with cat ~/uid.txt.",
       "entrada": "Type cat welcome-en.txt and press Enter to read the message from base. Use whoami and id to learn your identity.",
       "conceitos": "The prompt means the shell is ready, and ~ points to your home directory. > sends output to a file and replaces its previous contents. < reads a file as a command's input. You can try both on a practice file in the Handbook.",
       "feedback_0": "You read a message and wrote a reply into a file base can read.",

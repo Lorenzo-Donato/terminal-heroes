@@ -76,6 +76,7 @@ func _jogar(idioma: String) -> void:
 	conferir(e.terminal.missao == "who-am-i" and e.roteador.atual == RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA, "retoma tela cheia")
 	e.sair_do_terminal()
 	conferir(e.jogador.controlado and t.camera.offset == Vector2.ZERO, "devolve controle")
+	_credencial(e, t)
 	_oficina(t, arquivo)
 	t.interagir("TUX-01")
 	t.escolher(-1)
@@ -93,6 +94,9 @@ func _jogar(idioma: String) -> void:
 			if id == "silent-radio" and idioma == "en":
 				t.escolher(1)
 			t.avancar()
+		if id == Campanha.IDENTIDADE:
+			var salvo := Progresso.carregar(arquivo)
+			conferir(salvo.completa(id) and e.fala_do_npc().contains(Roteiro.fala("credencial.arquivo")), "registro lembra a identidade e indica a biblioteca")
 		if id == "silent-radio":
 			conferir(t.cena == ("registro.Mira" if idioma == "en" else "registro.Sudo"), "escolha após o rádio")
 			t.avancar()
@@ -246,3 +250,26 @@ func _escuta(t: Teatro, idioma: String) -> void:
 	conferir(Roteiro.diario(t.memoria, true).contains(Roteiro.fala("escuta.diario") % parceiro), "diário guarda turno")
 	conferir(Roteiro.encontro("Kernel", t.memoria, true) != "escuta", "turno único")
 	conferir(Roteiro.encontro("Kernel", {"queda": "Iris"}, true) == "escuta", "recuperação sem prólogo")
+
+
+func _credencial(e: Estacao, t: Teatro) -> void:
+	var id := Campanha.IDENTIDADE
+	conferir(e.fala_do_npc().contains(Roteiro.fala("credencial.sem-leitura")), "técnico explica o cadastro antes da leitura")
+	var terminal := e.terminal
+	terminal.missao_aberta.emit({"objetivos": ["a", "b", "c"], "validavel": true})
+	var leitura := {"missao": id, "objetivos": [false, false, false], "completa": false,
+		"sondas": {"resposta-presente": false, "identidade-presente": true}}
+	terminal.validacao.emit(leitura)
+	conferir(e.objetivo.atual.text.contains("resposta.txt") and t.faixa.text.contains("0/3"), "arquivo ausente e cadastro vazio")
+	leitura.sondas["resposta-presente"] = true
+	terminal.validacao.emit(leitura)
+	conferir(e.objetivo.atual.text.contains("cat ~/resposta.txt"), "arquivo presente com resposta rejeitada")
+	leitura.objetivos[0] = true
+	terminal.validacao.emit(leitura)
+	conferir(t.faixa.text.contains("1/3") and t.cena.is_empty(), "correção sem tomar o foco")
+	conferir(e.fala_do_npc().contains(Roteiro.fala("credencial.codigo-ok")), "técnico reconhece correção")
+	leitura.observados = [false, true, true]
+	terminal.validacao.emit(leitura)
+	conferir(t.faixa.text.contains(Roteiro.fala("credencial.incerta")), "leitura parcial não confirma cadastro")
+	t.encerrar(terminal)
+	conferir(t.credencial(id) == Roteiro.fala("credencial.sem-leitura") and not e.progresso.completa(id), "fim da sessão limpa a leitura")

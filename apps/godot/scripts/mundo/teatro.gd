@@ -176,7 +176,7 @@ func _atualizar_hud() -> void:
 		faixa.text = Roteiro.fala("chave") % memoria.vigilia
 	if Campanha.concluidas(mundo.progresso) < Campanha.MISSOES.size():
 		var id := mundo.missao_atual()
-		var titulo := TraducoesMissao.titulo(id, Campanha.TITULOS.get(id, id))
+		var titulo := _titulo_crt(id)
 		faixa.text = "CRT · " + titulo + "\n" + faixa.text
 	if rota.local != 0:
 		faixa.text = rota.legenda()
@@ -186,6 +186,27 @@ func _atualizar_hud() -> void:
 		faixa.text += "\nL · " + Roteiro.fala("atlas.nome")
 	faixa.visible = mundo.roteador.movimento_livre() and not atlas.ativa
 	farol.visible = mundo.progresso.tutorial_ativo or luz >= 0
+
+
+func _titulo_crt(id: String) -> String:
+	var titulo := TraducoesMissao.titulo(id, Campanha.TITULOS.get(id, id))
+	var lidas: Array = _leituras.get(id, [])
+	if id != Campanha.IDENTIDADE or lidas.is_empty():
+		return titulo
+	return titulo + " · " + (Roteiro.fala("credencial.incerta") if lidas.has(null) else "%d/3" % lidas.count(true))
+
+
+func credencial(missao: String) -> String:
+	if missao == "forgotten-manual" and mundo.progresso.completa(Campanha.IDENTIDADE):
+		return Roteiro.fala("credencial.arquivo")
+	if missao != Campanha.IDENTIDADE:
+		return ""
+	var lidas: Array = _leituras.get(missao, [])
+	if lidas.is_empty() or lidas[0] == null:
+		return Roteiro.fala("credencial.sem-leitura")
+	if lidas[0]:
+		return Roteiro.fala("credencial.codigo-ok")
+	return Roteiro.fala("credencial.pendente")
 
 
 ## Quem aceitou a carta acompanha a entrega. A posição de interação segue o ator.
@@ -324,6 +345,8 @@ func validar(id: String, estado: Dictionary) -> void:
 		return
 	_leituras[id] = valores
 	evento.emit(&"LaboratoryStateChanged", id, valores)
+	if id == Campanha.IDENTIDADE:
+		_atualizar_hud()
 	if id == Campanha.LINUX:
 		atlas.observar(valores)
 	if id == RotaSinais.MISSAO:
@@ -334,7 +357,7 @@ func validar(id: String, estado: Dictionary) -> void:
 
 func encerrar(t: TerminalVivo) -> void:
 	_iniciadas.erase(t.identidade)
-	if t.missao == Campanha.LINUX:
+	if t.missao in [Campanha.LINUX, Campanha.IDENTIDADE]:
 		invalidar(t.missao)
 	if t.missao == PrimeirosPassos.MISSAO:
 		_leituras.erase(t.missao)
@@ -363,6 +386,8 @@ func invalidar(id := "") -> void:
 	else:
 		_leituras.erase(id)
 		fila.erase(id)
+	if id.is_empty() or id == Campanha.IDENTIDADE:
+		_atualizar_hud()
 	if id.is_empty() or id == PrimeirosPassos.MISSAO:
 		_indicar(-1)
 
