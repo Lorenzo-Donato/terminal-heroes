@@ -78,9 +78,11 @@ def montar_folha(zipe: zipfile.ZipFile) -> Image.Image:
     estado = json.loads(zipe.read("metadata.json"))["states"][0]
     quadros = estado["frames"]
     animacoes = quadros.get("animations", {})
-    if len(animacoes) != 1:
+    caminhada = next((valor for nome, valor in animacoes.items() if nome.lower() == "walking"), None)
+    if caminhada is None and len(animacoes) == 1:
+        caminhada = next(iter(animacoes.values()))
+    if caminhada is None:
         raise ErroImportacao(f"esperava uma animação de caminhada, achei {sorted(animacoes)}")
-    caminhada = next(iter(animacoes.values()))
     folha = Image.new("RGBA", (CELULA * (1 + QUADROS_CAMINHADA), CELULA * len(DIRECOES)), (0, 0, 0, 0))
     for linha, direcao in enumerate(DIRECOES):
         parado = _abrir(zipe, quadros["rotations"][direcao])
