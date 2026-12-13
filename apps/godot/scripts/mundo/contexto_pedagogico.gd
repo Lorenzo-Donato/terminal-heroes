@@ -108,7 +108,8 @@ func objetivo_atual() -> String:
 
 
 func observar_validacao(estado: Dictionary) -> Array[int]:
-	sondas = estado.get("sondas", {}).duplicate()
+	var recebidas: Variant = estado.get("sondas")
+	sondas = recebidas.duplicate() if recebidas is Dictionary else {}
 	var novos := objetivos.atualizar(estado["objetivos"], estado.get("observados", []))
 	diagnosticos = DiagnosticoPedagogico.explicar(missao, estado, texto)
 	if missao == PrimeirosPassos.MISSAO:

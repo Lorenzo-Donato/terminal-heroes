@@ -227,7 +227,11 @@ func interagir(id: String) -> bool:
 	if id not in Roteiro.ELENCO:
 		return false
 	evento.emit(&"NPCEncountered", id, null)
-	_iniciar(Roteiro.encontro(id, memoria))
+	if id == "Kernel" and oficina.chamada and not memoria.has("kernel.lume"):
+		fila.erase("kernel.lume")
+		_iniciar("kernel.lume")
+	else:
+		_iniciar(Roteiro.encontro(id, memoria))
 	return true
 
 
@@ -297,7 +301,8 @@ func validar(id: String, estado: Dictionary) -> void:
 		if estado.has("observados") and not estado.observados[i]:
 			valores[i] = null
 	if id == PrimeirosPassos.MISSAO:
-		oficina.responder(estado.get("sondas", {}).get("turno") == true)
+		var sondas: Variant = estado.get("sondas")
+		oficina.responder(sondas is Dictionary and sondas.get("turno") == true)
 	if _leituras.get(id) == valores:
 		return
 	_leituras[id] = valores
@@ -342,7 +347,7 @@ func invalidar(id := "") -> void:
 func _indicar(valor: int) -> void:
 	luz = valor
 	oficina.iluminar(valor)
-	if valor < 0:
+	if valor < 0 and not _leituras.has(PrimeirosPassos.MISSAO):
 		oficina.responder(false)
 	farol.text = [Roteiro.fala("farol_incerto"), Roteiro.fala("farol_apagado"), Roteiro.fala("farol_ativo")][valor + 1]
 	farol.modulate = [Color.LIGHT_GRAY, Color.SALMON, Color.AQUAMARINE][valor + 1]

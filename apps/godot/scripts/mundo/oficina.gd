@@ -57,7 +57,8 @@ func instalar(teatro: Teatro, crt: Vector2i) -> void:
 	visor.z_index = 5
 	add_child(visor)
 	iluminar(-1)
-	responder(false)
+	pulso.hide()
+	visor.hide()
 
 
 func _ocupada(alvo: Vector2i) -> bool:
@@ -85,6 +86,8 @@ func iluminar(valor: int) -> void:
 
 
 func responder(confirmada: bool) -> void:
+	if chamada == confirmada:
+		return
 	chamada = confirmada
 	pulso.visible = chamada
 	visor.visible = chamada
