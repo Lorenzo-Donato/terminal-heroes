@@ -27,13 +27,21 @@ static func quadros(personagem: String) -> SpriteFrames:
 	if _cache.has(personagem):
 		return _cache[personagem]
 	var folha: Texture2D = load(PASTA + personagem + ".png")
+	var repouso: Texture2D
+	if personagem == "peng-kernel":
+		repouso = preload("res://assets/personagens/kernel-idle.png")
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
 	for linha in DIRECOES.size():
 		var direcao: String = DIRECOES[linha]
 		frames.add_animation("parado_" + direcao)
-		frames.set_animation_loop("parado_" + direcao, false)
-		frames.add_frame("parado_" + direcao, _recorte(folha, linha, 0))
+		frames.set_animation_loop("parado_" + direcao, repouso != null)
+		if repouso:
+			frames.set_animation_speed("parado_" + direcao, 5.0)
+			for coluna in 8:
+				frames.add_frame("parado_" + direcao, _recorte(repouso, linha, coluna))
+		else:
+			frames.add_frame("parado_" + direcao, _recorte(folha, linha, 0))
 		frames.add_animation("andar_" + direcao)
 		frames.set_animation_speed("andar_" + direcao, FPS_CAMINHADA)
 		for coluna in range(1, QUADROS_CAMINHADA + 1):
