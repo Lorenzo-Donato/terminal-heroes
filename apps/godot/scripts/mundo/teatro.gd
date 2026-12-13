@@ -3,6 +3,7 @@ extends Node
 ## O palco só ocupa o teclado em DIALOGO. Leituras do Linux nunca tomam o foco.
 signal evento(tipo: StringName, origem: String, valor: Variant)
 
+var oficina := Oficina.new()
 var rota := RotaSinais.new()
 var mundo: Estacao
 var elenco := {}
@@ -57,7 +58,11 @@ func instalar(estacao: Estacao) -> void:
 
 
 func _montar() -> void:
+	var crt: Dictionary = mundo.mapa.objetos_da("crt").front()
 	var ocupadas := [mundo.mapa.npc, mundo.mapa.aurora]
+	for x in range(-1, 2):
+		for y in range(1, 3):
+			ocupadas.append(crt.celula + Vector2i(x, y))
 	for objeto in mundo.mapa.objetos:
 		if objeto.interacao != "":
 			ocupadas.append(objeto.celula)
@@ -80,7 +85,7 @@ func _montar() -> void:
 			_habilitar(id)
 	if mundo.aurora != null:
 		elenco["Aurora"] = mundo.aurora
-	var crt: Dictionary = mundo.mapa.objetos_da("crt").front()
+	oficina.instalar(self, crt.celula)
 	farol = _legenda(mundo, Estacao.centro(crt.celula) + Vector2(-48, -55))
 	lampada.polygon = PackedVector2Array([Vector2(-5, 0), Vector2(-3, -4), Vector2(3, -4), Vector2(5, 0), Vector2(3, 4), Vector2(-3, 4)])
 	lampada.position = Vector2(48, 18)
@@ -131,7 +136,7 @@ func _lugar(sala: Rect2i, ocupadas: Array) -> Vector2i:
 	for y in range(sala.position.y + 2, sala.end.y - 1):
 		for x in range(sala.position.x + 1, sala.end.x - 1):
 			var ponto := Vector2i(x, y)
-			if not mundo.mapa.andavel(ponto):
+			if ponto in ocupadas or not mundo.mapa.andavel(ponto):
 				continue
 			var livre := INF
 			for outro: Vector2i in ocupadas:
@@ -291,6 +296,8 @@ func validar(id: String, estado: Dictionary) -> void:
 	for i in valores.size():
 		if estado.has("observados") and not estado.observados[i]:
 			valores[i] = null
+	if id == PrimeirosPassos.MISSAO:
+		oficina.responder(estado.get("sondas", {}).get("turno") == true)
 	if _leituras.get(id) == valores:
 		return
 	_leituras[id] = valores
@@ -334,6 +341,9 @@ func invalidar(id := "") -> void:
 
 func _indicar(valor: int) -> void:
 	luz = valor
+	oficina.iluminar(valor)
+	if valor < 0:
+		oficina.responder(false)
 	farol.text = [Roteiro.fala("farol_incerto"), Roteiro.fala("farol_apagado"), Roteiro.fala("farol_ativo")][valor + 1]
 	farol.modulate = [Color.LIGHT_GRAY, Color.SALMON, Color.AQUAMARINE][valor + 1]
 	farol.visible = mundo.progresso.tutorial_ativo or valor >= 0
@@ -395,7 +405,11 @@ func _opcoes() -> Array:
 		return [Roteiro.fala("ouvir"), Roteiro.fala("apoiar")]
 	if cena == "Iris":
 		return [Roteiro.fala("editar"), Roteiro.fala("revisar"), Roteiro.fala("sair")]
-	if cena == "Orin" or (cena == "Bootstead" and pagina == 3):
+	if cena == "kernel.disco" and pagina == 1:
+		return [Roteiro.fala("explorar"), Roteiro.fala("abrir")]
+	if cena == "Kernel":
+		return [Roteiro.fala("kernel.ler"), Roteiro.fala("kernel.ficar")]
+	if cena == "Orin" or (cena == "Bootstead" and pagina == Roteiro.CENAS[cena].size() - 1):
 		return [Roteiro.fala("abrir"), Roteiro.fala("explorar")]
 	return []
 
@@ -428,6 +442,8 @@ func _mostrar() -> void:
 		texto += "\n" + Roteiro.fala("conectar")
 		if memoria.has("carta"):
 			texto += Roteiro.fala("mapa_antenas")
+	if cena == "Kernel" and memoria.has("kernel.cha"):
+		texto = Roteiro.fala("kernel.volta")
 	if cena == "Vera" and memoria.has(cena):
 		texto = Roteiro.rota(memoria)
 	if cena.begins_with("rota.") and memoria.has("carta"):
@@ -511,6 +527,12 @@ func avancar(cancelar := false) -> void:
 			mundo._caixa.apresentar(_ultima, Roteiro.fala("erro_save"))
 			mundo._caixa.opcoes(opcoes, escolha)
 			return
+	if not cancelar and cena == "Kernel":
+		var visita := "kernel.disco" if escolha == 0 else "kernel.cha"
+		evento.emit(&"NarrativeDecisionMade", cena, visita)
+		_agendar(visita, true)
+	if not cancelar and cena == "kernel.disco" and escolha == 1:
+		destino = PrimeirosPassos.MISSAO
 	if not cancelar and cena == "TUX-01":
 		_agendar(["aula.cpu", "aula.linux", "aula.servidor"][escolha], true)
 	if not cancelar and cena == "Iris" and escolha < 2:
@@ -545,6 +567,8 @@ func _registrar(amigo: String) -> bool:
 		_agendar("chave." + amigo)
 	if cena in ["carta", Campanha.REVISAO]:
 		_verificar_vigilia()
+	if cena == "kernel.lume":
+		evento.emit(&"HistoricalArtifactDiscovered", "kernel.log", amigo)
 	if cena == "carta":
 		evento.emit(&"HistoricalArtifactDiscovered", "mapa", amigo)
 		_sons.tocar(SonsEstacao.Efeito.OPERACIONAL)

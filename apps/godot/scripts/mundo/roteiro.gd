@@ -2,19 +2,26 @@ class_name Roteiro
 extends RefCounted
 ## IDs estáveis para o save. Cada fala aponta para o locutor e a chave nos catálogos PT e EN.
 const ELENCO := {
+	"Kernel": ["kernel", "entrada"],
 	"Orin": ["elder", "entrada"], "Vera": ["hacker", "entrada"],
 	"TUX-01": ["droid", "laboratorio"], "Iris": ["network-technician", "laboratorio"],
 	"Mira": ["librarian", "arquivo"], "Nix": ["juvenile", "arquivo"],
 	"Pax": ["mailman", "entrada"], "Sudo": ["emperor-security", "servidor"],
 }
 const CENAS := {
+	"Kernel": [["Kernel", "kernel.visita"]],
+	"kernel.disco": [["Kernel", "kernel.disco"], ["Kernel", "kernel.arquivo"]],
+	"kernel.cha": [["Kernel", "kernel.cha"], ["Kernel", "kernel.silencio"]],
+	"kernel.lume": [["Kernel", "kernel.lume"], ["Kernel", "kernel.confia"]],
+	"kernel.amigo": [["Kernel", "kernel.amigo"]],
+	"kernel.rede": [["Kernel", "kernel.rede"]],
 	"Clank": [["Clank", "rota.inicio"]],
 	"signal-route": [["Clank", "rota.resposta"], ["Clank", "rota.fim"]],
 	"aula.cpu": [["TUX-01", "aula.cpu.1"], ["Orin", "aula.cpu.2"]],
 	"aula.linux": [["TUX-01", "aula.linux.1"], ["Vera", "aula.linux.2"]],
 	"aula.servidor": [["Iris", "aula.servidor.1"], ["Aurora", "aula.servidor.2"]],
 	"amostra": [["Aurora", "amostra.1"]],
-	"Bootstead": [["Orin", "Bootstead.1"], ["Vera", "Bootstead.2"], ["TUX-01", "Bootstead.3"], ["Orin", "Bootstead.4"]],
+	"Bootstead": [["Orin", "Bootstead.1"], ["Vera", "Bootstead.2"], ["TUX-01", "Bootstead.3"], ["Kernel", "Bootstead.4"], ["Kernel", "kernel.echo"]],
 	"first-boot": [["TUX-01", "first-boot.1"], ["Vera", "first-boot.2"]],
 	"who-am-i": [["Mira", "who-am-i.1"], ["Pax", "who-am-i.2"]],
 	"forgotten-manual": [["Mira", "forgotten-manual.1"], ["Sudo", "forgotten-manual.2"]],
@@ -39,7 +46,7 @@ const CENAS := {
 	"TUX-01": [["TUX-01", "TUX-01.1"]],
 	"Iris": [["Iris", "Iris.1"]],
 	"Sudo": [["Sudo", "Sudo.1"]],
-	"sinal": [["Vera", "sinal.1"]],
+	"sinal": [["Kernel", "sinal.1"]],
 	"retorno": [["Iris", "retorno.1"]],
 	"queda": [["Iris", "queda.1"]],
 }
@@ -63,6 +70,11 @@ static func rota(memoria: Dictionary) -> String:
 
 static func encontro(nome: String, memoria: Dictionary) -> String:
 	var guia := str(memoria.get("Vera", ""))
+	if nome == "Kernel":
+		if memoria.has("signal-route") and not memoria.has("kernel.rede"):
+			return "kernel.rede"
+		if memoria.has("kernel.lume") and not memoria.has("kernel.amigo"):
+			return "kernel.amigo"
 	if nome == "Nix" and nome == memoria.get("vigilia"):
 		return "chave." + nome
 	if nome == guia:
@@ -93,6 +105,8 @@ static func diario(memoria: Dictionary, revisao: bool) -> String:
 	var linhas := PackedStringArray([boletim(memoria, "crt", revisao)])
 	if memoria.has("carta"):
 		linhas.append(fala("mapa_postal"))
+	if memoria.has("kernel.lume"):
+		linhas.append(fala("kernel.caderno"))
 	for id in ELENCO.keys() + ["Aurora", "Clank"]:
 		var pontos := memoria.values().count(id)
 		if pontos > 0:
