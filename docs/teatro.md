@@ -76,3 +76,19 @@ Rode `python3 tools/ci/acoplamento.py` para ver Ce (outras classes referenciadas
 | Complexidade de Teatro.avancar | 15 | 10 |
 
 Estacao continua concentrando composição e bancadas. TerminalVivo reúne sessão e apresentação. Configuracoes tem 21 consumidores diretos. Ao tocar nessas áreas, priorizar a separação do ciclo dos terminais e a redução de acessos globais. As escolhas de personagem compartilham um catálogo entre diálogo e carregamento do save para evitar divergências de nomes e ordem.
+
+## Estação Linux · O mapa é uma árvore
+
+Na exploração de Bootstead, pressione **L** para viajar ou voltar. O passeio está disponível desde o início, inclusive para quem pulou o prólogo. Siga as setas, investigue com **E** ou espaço e use **F1** para rever a introdução. **Esc** fecha a leitura. As doze pistas são opcionais e podem ser interrompidas. A posição e o número da pista duram até fechar a campanha.
+
+O corredor central representa a raiz `/`. A sala que contém outra pasta tem uma porta para ela. A porta restrita de `/root` fica no lado sul do corredor. Examine-a pelo lado de fora. Os nomes de diretórios mantêm a grafia do Linux em ambos os idiomas. Os atalhos de distribuições com usrmerge são explicados nas salas correspondentes. O mapa representa caminhos lógicos e não segue links simbólicos.
+
+### Playtest com um iniciante
+
+1. Comece em `/home/penguin`. Atravesse a porta para `/home` e aperte **E**. Pergunte qual porta corresponde a `cd ..` e o que aconteceria se tentasse subir além de `/`.
+2. Visite `/tmp`, `/dev` e `/tmp` novamente. O rascunho permanece porque o funil recebeu apenas uma cópia. Saia com **L** e volte para simular a limpeza. Confira o contador em `/run` e as cinco últimas passagens em `/var/log`. Esses exemplos são locais ao mapa.
+3. Pressione **T** para abrir o shell do Atlas. O teclado passa a escrever no terminal. Digite uma linha por vez e pressione Enter. `pwd` mostra onde o shell está. Andar pelo cenário não executa comandos. Em teclado com tecla morta, use til e espaço para digitar `~` ou escreva `/home/penguin` por extenso.
+4. Confira as quatro placas com **F10**. Interrogação indica ausência de leitura, círculo indica endereço pendente e marca verde indica endereço confirmado. Troque um endereço e confirme que só a placa correspondente muda. Refaça o passo sem reiniciar. Verifique o Handbook e o save depois de sair e voltar.
+5. Teste em inglês e português. Confira a volta ao ponto inicial, a câmera, a pausa, a troca de terminal e a independência das seis missões principais.
+
+Após importar os recursos, execute `godot --headless --path apps/godot --script res://testes/estacao_linux.gd`. O teste verifica a conectividade, percorre o guia por células, envia eventos de teclado e injeta validações. O teste C++ separado usa o Linux real.
