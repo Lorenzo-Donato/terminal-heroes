@@ -1,8 +1,7 @@
 class_name Pinguim
 extends CharacterBody2D
 ## Um pinguim no mundo: sprite de 8 direções com os pés na origem, colisão só nos pés e
-## movimento normalizado (a diagonal não é mais rápida). O jogador controla um; os NPCs ficam
-## parados por enquanto.
+## movimento normalizado (a diagonal não é mais rápida). O jogador controla um; os NPCs recebem trajetos do mundo ou do Teatro.
 
 @export var personagem := "peng-000"
 @export var controlado := false
@@ -45,7 +44,8 @@ func _physics_process(_delta: float) -> void:
 	var andando := velocity.length() > 0.0
 	if andando:
 		direcao = Pinguins.direcao_de(velocity)
-	move_and_slide()
+		# Em repouso, a correção de penetração deslocaria o NPC a cada esbarrão.
+		move_and_slide()
 	_animar(andando)
 
 
@@ -59,3 +59,15 @@ func _animar(andando: bool) -> void:
 	sprite.speed_scale = velocidade_correndo / velocidade if andando and correndo else 1.0
 	if sprite.animation != nome:
 		sprite.play(nome)
+
+
+## Índice do ponto mais perto de `origem` a no máximo `alcance`, ou -1.
+static func mais_proximo(origem: Vector2, pontos: Array, alcance: float) -> int:
+	var melhor := -1
+	var menor := alcance
+	for i in pontos.size():
+		var distancia := origem.distance_to(pontos[i])
+		if distancia <= menor:
+			melhor = i
+			menor = distancia
+	return melhor

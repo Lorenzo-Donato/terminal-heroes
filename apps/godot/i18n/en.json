@@ -1,5 +1,12 @@
 {
   "teatro": {
+    "escuta.convite": "Once the radio works, meet Kernel at the workshop for the night watch.",
+    "escuta.sinal": "At 03:17 I heard two taps as the signal came back. The frequency matches the calibration. That tells us the radio works. Who called is still a mystery.",
+    "escuta.lume": "Two taps, a pause. LUME did that to keep the street asleep. The repair worked. But a name on a disk can't tell us it was her.",
+    "escuta.turno": "I nearly wrote a name. I'll leave a blank. Who should keep watch with you tonight? Me at the bench, or Iris by the antenna?",
+    "escuta.Kernel": "I'll take the bench. Can you show me how to add the time to a file with >>? I used > last time and all I had left was the last night.",
+    "escuta.Iris": "I'll go up. If I tap twice on the pipe, open the window. That's how we tell each other the hot chocolate is ready.",
+    "escuta.diario": "03:17 · %s on watch · Two taps. Source unknown.",
     "kernel.rotulo": "Kernel · The drive could not find the log. I copied the label for you. CALL=LUME. Save just the name in ~/turno.txt.",
     "kernel.passo4": "Kernel · Compare the failed name with the list. A missing letter doesn't mean a missing file.",
     "kernel.passo3": "Kernel · cat reads the bulletin. Which word would you pass to the next shift?",

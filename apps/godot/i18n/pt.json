@@ -1,5 +1,12 @@
 {
   "teatro": {
+    "escuta.convite": "Com o rádio operacional, procure Kernel na oficina para o plantão.",
+    "escuta.sinal": "Às 03:17, ouvi dois toques na volta do sinal. A frequência bate com a calibração. Isso prova que o rádio funciona. Quem chamou ainda é um mistério.",
+    "escuta.lume": "Dois toques, uma pausa. LUME fazia isso pra não acordar a rua. O rádio respondeu ao reparo. Mas o nome no disquete não prova que era ela.",
+    "escuta.turno": "Quase escrevi um nome. Vou deixar em branco. Quem fica de plantão com você esta noite? Eu, na bancada, ou Iris, na antena?",
+    "escuta.Kernel": "Fico na bancada. Você me ensina a guardar o horário num arquivo com >>? Da última vez usei > e só sobrou a última noite.",
+    "escuta.Iris": "Vou subir. Se eu bater duas vezes no cano, abre a janela. É o nosso jeito de avisar que o chocolate está pronto.",
+    "escuta.diario": "03:17 · Plantão de %s · Dois toques. Origem desconhecida.",
     "kernel.rotulo": "Kernel · O leitor não encontrou o registro. Copiei o rótulo para você. CALL=LUME. Grave apenas o nome em ~/turno.txt.",
     "kernel.passo4": "Kernel · Compare o nome que falhou com a lista. Uma letra perdida não significa que o arquivo sumiu.",
     "kernel.passo3": "Kernel · cat lê o boletim. Que palavra você mandaria para o próximo turno?",

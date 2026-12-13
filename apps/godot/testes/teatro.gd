@@ -97,6 +97,7 @@ func _jogar(idioma: String) -> void:
 			conferir(t.cena == ("registro.Mira" if idioma == "en" else "registro.Sudo"), "escolha após o rádio")
 			t.avancar()
 	conferir(e.porta_aberta and eventos.has(&"LocationUnlocked"), "o portão responde ao progresso")
+	_escuta(t, idioma)
 	await _ilhas(e, t)
 	e.queue_free()
 	await process_frame
@@ -209,3 +210,39 @@ func _oficina(t: Teatro, arquivo: String) -> void:
 	var memoria := Progresso.carregar(arquivo).historia
 	conferir(not t.oficina.chamada and memoria.has("kernel.cha"), "visita sobrevive à queda")
 	conferir(Roteiro.encontro("Kernel", memoria) == "kernel.amigo", "inversão de papéis")
+
+
+func _escuta(t: Teatro, idioma: String) -> void:
+	var radio := t.mundo._radio.observador.equipamento
+	conferir(Roteiro.diario(t.memoria, true).contains(Roteiro.fala("escuta.convite")), "convite ao turno")
+	radio.observar(false, false)
+	radio.observar(true, true)
+	conferir(Roteiro.encontro("Kernel", t.memoria) != "escuta", "memória não basta para abrir o turno")
+	conferir(radio.estado == EstadoEquipamento.Estado.EM_RECUPERACAO, "uma leitura ainda não basta")
+	t.interagir("Kernel")
+	conferir(t.cena != "escuta", "ignora portadora provisória")
+	t.avancar(true)
+	radio.observar(true, true)
+	t._proxima()
+	if t.cena == "retorno":
+		t.avancar()
+	t.interagir("Kernel")
+	conferir(t.cena == "escuta" and t.mundo.fala_visivel().contains("LUME"), "registro muda a escuta")
+	t.avancar(true)
+	conferir(not t.memoria.has("escuta"), "cancelar preserva o turno")
+	t.interagir("Kernel")
+	t.avancar()
+	if idioma == "en":
+		t.escolher(1)
+	var parceiro := "Iris" if idioma == "en" else "Kernel"
+	t.avancar()
+	conferir(t.cena == "escuta." + parceiro, "companhia do plantão")
+	t.avancar(true)
+	radio.definir(EstadoEquipamento.Estado.DESCONHECIDO)
+	var salva := Progresso.carregar(t.mundo.arquivo_progresso).historia
+	conferir(Roteiro.encontro("Kernel", salva) == "escuta." + parceiro, "retoma resposta sem votar de novo")
+	t.interagir("Kernel")
+	t.avancar()
+	conferir(Roteiro.diario(t.memoria, true).contains(Roteiro.fala("escuta.diario") % parceiro), "diário guarda turno")
+	conferir(Roteiro.encontro("Kernel", t.memoria, true) != "escuta", "turno único")
+	conferir(Roteiro.encontro("Kernel", {"queda": "Iris"}, true) == "escuta", "recuperação sem prólogo")

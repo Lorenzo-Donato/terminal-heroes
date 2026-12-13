@@ -5,13 +5,14 @@ extends RefCounted
 ## destrava a porta do servidor. O que cada missão pede e confere está nos manifestos do labd
 ## (content/missions); aqui ficam só a ordem e o que o pinguim da estação fala sobre cada uma.
 
+const SINAIS := "signal-route"
 const PORTA := "permission-gate"
 const REVISAO := "two-penguin-review"
 const TITULO_REVISAO := "Revisão em Dupla"
 const MISSOES := ["who-am-i", "forgotten-manual", "home-for-everything", "before-the-storm", "silent-radio", PORTA]
 
 const TITULOS := {
-	"signal-route": "Rota dos Sinais",
+	SINAIS: "Rota dos Sinais",
 	PrimeirosPassos.MISSAO: "The First Boot",
 	"who-am-i": "Who Am I?",
 	"forgotten-manual": "The Forgotten Manual",

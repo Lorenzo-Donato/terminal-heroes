@@ -68,9 +68,7 @@ static func _ler_historia(dados: Dictionary) -> Dictionary:
 			var pessoa: Variant = dados.historia[id]
 			if not pessoa is String or not id in Roteiro.CENAS:
 				continue
-			if id == "vigilia" and not pessoa in ["Nix", "Iris"]:
-				continue
-			if id == "Vera" and not pessoa in ["Pax", "Mira"]:
+			if id in Roteiro.ESCOLHAS and not pessoa in Roteiro.ESCOLHAS[id]:
 				continue
 			if pessoa in Roteiro.ELENCO or pessoa in ["Aurora", "Clank", "legado"]:
 				memoria[id] = pessoa

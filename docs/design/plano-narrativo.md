@@ -4,6 +4,12 @@
 
 A [bíblia narrativa](biblia-narrativa.md) define a história, o elenco e o currículo. Este plano parte do jogo existente e descreve o que precisa estar jogável antes de expandir a campanha. As etapas abaixo são propostas de trabalho. A primeira entrega é Bootstead com The First Boot.
 
+## Progresso jogável · Dois toques
+
+A etapa 2 já liga o disquete de Kernel e a rotina de Iris à recuperação do rádio. Quem ouviu a história de LUME reconhece a batida da irmã. Quem ouviu Iris relatar outra queda tem apenas o horário e o som. Nenhuma das pistas identifica o emissor. O jogador escolhe um parceiro e guarda a observação no diário. Ver [roteiro do plantão](../teatro.md#dois-toques).
+
+O próximo passo é levar a distinção entre observação e interpretação a **Who Am I?**. O técnico deve reconhecer uma resposta corrigida, explicar o que a estação consegue verificar e recordar a ajuda numa visita futura. Antes de expandir o arco, testar entrada sem prólogo, perda de sessão e retomada de checkpoint.
+
 ## O que já existe
 
 | Área | Estado conferido no repositório | O que falta para Bootstead |

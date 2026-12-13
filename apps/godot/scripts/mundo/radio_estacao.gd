@@ -64,6 +64,14 @@ func consultar() -> String:
 	return Configuracoes.localizar("Rádio da estação: estado desconhecido. Aguardando uma leitura.")
 
 
+func orientar(concluida: bool, atual: String) -> String:
+	if concluida:
+		return consultar() + "\n" + GuiaRadio.conclusao()
+	if atual == ObservadorRadio.MISSAO:
+		return consultar() + "\n" + GuiaRadio.briefing()
+	return consultar()
+
+
 func acompanhar(terminal: TerminalVivo) -> void:
 	observador.acompanhar(terminal)
 

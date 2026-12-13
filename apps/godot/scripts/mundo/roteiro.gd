@@ -8,7 +8,11 @@ const ELENCO := {
 	"Mira": ["librarian", "arquivo"], "Nix": ["juvenile", "arquivo"],
 	"Pax": ["mailman", "entrada"], "Sudo": ["emperor-security", "servidor"],
 }
+const ESCOLHAS := {"Vera": ["Mira", "Pax"], "vigilia": ["Nix", "Iris"], "escuta": ["Kernel", "Iris"]}
 const CENAS := {
+	"escuta": [["Iris", "escuta.sinal"], ["Kernel", "escuta.turno"]],
+	"escuta.Kernel": [["Kernel", "escuta.Kernel"]],
+	"escuta.Iris": [["Iris", "escuta.Iris"]],
 	"Kernel": [["Kernel", "kernel.visita"]],
 	"kernel.disco": [["Kernel", "kernel.disco"], ["Kernel", "kernel.arquivo"]],
 	"kernel.cha": [["Kernel", "kernel.cha"], ["Kernel", "kernel.silencio"]],
@@ -68,9 +72,18 @@ static func rota(memoria: Dictionary) -> String:
 	return fala("mapa_guia") % guia
 
 
-static func encontro(nome: String, memoria: Dictionary) -> String:
+static func escuta_pendente(memoria: Dictionary) -> bool:
+	return not memoria.has("escuta") and (memoria.has("queda") or memoria.has("kernel.lume"))
+
+
+static func encontro(nome: String, memoria: Dictionary, radio_ativo := false) -> String:
 	var guia := str(memoria.get("Vera", ""))
 	if nome == "Kernel":
+		var resposta := "escuta." + str(memoria.get("escuta", ""))
+		if memoria.has("escuta") and resposta in CENAS and not memoria.has(resposta):
+			return resposta
+		if radio_ativo and escuta_pendente(memoria):
+			return "escuta"
 		if memoria.has("signal-route") and not memoria.has("kernel.rede"):
 			return "kernel.rede"
 		if memoria.has("kernel.lume") and not memoria.has("kernel.amigo"):
@@ -105,6 +118,10 @@ static func diario(memoria: Dictionary, revisao: bool) -> String:
 	var linhas := PackedStringArray([boletim(memoria, "crt", revisao)])
 	if memoria.has("carta"):
 		linhas.append(fala("mapa_postal"))
+	if memoria.has("escuta"):
+		linhas.append(fala("escuta.diario") % memoria.escuta)
+	elif escuta_pendente(memoria):
+		linhas.append(fala("escuta.convite"))
 	if memoria.has("kernel.lume"):
 		linhas.append(fala("kernel.caderno"))
 	for id in ELENCO.keys() + ["Aurora", "Clank"]:

@@ -85,7 +85,9 @@ func _montar() -> void:
 			_habilitar(id)
 	if mundo.aurora != null:
 		elenco["Aurora"] = mundo.aurora
-	oficina.instalar(self, crt.celula)
+	mundo.add_child(oficina)
+	oficina.chamada_alterada.connect(_chamado)
+	oficina.instalar(elenco.Kernel, crt.celula, mundo.mapa, ocupadas)
 	farol = _legenda(mundo, Estacao.centro(crt.celula) + Vector2(-48, -55))
 	lampada.polygon = PackedVector2Array([Vector2(-5, 0), Vector2(-3, -4), Vector2(3, -4), Vector2(5, 0), Vector2(3, 4), Vector2(-3, 4)])
 	lampada.position = Vector2(48, 18)
@@ -197,7 +199,17 @@ func _reunir(carregando: bool) -> void:
 		_guia.direcao = Pinguins.direcao_de(elenco.Nix.position - _guia.position)
 
 
+func _chamado(ativa: bool) -> void:
+	if ativa:
+		_agendar("kernel.lume")
+	else:
+		fila.erase("kernel.lume")
+
+
 func _physics_process(delta: float) -> void:
+	if ator != oficina.mestre:
+		var livre := mundo.roteador.movimento_livre() and not rota.viajando and rota.local == 0
+		oficina.andar(delta, livre, mundo.jogador.position)
 	if _trajeto.is_empty() or ator == _guia:
 		return
 	if not mundo.roteador.movimento_livre():
@@ -227,7 +239,12 @@ func interagir(id: String) -> bool:
 	if id not in Roteiro.ELENCO:
 		return false
 	evento.emit(&"NPCEncountered", id, null)
-	_iniciar(Roteiro.encontro(id, memoria))
+	if id == "Kernel" and oficina.chamada and not memoria.has("kernel.lume"):
+		fila.erase("kernel.lume")
+		_iniciar("kernel.lume")
+	else:
+		var ativo := mundo._radio.observador.equipamento.estado == EstadoEquipamento.Estado.OPERACIONAL
+		_iniciar(Roteiro.encontro(id, memoria, ativo))
 	return true
 
 
@@ -297,7 +314,8 @@ func validar(id: String, estado: Dictionary) -> void:
 		if estado.has("observados") and not estado.observados[i]:
 			valores[i] = null
 	if id == PrimeirosPassos.MISSAO:
-		oficina.responder(estado.get("sondas", {}).get("turno") == true)
+		var sondas: Variant = estado.get("sondas")
+		oficina.responder(sondas is Dictionary and sondas.get("turno") == true)
 	if _leituras.get(id) == valores:
 		return
 	_leituras[id] = valores
@@ -342,7 +360,7 @@ func invalidar(id := "") -> void:
 func _indicar(valor: int) -> void:
 	luz = valor
 	oficina.iluminar(valor)
-	if valor < 0:
+	if valor < 0 and not _leituras.has(PrimeirosPassos.MISSAO):
 		oficina.responder(false)
 	farol.text = [Roteiro.fala("farol_incerto"), Roteiro.fala("farol_apagado"), Roteiro.fala("farol_ativo")][valor + 1]
 	farol.modulate = [Color.LIGHT_GRAY, Color.SALMON, Color.AQUAMARINE][valor + 1]
@@ -396,11 +414,11 @@ func _iniciar(id: String) -> void:
 
 func _opcoes() -> Array:
 	if cena == "Vera" and not memoria.has(cena):
-		return ["Mira", "Pax"]
+		return Roteiro.ESCOLHAS[cena]
 	if cena == "TUX-01":
 		return [Roteiro.fala("computador"), "Linux", Roteiro.fala("servidor")]
-	if cena == "vigilia":
-		return ["Nix", "Iris"]
+	if cena == "vigilia" or (cena == "escuta" and pagina == 1):
+		return Roteiro.ESCOLHAS[cena]
 	if cena == "silent-radio" and pagina == 2:
 		return [Roteiro.fala("ouvir"), Roteiro.fala("apoiar")]
 	if cena == "Iris":
@@ -438,6 +456,8 @@ func _mostrar() -> void:
 	var linha: Array = Roteiro.CENAS[cena][pagina]
 	_ultima = linha[0]
 	var texto := Roteiro.fala(linha[1])
+	if cena == "escuta" and pagina == 0 and memoria.has("kernel.lume"):
+		texto = Roteiro.fala("escuta.lume")
 	if cena == "Iris":
 		texto += "\n" + Roteiro.fala("conectar")
 		if memoria.has("carta"):
@@ -518,7 +538,7 @@ func avancar(cancelar := false) -> void:
 	var final := cena
 	var opcoes := _opcoes()
 	if not cancelar and not memoria.has(cena):
-		var amigo := str(opcoes[escolha]) if cena in ["Vera", "vigilia"] else _ultima
+		var amigo := str(opcoes[escolha]) if cena in Roteiro.ESCOLHAS else _ultima
 		if cena == "carta":
 			amigo = "Nix"
 		if cena == "silent-radio":
@@ -527,19 +547,8 @@ func avancar(cancelar := false) -> void:
 			mundo._caixa.apresentar(_ultima, Roteiro.fala("erro_save"))
 			mundo._caixa.opcoes(opcoes, escolha)
 			return
-	if not cancelar and cena == "Kernel":
-		var visita := "kernel.disco" if escolha == 0 else "kernel.cha"
-		evento.emit(&"NarrativeDecisionMade", cena, visita)
-		_agendar(visita, true)
-	if not cancelar and cena == "kernel.disco" and escolha == 1:
-		destino = PrimeirosPassos.MISSAO
-	if not cancelar and cena == "TUX-01":
-		_agendar(["aula.cpu", "aula.linux", "aula.servidor"][escolha], true)
-	if not cancelar and cena == "Iris" and escolha < 2:
-		destino = Campanha.REVISAO
-		pc_destino = Estacao.BANCADAS_REVISAO[escolha]
-	if not cancelar and cena in ["Orin", "Bootstead"] and escolha == 0:
-		destino = mundo.missao_atual()
+	if not cancelar:
+		_aplicar_escolha()
 	_repor()
 	cena = ""
 	_ultima = ""
@@ -552,12 +561,28 @@ func avancar(cancelar := false) -> void:
 	_proxima()
 
 
+func _aplicar_escolha() -> void:
+	if cena == "Kernel":
+		var visita := "kernel.disco" if escolha == 0 else "kernel.cha"
+		evento.emit(&"NarrativeDecisionMade", cena, visita)
+		_agendar(visita, true)
+	if cena == "kernel.disco" and escolha == 1:
+		destino = PrimeirosPassos.MISSAO
+	if cena == "TUX-01":
+		_agendar(["aula.cpu", "aula.linux", "aula.servidor"][escolha], true)
+	if cena == "Iris" and escolha < 2:
+		destino = Campanha.REVISAO
+		pc_destino = Estacao.BANCADAS_REVISAO[escolha]
+	if cena in ["Orin", "Bootstead"] and escolha == 0:
+		destino = mundo.missao_atual()
+
+
 func _registrar(amigo: String) -> bool:
 	memoria[cena] = amigo
 	if not mundo.progresso.salvar():
 		memoria.erase(cena)
 		return false
-	if cena in ["Vera", "vigilia", "silent-radio"]:
+	if cena in Roteiro.ESCOLHAS or cena == "silent-radio":
 		evento.emit(&"NarrativeDecisionMade", cena, amigo)
 	if cena.begins_with("rota."):
 		_reunir(false)
@@ -565,6 +590,8 @@ func _registrar(amigo: String) -> bool:
 		_agendar("registro." + amigo)
 	if cena == "vigilia":
 		_agendar("chave." + amigo)
+	if cena == "escuta":
+		_agendar("escuta." + amigo)
 	if cena in ["carta", Campanha.REVISAO]:
 		_verificar_vigilia()
 	if cena == "kernel.lume":

@@ -1,7 +1,7 @@
 class_name Oficina
 extends Node2D
 ## A história fica no save. As duas luzes dependem de leituras atuais do laboratório.
-var palco: Teatro
+signal chamada_alterada(ativa: bool)
 var mestre: Pinguim
 var halo := Sprite2D.new()
 var visor := Label.new()
@@ -13,21 +13,18 @@ var pausa := 5.0
 var chamada := false
 
 
-func instalar(teatro: Teatro, crt: Vector2i) -> void:
-	palco = teatro
-	var mundo := palco.mundo
-	mestre = palco.elenco.Kernel
-	mundo.add_child(self)
-	position = Estacao.centro(crt)
+func instalar(kernel: Pinguim, crt: Vector2i, mapa: Mapa, ocupadas: Array) -> void:
+	mestre = kernel
+	position = GerenciadorTiles.centro(crt)
 	bancada = mestre.position
 	abrigo = bancada
-	var origem := mundo.celula_de(bancada)
+	var origem := GerenciadorTiles.celula_de(bancada)
 	for delta in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.UP]:
 		var alvo: Vector2i = origem + delta
-		if alvo.distance_to(crt) < 2.5 or _ocupada(alvo):
+		if alvo.distance_to(crt) < 2.5 or alvo in ocupadas:
 			continue
-		if mundo.mapa.andavel(alvo) and mundo.mapa.sala("entrada").rect.has_point(alvo):
-			abrigo = Estacao.centro(alvo)
+		if mapa.andavel(alvo) and mapa.sala("entrada").rect.has_point(alvo):
+			abrigo = GerenciadorTiles.centro(alvo)
 			break
 	destino = bancada
 	var luz := GradientTexture2D.new()
@@ -57,14 +54,8 @@ func instalar(teatro: Teatro, crt: Vector2i) -> void:
 	visor.z_index = 5
 	add_child(visor)
 	iluminar(-1)
-	responder(false)
-
-
-func _ocupada(alvo: Vector2i) -> bool:
-	for ator: Pinguim in palco.elenco.values():
-		if palco.mundo.celula_de(ator.position) == alvo:
-			return true
-	return alvo == palco.mundo.mapa.npc
+	pulso.hide()
+	visor.hide()
 
 
 func _draw() -> void:
@@ -85,23 +76,18 @@ func iluminar(valor: int) -> void:
 
 
 func responder(confirmada: bool) -> void:
+	if chamada == confirmada:
+		return
 	chamada = confirmada
 	pulso.visible = chamada
 	visor.visible = chamada
 	visor.text = Roteiro.fala("kernel.codigo")
-	if chamada:
-		palco._agendar("kernel.lume")
-	else:
-		palco.fila.erase("kernel.lume")
+	chamada_alterada.emit(chamada)
 
 
-func _physics_process(delta: float) -> void:
-	if palco.ator == mestre:
-		return
+func andar(delta: float, livre: bool, jogador: Vector2) -> void:
 	mestre.entrada = Vector2.ZERO
-	if not palco.mundo.roteador.movimento_livre() or palco.rota.viajando or palco.rota.local != 0:
-		return
-	if mestre.position.distance_to(palco.mundo.jogador.position) < 48:
+	if not livre or mestre.position.distance_to(jogador) < 48:
 		return
 	pausa -= delta
 	if pausa > 0:
