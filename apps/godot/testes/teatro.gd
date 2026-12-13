@@ -1,0 +1,145 @@
+extends SceneTree
+## Exercita a estação real com respostas determinísticas de laboratório e save isolado.
+
+var falhas := 0
+var eventos: Array[StringName] = []
+
+
+func _initialize() -> void:
+	_executar.call_deferred()
+
+
+func conferir(ok: bool, descricao: String) -> void:
+	if not ok:
+		falhas += 1
+		printerr("FALHOU: ", descricao)
+
+
+func _executar() -> void:
+	for idioma in ["pt", "en"]:
+		Configuracoes.idioma_ativo = idioma
+		for linhas: Array in Roteiro.CENAS.values():
+			for linha in linhas:
+				conferir(not CatalogoIdiomas.texto(idioma, "teatro", linha[1], "").is_empty(), "fala " + linha[1])
+		await _jogar(idioma)
+	await create_timer(0.3).timeout
+	print("teatro: %d falhas" % falhas)
+	quit(int(falhas > 0))
+
+
+func _jogar(idioma: String) -> void:
+	var legado := Progresso._ler_historia({"completas": ["who-am-i"]})
+	conferir(legado.has("who-am-i") and not legado.has("Vera"), "migração sem escolhas inventadas")
+	var arquivo := "user://teste-teatro-%d-%s.json" % [OS.get_process_id(), idioma]
+	var e := Estacao.new()
+	e.arquivo_progresso = arquivo
+	e.conectar_terminal = false
+	root.add_child(e)
+	e.progresso.ativar_tutorial(true)
+	var t := Teatro.new()
+	e.teatro = t
+	eventos.clear()
+	t.evento.connect(func(tipo: StringName, _id: String, _valor: Variant) -> void: eventos.append(tipo))
+	t.instalar(e)
+	await process_frame
+	conferir(t.cena == "Bootstead" and not e.jogador.controlado, "abertura controla a câmera")
+	conferir(t.elenco.size() == 9, "oito personagens e Aurora")
+	conferir(e.fala_visivel().contains("Bootstead"), "primeira fala")
+	for i in 4:
+		e.fechar_fala()
+	conferir(e.roteador.no_terminal() and e.terminal.missao == "first-boot", "Orin abre o CRT")
+	var terminal := e.terminal
+	terminal.missao_aberta.emit({"objetivos": ["a", "b", "c", "d", "e"], "validavel": true})
+	var leitura := {"missao": "first-boot", "objetivos": [true, true, true, true, false], "completa": false}
+	terminal.validacao.emit(leitura)
+	conferir(t.luz == 0, "boletim pendente")
+	leitura.objetivos[4] = true
+	terminal.validacao.emit(leitura)
+	terminal.validacao.emit(leitura)
+	conferir(t.luz == 1 and t.fila.size() == 1 and t.cena.is_empty(), "reparo único sem roubar o foco")
+	conferir(not e.progresso.completa("first-boot"), "o reparo aguarda checkpoint")
+	leitura.observados = [true, true, true, true, false]
+	terminal.validacao.emit(leitura)
+	conferir(t.luz == -1 and not t.fila.has("sinal"), "leitura inconclusiva invalida o reparo")
+	leitura.erase("observados")
+	leitura.completa = true
+	terminal.validacao.emit(leitura)
+	e.alternar_terminal()
+	e.abrir_proxima_atividade()
+	conferir(t.cena == "sinal", "começa a cena de reparo")
+	for i in 3:
+		e.fechar_fala()
+	conferir(e.terminal.missao == "who-am-i" and e.roteador.atual == RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA, "retoma tela cheia")
+	e.sair_do_terminal()
+	conferir(e.jogador.controlado and t.camera.offset == Vector2.ZERO, "devolve controle")
+	t.interagir("TUX-01")
+	t.escolher(-1)
+	t.avancar()
+	conferir(t.cena == "aula.servidor", "TUX oferece aula escolhida")
+	t.avancar(true)
+	_carta(e, t, idioma)
+	await _revisao(e, t, idioma)
+	for id in Campanha.MISSOES:
+		e.concluir_missao(id)
+		await process_frame
+		conferir(t.cena == id, "cena da campanha " + id)
+		for linha in Roteiro.CENAS[id]:
+			conferir(not e.fala_visivel().is_empty(), "fala localizada")
+			if id == "silent-radio" and idioma == "en":
+				t.escolher(1)
+			t.avancar()
+		if id == "silent-radio":
+			conferir(t.cena == ("registro.Mira" if idioma == "en" else "registro.Sudo"), "escolha após o rádio")
+			t.avancar()
+	conferir(e.porta_aberta and eventos.has(&"LocationUnlocked"), "o portão responde ao progresso")
+	e.queue_free()
+	await process_frame
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
+
+
+func _carta(e: Estacao, t: Teatro, idioma: String) -> void:
+	e.jogador.position = t.elenco.Vera.position
+	conferir(e.interagir() == "Vera", "encontro no mapa")
+	t.avancar(true)
+	conferir(not t.memoria.has("Vera"), "cancelar não decide")
+	t.interagir("Vera")
+	var guia := "Pax" if idioma == "en" else "Mira"
+	if guia == "Pax":
+		t.escolher(1)
+	t.avancar()
+	conferir(t.memoria.get("Vera") == guia, "rota escolhida")
+	t.interagir(guia)
+	t.avancar()
+	conferir(not t._trajeto.is_empty(), "guia encontra rota até Nix")
+	for i in 2:
+		t.interagir("Nix")
+		t.avancar()
+		t.avancar()
+	conferir(eventos.count(&"HistoricalArtifactDiscovered") == 1, "recompensa única")
+	var salvo := Progresso.carregar(e.arquivo_progresso)
+	conferir(salvo.historia.get("carta") == "Nix" and salvo.historia.get("Vera") == guia, "decisão e vínculo persistem")
+
+
+func _revisao(e: Estacao, t: Teatro, idioma: String) -> void:
+	t.interagir("Iris")
+	t.escolher(1)
+	t.avancar()
+	conferir(e.terminal.identidade == "pc-revisao", "Iris abre a bancada solicitada")
+	e._radio.observador.equipamento.definir(EstadoEquipamento.Estado.INOPERANTE)
+	e._radio.observador.equipamento.definir(EstadoEquipamento.Estado.OPERACIONAL)
+	conferir(t.fila.has("retorno"), "restauração observada pelo teatro")
+	e._radio.observador.equipamento.definir(EstadoEquipamento.Estado.DESCONHECIDO)
+	conferir(not t.fila.has("retorno"), "descarta reação de rádio obsoleta")
+	e._aurora_brain.estado = AuroraBrain.Estado.ENTREGA
+	conferir(t.fila.has("amostra") and e.roteador.no_terminal(), "a amostra da Aurora espera a exploração")
+	e.sair_do_terminal()
+	e.concluir_missao(Campanha.REVISAO)
+	await process_frame
+	t.avancar()
+	conferir(t.cena == "vigilia", "a carta e o relatório desbloqueiam a decisão")
+	if idioma == "en":
+		t.escolher(1)
+	t.avancar()
+	conferir(t.cena == ("chave.Iris" if idioma == "en" else "chave.Nix"), "reação do guardião da chave")
+	t.avancar(true)
+	conferir(Roteiro.diario(t.memoria, true).contains(t.memoria.vigilia), "diário guarda a chave")

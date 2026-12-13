@@ -188,6 +188,9 @@ jobs:
       - name: Testes da estação (física, colisão e interações)
         run: ./godot --headless --path apps/godot --script res://testes/estacao.gd
 
+      - name: Cenas e escolhas em português e inglês
+        run: timeout 90 ./godot --headless --path apps/godot --script res://testes/teatro.gd
+
       - name: Testa a tela inicial e os jogos salvos
         run: ./godot --headless --path apps/godot --script res://testes/menu.gd
 

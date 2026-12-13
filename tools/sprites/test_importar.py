@@ -38,7 +38,7 @@ def _zip_falso(caminho: Path, canvas_caminhada: int = 56, quadros: int = 8) -> N
                 nome = f"Idle/animations/Walking/{direcao}/frame_{i:03}.png"
                 caminhada[direcao].append(nome)
                 zipe.writestr(nome, _png(canvas_caminhada, 46 - (i % 2)))  # passo: o pé sobe 1 px
-        metadados = {"states": [{"frames": {"rotations": rotacoes, "animations": {"Walking": caminhada}}}]}
+        metadados = {"states": [{"frames": {"rotations": rotacoes, "animations": {"Idle": {}, "walking": caminhada, "Running": {}}}}]}
         zipe.writestr("metadata.json", json.dumps(metadados))
 
 

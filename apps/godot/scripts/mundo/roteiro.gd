@@ -1,0 +1,98 @@
+class_name Roteiro
+extends RefCounted
+## IDs estáveis para o save. Cada fala aponta para o locutor e a chave nos catálogos PT e EN.
+const ELENCO := {
+	"Orin": ["elder", "entrada"], "Vera": ["hacker", "entrada"],
+	"TUX-01": ["droid", "laboratorio"], "Iris": ["network-technician", "laboratorio"],
+	"Mira": ["librarian", "arquivo"], "Nix": ["juvenile", "arquivo"],
+	"Pax": ["mailman", "entrada"], "Sudo": ["emperor-security", "servidor"],
+}
+const CENAS := {
+	"aula.cpu": [["TUX-01", "aula.cpu.1"], ["Orin", "aula.cpu.2"]],
+	"aula.linux": [["TUX-01", "aula.linux.1"], ["Vera", "aula.linux.2"]],
+	"aula.servidor": [["Iris", "aula.servidor.1"], ["Aurora", "aula.servidor.2"]],
+	"amostra": [["Aurora", "amostra.1"]],
+	"Bootstead": [["Orin", "Bootstead.1"], ["Vera", "Bootstead.2"], ["TUX-01", "Bootstead.3"], ["Orin", "Bootstead.4"]],
+	"first-boot": [["TUX-01", "first-boot.1"], ["Vera", "first-boot.2"]],
+	"who-am-i": [["Mira", "who-am-i.1"], ["Pax", "who-am-i.2"]],
+	"forgotten-manual": [["Mira", "forgotten-manual.1"], ["Sudo", "forgotten-manual.2"]],
+	"home-for-everything": [["Nix", "home-for-everything.1"], ["Vera", "home-for-everything.2"]],
+	"before-the-storm": [["Iris", "before-the-storm.1"], ["Orin", "before-the-storm.2"]],
+	"silent-radio": [["Nix", "silent-radio.1"], ["Sudo", "silent-radio.2"], ["Mira", "silent-radio.3"]],
+	"registro.Sudo": [["Sudo", "registro.Sudo.1"]],
+	"registro.Mira": [["Mira", "registro.Mira.1"]],
+	"permission-gate": [["Sudo", "permission-gate.1"], ["Orin", "permission-gate.2"], ["Nix", "permission-gate.3"]],
+	"two-penguin-review": [["Aurora", "two-penguin-review.1"]],
+	"Orin": [["Orin", "Orin.1"]],
+	"Vera": [["Vera", "Vera.1"]],
+	"Mira": [["Mira", "Mira.1"]],
+	"Pax": [["Pax", "Pax.1"]],
+	"rota.Mira": [["Mira", "rota.Mira.1"]],
+	"rota.Pax": [["Pax", "rota.Pax.1"]],
+	"Nix": [["Nix", "Nix.1"]],
+	"vigilia": [["Aurora", "vigilia.1"]],
+	"chave.Nix": [["Nix", "chave.Nix.1"]],
+	"chave.Iris": [["Iris", "chave.Iris.1"]],
+	"carta": [["Nix", "carta.1"], ["TUX-01", "carta.2"]],
+	"TUX-01": [["TUX-01", "TUX-01.1"]],
+	"Iris": [["Iris", "Iris.1"]],
+	"Sudo": [["Sudo", "Sudo.1"]],
+	"sinal": [["Vera", "sinal.1"]],
+	"retorno": [["Iris", "retorno.1"]],
+	"queda": [["Iris", "queda.1"]],
+}
+
+
+static func fala(chave: String) -> String:
+	var padrao := CatalogoIdiomas.texto("pt", "teatro", chave, "")
+	return CatalogoIdiomas.texto(Configuracoes.idioma_ativo, "teatro", chave, padrao)
+
+
+static func rota(memoria: Dictionary) -> String:
+	var guia := str(memoria.get("Vera", ""))
+	if guia.is_empty():
+		return fala("carta_vera")
+	if not memoria.has("rota." + guia):
+		return fala("carta_mira") if guia == "Mira" else fala("carta_pax")
+	if not memoria.has("carta"):
+		return fala("carta_nix")
+	return fala("mapa_guia") % guia
+
+
+static func encontro(nome: String, memoria: Dictionary) -> String:
+	var guia := str(memoria.get("Vera", ""))
+	if nome == "Nix" and nome == memoria.get("vigilia"):
+		return "chave." + nome
+	if nome == guia:
+		return "rota." + guia
+	if nome == "Nix" and memoria.has("rota." + guia):
+		return "carta"
+	return nome
+
+
+static func boletim(memoria: Dictionary, pc: String, revisao: bool) -> String:
+	var mensagem := rota(memoria)
+	if memoria.has("vigilia"):
+		return mensagem + "\n" + fala("chave") % memoria.vigilia
+	if memoria.has("carta"):
+		if revisao:
+			return mensagem + "\n" + fala("relatorio")
+		match pc:
+			"pc-edicao":
+				return fala("edicao")
+			"pc-revisao":
+				return fala("revisao")
+			_:
+				return mensagem + "\n" + fala("revisar_antenas")
+	return mensagem
+
+
+static func diario(memoria: Dictionary, revisao: bool) -> String:
+	var linhas := PackedStringArray([boletim(memoria, "crt", revisao)])
+	if memoria.has("carta"):
+		linhas.append(fala("mapa_postal"))
+	for id in ELENCO.keys() + ["Aurora"]:
+		var pontos := memoria.values().count(id)
+		if pontos > 0:
+			linhas.append("%s  ♥ %d" % [id, pontos])
+	return "\n".join(linhas)

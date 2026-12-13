@@ -67,4 +67,6 @@ Prioridades e ideias de jogabilidade depois do primeiro teste completo: [backlog
 
 Prioridade atual: [The Thinking Station](thinking-station.md). A recuperação do Linux e a continuidade pedagógica vêm antes das expansões. O histórico do isolamento e o descarte de campanhas estão em [The Station Never Sleeps](station-never-sleeps.md).
 
+O [Teatro de Bootstead](teatro.md) integra as cenas, os vínculos e a carta de Nix à campanha. A [bíblia narrativa](design/biblia-narrativa.md) e o [plano narrativo por etapas](design/plano-narrativo.md) detalham a abertura proposta em Bootstead e sua ligação com The First Boot e a campanha existente.
+
 Fora do horizonte atual: regiões além de Phosphor Village e da estação polar, multi-host completo, editor de desafios, revisão espaçada, Android e o crossover com outros jogos da franquia.

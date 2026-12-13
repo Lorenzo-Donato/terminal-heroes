@@ -7,6 +7,7 @@ const ARQUIVO_PADRAO := "user://progresso.json"
 const VERSAO := 2
 
 ## O prólogo é optativo. Os índices preservam o progresso de saves anteriores.
+var historia := {}
 var tutorial_ativo := false
 var etapas_tutorial: Array[int] = []
 var conceitos_descobertos: Array[String] = []
@@ -32,6 +33,7 @@ static func carregar(arquivo: String = ARQUIVO_PADRAO) -> Progresso:
 		return p
 	var dados = json.data
 	if dados is Dictionary:
+		p.historia = _ler_historia(dados)
 		p.tutorial_ativo = dados.get("tutorial_ativo", false) == true
 		p.etapas_tutorial = _ler_etapas(dados.get("etapas_tutorial"))
 		p.atualizado = str(dados.get("atualizado", ""))
@@ -57,6 +59,27 @@ static func carregar(arquivo: String = ARQUIVO_PADRAO) -> Progresso:
 	if dados is Dictionary:
 		p._recuperar_conceitos(dados.get("conceitos_descobertos"))
 	return p
+
+
+static func _ler_historia(dados: Dictionary) -> Dictionary:
+	var memoria := {}
+	if dados.get("historia") is Dictionary:
+		for id in dados.historia:
+			var pessoa: Variant = dados.historia[id]
+			if not pessoa is String or not id in Roteiro.CENAS:
+				continue
+			if id == "vigilia" and not pessoa in ["Nix", "Iris"]:
+				continue
+			if id == "Vera" and not pessoa in ["Pax", "Mira"]:
+				continue
+			if pessoa in Roteiro.ELENCO or pessoa in ["Aurora", "legado"]:
+				memoria[id] = pessoa
+	elif dados.get("completas") is Array:
+		# A campanha antiga já passou por essas transições.
+		for id in dados.completas:
+			if id is String and (id in Campanha.MISSOES or id in [PrimeirosPassos.MISSAO, Campanha.REVISAO]):
+				memoria[id] = "legado"
+	return memoria
 
 
 static func _ler_etapas(dados: Variant) -> Array[int]:
@@ -139,7 +162,7 @@ func salvar() -> bool:
 	var agora := Time.get_datetime_string_from_system()
 	var dados := {"versao": VERSAO, "campanha": campanha, "completas": completas,
 		"atualizado": agora, "reinicios_pendentes": reinicios_pendentes,
-		"tutorial_ativo": tutorial_ativo, "etapas_tutorial": etapas_tutorial,
+		"historia": historia, "tutorial_ativo": tutorial_ativo, "etapas_tutorial": etapas_tutorial,
 		"conceitos_descobertos": conceitos_descobertos}
 	arquivo.store_string(JSON.stringify(dados, "\t") + "\n")
 	arquivo.flush()

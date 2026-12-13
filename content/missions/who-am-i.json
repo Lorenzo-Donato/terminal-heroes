@@ -18,14 +18,6 @@
       "como": "penguin",
       "comando": [
         "tee",
-        "/home/penguin/.bash_aliases"
-      ],
-      "entrada": "# Station startup message. Portuguese and English.\nprintf '\\n\\033[1;32m  Antarctica Station Terminal\\033[0m\\n'\nprintf '  PT: cat bem-vindo.txt\\n'\nprintf '  EN: cat welcome-en.txt\\n'\nprintf '  Objetivos no painel / Objectives in panel\\n'\nprintf '  F1: dica / hint\\n\\n'\n"
-    },
-    {
-      "como": "penguin",
-      "comando": [
-        "tee",
         "/home/penguin/welcome-en.txt"
       ],
       "entrada": "Welcome to Antarctica Station.\n\nSave today's code word in resposta.txt,\nyour username in identidade.txt, and\nyour numeric user ID in uid.txt.\n\nToday's code word: aurora\n\nTry echo hi > test.txt, then cat test.txt.\nThe files belong in your home directory.\n"

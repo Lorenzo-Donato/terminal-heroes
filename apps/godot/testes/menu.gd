@@ -35,11 +35,10 @@ func _abrir_menu() -> Control:
 func _process(_delta: float) -> bool:
 	_quadros += 1
 	if _quadros == 2:
-		conferir(_menu.opcoes() == PackedStringArray(["Novo jogo", "Configurações", "Sair"]), "sem jogo salvo: novo, configurações e sair (%s)" % ", ".join(_menu.opcoes()))
-		_menu.configuracoes.idioma = "en"
-		_menu.configuracoes.aplicar()
-		_menu.mostrar_principal()
-		conferir(_menu.opcoes() == PackedStringArray(["New game", "Settings", "Quit"]), "menu principal em inglês")
+		conferir(_menu.opcoes() == PackedStringArray(["Novo jogo", "Configurações", "English", "Sair"]), "sem jogo salvo: novo, configurações e sair (%s)" % ", ".join(_menu.opcoes()))
+		_menu._alternar_idioma()
+		conferir(Configuracoes.carregar(CONFIG).idioma == "en", "idioma da tela inicial persiste")
+		conferir(_menu.opcoes() == PackedStringArray(["New game", "Settings", "Português", "Quit"]), "menu principal em inglês")
 		_menu.mostrar_configuracoes()
 		conferir(_menu.opcoes()[0].begins_with("Full screen:"), "configurações em inglês")
 		_menu.mostrar_espacos(true)
@@ -69,7 +68,7 @@ func _process(_delta: float) -> bool:
 		estacao.queue_free()
 		_menu = _abrir_menu()
 	elif _quadros == 6:
-		conferir(_menu.opcoes() == PackedStringArray(["Continuar", "Novo jogo", "Carregar jogo", "Configurações", "Sair"]), "com jogo salvo: continuar e carregar aparecem")
+		conferir(_menu.opcoes() == PackedStringArray(["Continuar", "Novo jogo", "Carregar jogo", "Configurações", "English", "Sair"]), "com jogo salvo: continuar e carregar aparecem")
 		_menu.mostrar_configuracoes()
 		var acao_perfil := _menu._menu.get_child(6) as Button
 		conferir(acao_perfil.text.begins_with("Perfil de assistência:"), "o perfil escolhido aparece nas configurações")
@@ -96,6 +95,11 @@ func _process(_delta: float) -> bool:
 		for espaco in range(1, Saves.QUANTOS + 1):
 			Saves.apagar(espaco, PASTA)
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(CONFIG))
-		print("menu: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
-		quit(0 if _falhas == 0 else 1)
+		_finalizar()
 	return false
+
+
+func _finalizar() -> void:
+	await create_timer(0.3).timeout
+	print("menu: ", "todas as verificações passaram" if _falhas == 0 else "%d falha(s)" % _falhas)
+	quit(0 if _falhas == 0 else 1)

@@ -1,25 +1,11 @@
 class_name Estacao
 extends Node2D
-## A estação polar (M3 e M4): mapa gerado pelo GeradorMapa, desenhado com o GerenciadorTiles
-## (paredes e água colidem), objetos do PixelLab e os pinguins. O jogador anda em 8 direções, a
-## câmera o segue presa ao mapa. A entrada abriga o CRT da campanha. No laboratório, Aurora
-## apresenta uma missão paralela com duas bancadas e o rádio informa o estado da estação.
-##
-## O RoteadorEntrada decide o contexto (exploração, diálogo, terminal acoplado ou em tela cheia,
-## pausa). Cada PC mantém seu terminal e as sessões compartilham a conexão com o labd. O jogo
-## envia missão e identidade física. O labd resolve a conta e devolve o contexto do painel.
-##
-## Campanha: o CRT abre a próxima missão (Campanha), o pinguim da estação apresenta cada uma e,
-## com o terminal aberto, dá dicas progressivas. M5: a última missão é a Permission Gate. Depois de cada comando o jogo pede ao labd que confira
-## os objetivos no laboratório (o labd confere de fora, pelo acesso efetivo). Quando a missão fica
-## completa, o portão do servidor abre, a luz do painel fica verde, o pinguim da estação comemora e
-## o progresso é salvo. Na pausa, R reinicia a missão: laboratório, portão e progresso voltam ao início.
+## A estação reúne mapa, bancadas e interface. Teatro dirige as cenas durante a campanha.
 
 const ALCANCE := 40.0 # dos pés do jogador até o centro da célula do objeto
 
 const COR_FOSFORO := Color("#85c78a")
 const TELA := Vector2(640, 360) # tamanho mínimo; numa janela de outra proporção sobra mais estação
-## Fração de baixo da tela que o terminal acoplado ocupa.
 const ACOPLADO := 0.58
 const INTERFACE_TERMINAL := preload("res://cenas/estacao/interface_terminal.tscn")
 const CENA_TERMINAL := preload("res://cenas/terminal.tscn")
@@ -35,15 +21,14 @@ const TITULO_REVISAO := Campanha.TITULO_REVISAO
 
 ## Semente do mapa: a mesma semente, a mesma estação.
 @export var semente := 7
-## O terminal inicia o labd ao abrir (desligado nos testes, que não têm labd).
 @export var conectar_terminal := true
 ## O teclado move o jogador na exploração (desligado nos testes, que escrevem em jogador.entrada).
 @export var teclado_move_jogador := true
-## Onde o progresso fica salvo (os testes usam um arquivo próprio).
 @export var arquivo_progresso := Progresso.ARQUIVO_PADRAO
 ## Onde as preferências ficam (o modo purista e a letra mudam pelo teclado, dentro do jogo).
 @export var arquivo_configuracoes := Configuracoes.ARQUIVO_PADRAO
 
+var teatro: Teatro
 var mapa: Mapa
 var tiles: GerenciadorTiles
 var terreno: TileMapLayer
@@ -84,7 +69,6 @@ var porta_aberta := false
 var clima: Clima
 ## O que o pinguim da estação diz na próxima conversa, deixado por um evento de missão.
 var _fala_pendente := ""
-## Modo purista: F1 mostrou o painel por cima do terminal por alguns segundos.
 var _tempo_dica: Timer
 var _reiniciando := ""
 var _comemorar: Aviso
@@ -109,7 +93,7 @@ func _ready() -> void:
 	npc = _criar_pinguim("peng-npc", centro(mapa.npc), 0)
 	if mapa.aurora != Vector2i.ZERO:
 		aurora = _criar_pinguim("peng-003", centro(mapa.aurora), 0)
-		interativos.append({"nome": "aurora", "ponto": aurora.position, "dica": _dica_interacao("aurora")})
+		interativos.append({"nome": "aurora", "ator": aurora, "ponto": aurora.position, "dica": _dica_interacao("aurora")})
 	jogador = _criar_pinguim("peng-000", centro(mapa.inicio), 4)
 	jogador.controlado = teclado_move_jogador
 	_criar_camera()
@@ -199,6 +183,9 @@ func _process(delta: float) -> void:
 ## Antes da interface: assim F10, F11 e F12 chegam aqui mesmo com o terminal focado. Tudo o que o
 ## roteador não reconhece segue adiante (para o terminal, nos contextos de terminal).
 func _input(evento: InputEvent) -> void:
+	if teatro != null and teatro.tratar(evento):
+		get_viewport().set_input_as_handled()
+		return
 	var acao := roteador.acao(evento)
 	if acao.is_empty():
 		return
@@ -207,7 +194,7 @@ func _input(evento: InputEvent) -> void:
 		"interagir":
 			interagir()
 		"fechar":
-			fechar_fala()
+			fechar_fala(true)
 		"dialogo_avancar":
 			_caixa.avancar()
 		"dialogo_acima", "dialogo_abaixo":
@@ -272,7 +259,7 @@ func _ao_mudar_contexto(_anterior: RoteadorEntrada.Contexto, atual: RoteadorEntr
 ## O interativo mais perto dos pés do jogador, dentro do alcance, ou {}.
 func interativo_perto() -> Dictionary:
 	var pontos := interativos.map(func(i: Dictionary) -> Vector2:
-		return aurora.position if i["nome"] == "aurora" else i["ponto"])
+		return i.ator.position if i.has("ator") else i["ponto"])
 	var indice := mais_proximo(jogador.position, pontos, ALCANCE)
 	return {} if indice < 0 else interativos[indice]
 
@@ -298,6 +285,8 @@ func interagir() -> String:
 	if alvo.is_empty():
 		return ""
 	var nome: String = alvo["nome"]
+	if teatro != null and teatro.interagir(nome):
+		return nome
 	if nome == "crt":
 		abrir_terminal(missao_atual())
 		return nome
@@ -335,7 +324,6 @@ func missao_atual() -> String:
 	return Campanha.proxima(progresso)
 
 
-## O pinguim da estação: apresenta a missão; com o terminal dela aberto, dá a próxima dica.
 func fala_do_npc() -> String:
 	if not _fala_pendente.is_empty():
 		var fala := _fala_pendente
@@ -357,7 +345,6 @@ func _estudo(missao: String) -> ContextoPedagogico:
 	return _estudos[missao]
 
 
-## F1 mostra a próxima dica da bancada em uso.
 func mostrar_dica() -> void:
 	if _bancada == null:
 		return
@@ -407,6 +394,8 @@ func _trocar_atividade(missao: String) -> void:
 		return
 	var tela_cheia := roteador.atual == RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA
 	objetivo.handbook_aberto = false
+	if teatro != null and teatro.transicao(missao):
+		return
 	abrir_terminal(missao)
 	if tela_cheia:
 		roteador.ir(RoteadorEntrada.Contexto.TERMINAL_TELA_CHEIA)
@@ -429,7 +418,10 @@ func alternar_purista() -> void:
 	_ao_mudar_contexto(roteador.atual, roteador.atual)
 
 
-func fechar_fala() -> void:
+func fechar_fala(cancelar := false) -> void:
+	if teatro != null and not teatro.cena.is_empty():
+		teatro.avancar(cancelar)
+		return
 	if roteador.atual == RoteadorEntrada.Contexto.DIALOGO:
 		roteador.ir(RoteadorEntrada.Contexto.EXPLORACAO)
 	if _conversa_aurora:
@@ -507,6 +499,8 @@ func sair_do_terminal() -> void:
 
 ## Cada resposta carrega o contexto ou a validação da bancada que a pediu.
 func _ao_abrir_missao(contexto: Dictionary, bancada: Bancada) -> void:
+	if teatro != null:
+		teatro.iniciou(bancada.terminal.missao, bancada.terminal.identidade)
 	bancada.contexto = TraducoesMissao.aplicar(bancada.terminal.missao, contexto)
 	bancada.contexto["missao"] = bancada.terminal.missao
 	bancada.estudo.receber(bancada.contexto)
@@ -541,6 +535,8 @@ func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
 	var objetivos: Array = bancada.contexto.get("objetivos", [])
 	if not EstadoObjetivos.validacao_valida(estado, objetivos.size()):
 		return
+	if teatro != null:
+		teatro.validar(missao, estado)
 	var estudo := bancada.estudo
 	var aprendizado := estudo.aprender(estado, progresso)
 	var novos: Array[int] = aprendizado.novos
@@ -573,6 +569,8 @@ func concluir_missao(missao: String) -> void:
 		return
 	var titulo := TraducoesMissao.titulo(missao, str(Campanha.TITULOS.get(missao, TITULO_REVISAO)))
 	_comemorar.destacar(Configuracoes.localizar("★ Missão concluída: %s ★") % titulo)
+	if teatro != null:
+		teatro.concluiu(missao)
 	if missao == REVISAO or missao == PrimeirosPassos.MISSAO:
 		return
 	npc.direcao = Pinguins.direcao_de(jogador.position - npc.position)
@@ -598,6 +596,8 @@ func aplicar_mundo(animado: bool) -> void:
 
 ## Estado persistente é reconstruído pelo progresso. Aqui entram apenas as reações do momento.
 func _ao_evento(evento: EventosMissao.Evento) -> void:
+	if teatro != null and evento.gatilho == EventosMissao.Gatilho.OBJETIVO_CONCLUIDO:
+		teatro.observar(evento)
 	for acao in EventosMissao.acoes(evento):
 		match acao.tipo:
 			EventosMissao.TipoAcao.AVISO:
@@ -619,6 +619,8 @@ func reiniciar_missao() -> void:
 	if terminal == null and _bancada != null and _bancada.contexto.get("missao") == REVISAO:
 		missao = REVISAO
 	if not conectar_terminal:
+		if teatro != null:
+			teatro.invalidar(missao)
 		_repor_progresso(missao)
 		return
 	if not progresso.solicitar_reinicio(missao):
@@ -634,6 +636,8 @@ func _enviar_reinicio(missao: String) -> void:
 	if not _cliente_labd.conectado() and not _cliente_labd.iniciar():
 		return
 	_reiniciando = missao
+	if teatro != null:
+		teatro.invalidar(missao)
 	if missao == ObservadorRadio.MISSAO:
 		_radio.observador.preparando(true)
 	if terminal != null and terminal.missao == missao and terminal.sessao > 0:
@@ -714,6 +718,8 @@ func _ao_encerrar_sessao(_codigo: int, bancada: Bancada) -> void:
 
 func _descartar_terminal(bancada: Bancada) -> void:
 	var t := bancada.terminal
+	if teatro != null:
+		teatro.encerrar(t)
 	if t.identidade == "crt":
 		_radio.acompanhar(null)
 	_bancadas.erase(t.identidade)
