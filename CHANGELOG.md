@@ -2,9 +2,10 @@
 
 ## [Não lançado]
 
-### Atualização no Linux
+### Atualização do jogo
 
-- `th` atualiza e abre o jogo instalado. O canal opcional `dev-main` distribui o último pacote Linux que passou no CI da `main`.
+- `th` atualiza e abre o jogo instalado no Linux. O canal opcional `dev-main` distribui os pacotes Linux e Windows que passaram no CI da `main`.
+- `Instalar-Terminal-Heroes-Dev.cmd` instala, atualiza e abre a pré-release no Windows. O atalho de atualização mantém o canal e o instalador reutiliza a distribuição WSL.
 - `tools/instalador/jogar-dev.sh` automatiza a preparação do checkout e reaproveita a compilação, a importação de recursos e a imagem do laboratório.
 
 ### No Penguin Left Behind
