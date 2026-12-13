@@ -55,18 +55,25 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 - [x] Porta abre, luz vermelha vira verde, NPC reage, progresso salvo, reset funciona
 - [ ] Testes adversariais e um playtest com alguém que nunca usou terminal
 
-## Depois da vertical slice (Alpha)
+## Campanha disponível
 
-- [ ] M6 — Penguin Virtual Machine: QEMU headless, overlay qcow2, QMP isolado, sessão por SSH; depois WHPX no Windows
-- [ ] M7 — Missões Who Am I, The Forgotten Manual, A Home for Everything, Before the Storm e The Silent Radio (feitas, na campanha da vertical slice) e o primeiro chefe
-- [ ] Uma rodada de pesquisa de assets, só para as salas do Alpha
+- Bootstead e o prólogo opcional The First Boot, com dicas progressivas e manual.
+- Seis missões principais, de Who Am I? a The Permission Gate.
+- Atlas da Estação Linux, Revisão em Dupla e Rota dos Sinais.
+- Taberna das Duas Canecas, calendário e Vigília da Mina, com o aquecedor ligado ao estado do laboratório.
 
-O plano em ciclos (segurança, cérebro dos terminais, estação viva, distribuição) está em [plano-mestre.md](plano-mestre.md).
+## Próximas etapas
 
-Prioridades e ideias de jogabilidade depois do primeiro teste completo: [backlog-gameplay.md](backlog-gameplay.md).
+1. **Polimento pedagógico.** Testar toda a campanha com iniciantes. Melhorar os diagnósticos e ensinar cada conceito antes de pedir que o jogador use o comando.
+2. **Mundo reativo.** Expandir as consequências dos serviços e equipamentos Linux sobre o conforto dos NPCs e os acontecimentos narrativos.
+3. **Sistema de mobiliário.** Unificar objetos, colisões, âncoras, ordenação por Y e pontos de interação.
+4. **Refatoração estrutural.** Separar a gestão de bancadas da composição do mundo. A análise atual conta 30 dependências diretas de saída em Estacao e 22 consumidores diretos de Configuracoes.
+5. **Expansão do currículo.** Ampliar a prática de processos, serviços, logs, monitoramento, pipes, redirecionamento e scripts Bash.
 
-Prioridade atual: [The Thinking Station](thinking-station.md). A recuperação do Linux e a continuidade pedagógica vêm antes das expansões. O histórico do isolamento e o descarte de campanhas estão em [The Station Never Sleeps](station-never-sleeps.md).
+A Rota dos Sinais usa TCP por loopback em um único laboratório. A infraestrutura multi-host e a virtualização com QEMU continuam no horizonte. Os checkpoints restauram arquivos. Na Vigília da Mina, o processo precisa ser iniciado novamente depois de restaurar.
 
-O [Teatro de Bootstead](teatro.md) integra as cenas, os vínculos e a carta de Nix à campanha. A [bíblia narrativa](design/biblia-narrativa.md) e o [plano narrativo por etapas](design/plano-narrativo.md) detalham a abertura proposta em Bootstead e sua ligação com The First Boot e a campanha existente.
+O [plano mestre](plano-mestre.md) detalha os ciclos de engenharia. O [backlog de jogabilidade](backlog-gameplay.md) reúne ideias para playtests futuros. [The Thinking Station](thinking-station.md) cobre a continuidade pedagógica. [The Station Never Sleeps](station-never-sleeps.md) acompanha o isolamento e o descarte de campanhas.
 
-Fora do horizonte atual: regiões além de Phosphor Village e da estação polar, multi-host completo, editor de desafios, revisão espaçada, Android e o crossover com outros jogos da franquia.
+O [Teatro de Bootstead](teatro.md) integra as cenas, os vínculos e a carta de Nix à campanha. A [bíblia narrativa](design/biblia-narrativa.md) e o [plano narrativo por etapas](design/plano-narrativo.md) detalham a relação entre Bootstead, The First Boot e a campanha.
+
+Fora do horizonte atual estão o editor de desafios, a revisão espaçada, Android e o crossover com outros jogos da franquia.

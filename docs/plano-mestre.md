@@ -1,6 +1,6 @@
 # Plano mestre — Operation: The Intelligent Penguin
 
-Direção definida pelo Lorenzo em 9/12/2026 para a evolução estrutural do Terminal Heroes: consolidar a Terminal Brain Engine com segurança, jogabilidade, pedagogia, manutenção, escalabilidade e distribuição. O roadmap formal continua em [roadmap.md](roadmap.md) e as ideias soltas em [backlog-gameplay.md](backlog-gameplay.md).
+Direção definida pelo Lorenzo em 9/12/2026 para a evolução estrutural do Terminal Heroes: consolidar a Terminal Brain Engine com segurança, jogabilidade, pedagogia, manutenção, escalabilidade e distribuição. O roadmap formal continua em [roadmap.md](roadmap.md) e as ideias soltas em [backlog-gameplay.md](backlog-gameplay.md). A ordem das próximas entregas está no [roadmap](roadmap.md#próximas-etapas).
 
 > O jogador não simula utilizar Linux; ele utiliza Linux de verdade para interagir com um mundo fictício.
 >

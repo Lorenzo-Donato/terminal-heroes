@@ -13,7 +13,7 @@ Em **Novo jogo**, escolha **The First Boot** para abrir a oficina de Bootstead c
 
 ## Implementação e limites
 
-O [roteiro](../apps/godot/scripts/mundo/roteiro.gd) associa sequências a personagens e chaves dos catálogos [PT](../apps/godot/i18n/pt.json) e [EN](../apps/godot/i18n/en.json). As falas incluem encontros de uma página, aulas opcionais e cenas com vários locutores. Os sprites usam rotação, caminhada, retrato e sinais de expressão. A abertura e o encerramento têm um motivo musical sintetizado, sujeito à configuração de áudio.
+O [roteiro](../apps/godot/scripts/mundo/roteiro.gd) associa sequências a personagens e chaves dos catálogos [PT](../apps/godot/i18n/pt.json) e [EN](../apps/godot/i18n/en.json). As falas incluem encontros de uma página, aulas opcionais e cenas com vários locutores. Os sprites usam rotação, caminhada, retrato e sinais de expressão. O jogo usa sinais sonoros curtos para ações e mudanças de estado. A opção de som nas configurações controla esses efeitos.
 
 O [Teatro](../apps/godot/scripts/mundo/teatro.gd) entra pelo menu da campanha e usa o roteador de entrada da estação. Ele recebe a validação filtrada por bancada, acompanha Aurora e os eventos de rádio e adia diálogos até a exploração. O sinal `evento(tipo, origem, valor)` comunica as transições. As bancadas trocam trabalho pelo laboratório de Revisão em Dupla. A ligação com outros computadores usa o diário e as mensagens do painel. O prólogo e as seis missões continuam em laboratórios isolados.
 
@@ -29,7 +29,7 @@ Depois de abrir o portão em **Permission Gate**, use **G** durante a exploraç�
 
 Clank recebe o jogador na oficina. O número amarelo no monitor indica que a porta foi configurada. **!** indica configuração incorreta, **RX** indica recibo válido com a porta correta e **?** indica leitura desconhecida. São dados da última validação do laboratório. O encerramento de um processo não apaga recibos nem conquistas.
 
-As ilhas são geradas na primeira visita pelas sementes 53 e 119. A câmera muda de limites sob uma cortina opaca enquanto o áudio faz uma transição gradual entre três ambientes sintetizados. A estação permanece carregada. Ao reabrir o jogo, o jogador volta à base e pode viajar outra vez. Os checkpoints preservam arquivos, sem retomar processos em execução.
+As ilhas são geradas na primeira visita pelas sementes 53 e 119. A câmera muda de limites sob uma cortina opaca. A estação permanece carregada. Ao reabrir o jogo, o jogador volta à base e pode viajar outra vez. Os checkpoints preservam arquivos, sem retomar processos em execução.
 
 No playtest, confira o desembarque com som ligado e desligado, a troca de ilha sem fechar o primeiro shell e a resposta de Clank após a [troca TCP](../content/missions/README.md#rota-dos-sinais). Altere uma porta depois do sucesso e confira que o indicador muda sem perder a conquista.
 
