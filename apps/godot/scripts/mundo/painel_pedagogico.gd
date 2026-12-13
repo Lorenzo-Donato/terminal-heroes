@@ -1,6 +1,7 @@
 class_name PainelPedagogico
 extends Panel
 
+var sala_linux := ""
 var handbook_aberto := false
 var _proxima_anunciada := ""
 
@@ -94,13 +95,17 @@ func _titulo(estudo: ContextoPedagogico, contexto: Dictionary, identidade: Strin
 		papel = Configuracoes.localizar(papel, "estacao", "bancada." + identidade)
 	if texto.is_empty():
 		texto = TraducoesMissao.titulo(missao, str(Campanha.TITULOS.get(missao, estudo.texto("titulo"))))
-	if papel.is_empty():
+	if papel.is_empty() or missao == Campanha.LINUX:
 		return texto
 	var usuario := str(contexto.get("usuario", ""))
 	return texto + "\n" + papel if usuario.is_empty() else texto + "\n%s · %s" % [papel, usuario]
 
 
 func _preencher_leitura(estudo: ContextoPedagogico, completa: bool) -> void:
+	if estudo.missao == Campanha.LINUX:
+		atual.add_theme_constant_override("line_spacing", 0)
+	else:
+		atual.remove_theme_constant_override("line_spacing")
 	var objetivos := estudo.enunciados
 	var linhas := PackedStringArray()
 	var detalhes := estudo.missao != PrimeirosPassos.MISSAO and not completa and not estudo.diagnosticos.is_empty()
@@ -116,6 +121,8 @@ func _preencher_leitura(estudo: ContextoPedagogico, completa: bool) -> void:
 	lista.text = "\n".join(linhas)
 	atual.text = _passo_atual(estudo, completa)
 	var secoes := PackedStringArray([estudo.introducao(), estudo.texto("entrada")])
+	if estudo.missao == Campanha.LINUX and not sala_linux.is_empty():
+		secoes.append(sala_linux + " · " + Roteiro.fala("atlas." + sala_linux))
 	intro.text = "\n\n".join(secoes)
 	conceitos.text = "\n\n".join([estudo.texto("conceitos"), estudo.texto("programas"), estudo.feedback]).strip_edges()
 

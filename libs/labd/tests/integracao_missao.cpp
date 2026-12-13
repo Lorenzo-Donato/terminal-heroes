@@ -283,6 +283,7 @@ std::vector<Caso> casosDaCampanha() {
 
 void estacaoLinux(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
     const auto m = manifesto("linux-station");
+    conferir(th::missao::perfilTerminal(m, "pc-atlas").usuario == "penguin", "bancada do atlas");
     LaboratorioPodman lab(executor, terminais, {m.laboratorio, imagem, {}, m.host});
     lab.criar();
     const auto shell = [&lab](const std::string& linha) {

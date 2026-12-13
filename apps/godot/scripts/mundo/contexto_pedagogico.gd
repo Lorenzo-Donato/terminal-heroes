@@ -130,6 +130,9 @@ func aprender(estado: Dictionary, progresso: Progresso) -> Dictionary:
 
 func registrar_objetivo(indice: int) -> String:
 	var explicacao := texto("feedback_%d" % indice)
+	if missao == Campanha.LINUX:
+		feedback = "✓ " + explicacao
+		return feedback
 	feedback = "✓ " + str(enunciados[indice])
 	if not explicacao.is_empty():
 		feedback += "\n" + explicacao

@@ -8,7 +8,7 @@
   "validacao_em_lote": true,
   "objetivos": [
     {
-      "texto": "Digite cd ~ e aperte Enter. Digite cd .. e aperte Enter. Confira com pwd. Se aparecer /home, grave com pwd > ~/1.",
+      "texto": "Enter após cada linha.\ncd ~\ncd ..\npwd\nViu /home? > grava a saída.\npwd > ~/1",
       "verificacoes": [
         {
           "como": "penguin",
@@ -23,7 +23,7 @@
       ]
     },
     {
-      "texto": "Suba com cd .. e confira com pwd. Em /, digite pwd > ~/2.",
+      "texto": "Suba até / e confira:\ncd ..\npwd\nSe aparecer /, grave com:\npwd > ~/2",
       "verificacoes": [
         {
           "como": "penguin",
@@ -38,7 +38,7 @@
       ]
     },
     {
-      "texto": "Na raiz, digite cd var e depois cd log, um por vez. Confira com pwd. Em /var/log, digite pwd > ~/3.",
+      "texto": "Entre em /var/log:\ncd /\ncd var\ncd log\npwd\nGrave com:\npwd > ~/3",
       "verificacoes": [
         {
           "como": "penguin",
@@ -53,7 +53,7 @@
       ]
     },
     {
-      "texto": "Volte para casa com cd ~. Confira com pwd. Em /home/penguin, digite pwd > ~/4.",
+      "texto": "Volte para casa com ~:\ncd ~\npwd\nViu /home/penguin? Grave com:\npwd > ~/4",
       "verificacoes": [
         {
           "como": "penguin",
@@ -72,5 +72,12 @@
     "cd é change directory, mudar de pasta. Separe cd e o destino por um espaço. Não digite o ponto final da frase.",
     "Use pwd para ver seu endereço. > grava a saída em um arquivo e substitui o conteúdo anterior. ~/1 é o arquivo 1 na sua pasta pessoal.",
     "Para se reencontrar, digite cd /home, cd /, cd /var/log ou cd ~ conforme a etapa. Repita a gravação se errar."
+  ],
+  "terminais": [
+    {
+      "id": "pc-atlas",
+      "usuario": "penguin",
+      "papel": "Atlas"
+    }
   ]
 }
