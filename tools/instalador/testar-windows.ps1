@@ -107,6 +107,10 @@ try {
     Exigir (($estado.Downloads -join ',') -eq 'SHA256SUMS') 'A mesma revisao baixou arquivos novamente.'
     Exigir ($estado.Wsl -eq 1) 'A mesma revisao reinstalou o ambiente.'
 
+    Set-Content $exe 'incompleto' -Encoding ASCII
+    Instalar-TerminalHeroes
+    Exigir ((Get-Content $exe) -eq 'primeiro') 'A mesma revisao nao reparou um executavel danificado.'
+
     $travaTeste = [IO.File]::Open("$destino\atualizacao.lock", 'Open', 'ReadWrite', 'None')
     try { Exigir-Falha 'atualizacao em andamento' }
     finally { $travaTeste.Dispose() }
