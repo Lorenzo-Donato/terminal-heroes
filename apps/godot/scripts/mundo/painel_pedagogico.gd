@@ -117,13 +117,14 @@ func _preencher_leitura(estudo: ContextoPedagogico, completa: bool) -> void:
 		atual.remove_theme_constant_override("line_spacing")
 	var objetivos := estudo.enunciados
 	var linhas := PackedStringArray()
+	var pendente := estudo.primeiro_pendente()
 	var detalhes := estudo.missao != PrimeirosPassos.MISSAO and not completa and not estudo.diagnosticos.is_empty()
 	var posicao := 2 if detalhes else 3
 	if lista.get_index() != posicao:
 		lista.get_parent().move_child(lista, posicao)
 	for i in objetivos.size():
 		linhas.append(("✓ " if estudo.objetivos.cumprido(i) else "• ") + str(objetivos[i]))
-		if detalhes and estudo.diagnosticos.has(i):
+		if detalhes and i != pendente and estudo.diagnosticos.has(i):
 			linhas.append("  ↳ " + str(estudo.diagnosticos[i]))
 	if completa:
 		linhas.append(Campanha.resultado(estudo.missao))
@@ -149,6 +150,9 @@ func _passo_atual(estudo: ContextoPedagogico, completa: bool) -> String:
 	var tarefa := estudo.objetivo_atual()
 	var texto := Configuracoes.localizar("Objetivos verificados") if tarefa.is_empty() else Configuracoes.localizar("Agora: %s") % tarefa
 	var etapa := estudo.primeiro_pendente()
+	var orientacao := estudo.orientacao_atual()
+	if not orientacao.is_empty():
+		texto += "\n" + orientacao
 	if estudo.diagnosticos.has(etapa):
 		texto += "\n" + str(estudo.diagnosticos[etapa])
 	return "%d/%d · %s" % [total - estudo.restantes(), total, texto]

@@ -130,6 +130,9 @@ func dica(ator: String) -> String:
 			return Roteiro.fala("brain.aguardar")
 		return Configuracoes.localizar("Objetivos verificados")
 	var linhas := PackedStringArray([contexto.objetivo_atual()])
+	var orientacao := contexto.orientacao_atual()
+	if not orientacao.is_empty():
+		linhas.append(orientacao)
 	if contexto.diagnosticos.has(etapa):
 		linhas.append(contexto.diagnosticos[etapa])
 	var pista := contexto.proxima_dica()

@@ -11,6 +11,21 @@ Roteiro para observar uma pessoa que nunca usou terminal. Use a mesma revisão p
 5. Em Before the Storm, se a pessoa mover os mapas ou registrar o caminho do backup, observe se o diagnóstico permite recuperar a entrega no mesmo terminal. Em The Silent Radio e Permission Gate, confira se percebe a reação da estação e consegue avançar pelo painel ou voltar à exploração com F10.
 6. Abra o Handbook depois de uma entrega parcial. A pessoa deve encontrar uma ficha recém-desbloqueada, ler a sintaxe e retornar pelo teclado. Troque para Explorador e Veterano em Configurações e observe a diferença entre a pista inicial, as pistas progressivas e a pista única. Repita a leitura em inglês se o playtest cobre os dois idiomas.
 
+## Observação das seis missões
+
+Antes da primeira tentativa em cada etapa, pergunte “O que você espera que aconteça?”. Depois de uma tentativa incorreta, pergunte “O que você mudaria agora?”. Dê tempo para a pessoa reler o painel e pedir dicas ao parceiro. Registre a primeira intervenção externa e o trecho que gerou dúvida.
+
+| Missão | O que observar |
+| --- | --- |
+| Who Am I? | Distingue nome e UID e prevê o que acontece ao gravar novamente com `>`. |
+| The Forgotten Manual | Consegue voltar do manual e explicar como `<` alimenta a contagem. |
+| A Home for Everything | Confere os nomes selecionados pelo asterisco antes de mover ou apagar. |
+| Before the Storm | Identifica a pasta original e recupera um arquivo usando a cópia. |
+| The Silent Radio | Reconhece uma frequência correta com potência alterada e sabe o que falta reparar. |
+| The Permission Gate | Identifica quem pode ler e escrever e corrige acesso excessivo preservando o texto. |
+
+Em uma campanha descartável, reproduza a potência alterada e o acesso de visitante se esses casos não surgirem espontaneamente. Registre separadamente os erros provocados pelo observador. Para cada missão, anote se a pessoa avançou sozinha, com F1, com o Handbook ou com ajuda externa.
+
 ## Recuperação com campanhas de teste
 
 1. Durante uma missão, crie um arquivo de teste e valide uma entrega parcial. Confira a lista de fichas, saia pelo menu e continue o mesmo espaço. Verifique o arquivo, as fichas e a fase atual ao retornar. Abra outro espaço e confirme que a descoberta e o arquivo pertencem à campanha anterior.

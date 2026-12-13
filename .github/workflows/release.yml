@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
@@ -57,13 +57,13 @@ jobs:
 
       # As mesmas chaves do testes.yml: a libghostty-vt e a imagem já prontas pelo CI de cada PR.
       - name: Restaura a libghostty-vt compilada
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: build/_deps/ghostty-src/zig-out
           key: libghostty-vt-zig-0.17.1-release-baseline-${{ steps.chaves.outputs.ghostty }}
 
       - name: Restaura a imagem do laboratório
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/imagem-lab.tar
           key: lab-debian-${{ hashFiles('environments/lab-debian/**') }}-${{ steps.chaves.outputs.tag }}-${{ steps.chaves.outputs.mes }}
@@ -98,7 +98,7 @@ jobs:
           cp build/libs/labd/labd saida/labd-linux-x86_64
           ls -la saida
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: labd
           path: saida/
@@ -112,7 +112,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
@@ -138,7 +138,7 @@ jobs:
           fi
 
       - name: Cache da Godot e dos templates de exportação
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/godot-cache
           key: godot-${{ env.GODOT_VERSAO }}-linux-templates
@@ -175,7 +175,7 @@ jobs:
       - name: Abre o jogo exportado
         run: timeout 60 build/export/linux/terminal-heroes.x86_64 --headless --quit-after 30
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: jogo
           path: saida/
@@ -186,10 +186,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: jogo
           path: artefato-windows
@@ -213,12 +213,12 @@ jobs:
     concurrency:
       group: release-terminal-heroes-${{ github.event_name == 'workflow_run' && 'dev-main' || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artefatos
           merge-multiple: true

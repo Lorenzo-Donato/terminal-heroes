@@ -326,7 +326,8 @@ func _etapa_11(j: Pinguim, mapa: Mapa) -> void:
 		conferir(not _estacao._comemorar.ocupado(), "a primeira conferência não avisa nada")
 		t.validacao.emit({"missao": t.missao, "objetivos": [true, false], "completa": false})
 		conferir(_estacao.objetivo.lista.text.count("✓") == 1, "o painel marca os objetivos cumpridos")
-		conferir(_estacao._comemorar.visible and _estacao._comemorar.text.begins_with("✓ a\n") and _estacao.objetivo.atual.text.ends_with("b"),
+		conferir(_estacao._comemorar.visible and _estacao._comemorar.text.begins_with("✓ a\n") and _estacao.objetivo.atual.text.begins_with("1/2 · Agora: b\n") and
+			_estacao.objetivo.atual.text.contains("whoami"),
 			"cumprir um objetivo explica o aprendizado e indica o próximo sem sair da bancada")
 		_conferir_observacao_inconclusiva(t)
 		_conferir_checkpoint_falho(t)
@@ -411,7 +412,7 @@ func _conferir_diagnostico_tempestade(t: TerminalVivo) -> void:
 	t.validacao.emit(validacao)
 	conferir(_estacao.objetivo.atual.text.begins_with("2/4") and _estacao.objetivo.lista.text.count("✓") == 2,
 		"Before the Storm preserva os dois backups aprovados")
-	conferir(_estacao.objetivo.lista.text.contains("caminho do backup") and _estacao.objetivo.lista.text.contains("cópia validada"),
+	conferir(_estacao.objetivo.atual.text.contains("caminho do backup") and not _estacao.objetivo.lista.text.contains("caminho do backup") and _estacao.objetivo.lista.text.contains("cópia validada"),
 		"cada objetivo pendente mostra sua causa e a ação de recuperação")
 	validacao["objetivos"] = [true, true, true, true]
 	validacao["checkpoint_pendente"] = true

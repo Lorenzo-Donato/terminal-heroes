@@ -374,6 +374,11 @@
       "feedback_4": "Você diagnosticou um arquivo ausente, corrigiu o caminho e recuperou a saída."
     },
     "who-am-i": {
+      "passo_0": "~ é sua pasta pessoal. cat mostra um arquivo. echo escreve uma linha e > grava a saída, substituindo o conteúdo anterior.",
+      "passo_1": "whoami mostra o nome da conta em uso. Experimente na tela antes de gravar a saída com >.",
+      "passo_2": "O UID é o número da conta. Compare id com id -u para descobrir qual saída contém só esse número.",
+      "pista_1": "Experimente whoami. Use > ~/identidade.txt para guardar a resposta.",
+      "pista_2": "Teste id -u. Confira o resultado salvo com cat ~/uid.txt.",
       "diagnostico_ausente": "Ainda não encontrei ~/%s. Confira o nome e grave na sua pasta pessoal.",
       "diagnostico_resposta": "Leia o recado de boas-vindas e compare a palavra-código com cat ~/resposta.txt.",
       "diagnostico_identidade": "Use whoami para consultar o nome da conta. Compare com cat ~/identidade.txt.",
@@ -385,6 +390,11 @@
       "feedback_2": "O UID é o número que o Linux usa para identificar a conta, independentemente do nome."
     },
     "forgotten-manual": {
+      "passo_0": "Um nome iniciado por ponto fica oculto. man ls abre o manual da listagem. Procure /all com Enter e saia com q.",
+      "passo_1": "wc -l conta linhas. Em comando < arquivo, < fornece a entrada. Já > grava a saída em outro arquivo.",
+      "passo_2": "sort mostra as linhas em ordem. Teste na tela e escolha outro arquivo para a saída, pois > apaga o conteúdo anterior.",
+      "pista_1": "Teste wc -l < /srv/biblioteca/registro.log antes de salvar a contagem.",
+      "pista_2": "Compare cat ~/nomes.txt com sort ~/nomes.txt.",
       "entrada": "Comece com man ls. Pressione g para voltar ao topo, pesquise /all com Enter e use n para seguir até a opção que lista nomes ocultos em ~/arquivo.",
       "conceitos": "Nomes que começam com ponto ficam ocultos na listagem comum. wc -l conta linhas e sort ordena. Em wc -l < arquivo, < fornece o arquivo como entrada. > guarda a saída no arquivo indicado e substitui o conteúdo anterior.",
       "diagnostico_ausente": "Falta ~/%s. Confira a pasta pessoal e o nome do arquivo de saída.",
@@ -400,6 +410,13 @@
       "feedback_2": "Você pôde ordenar o resultado e manter a lista original."
     },
     "home-for-everything": {
+      "passo_0": "mkdir cria pastas. Com -p, também cria as pastas que faltam no caminho. Confira a estrutura com ls.",
+      "passo_1": "O shell troca *.png pelos nomes correspondentes. Veja a seleção com ls ~/bagunca/*.png antes de usar mv origem destino.",
+      "passo_2": "mv move os arquivos para a pasta indicada por último. Confira quais notas combinam com *.txt e se a pasta de destino já existe.",
+      "passo_3": "rm apaga sem lixeira. Liste primeiro com find ~ -name '*.tmp'. Confira cada caminho antes de remover os temporários.",
+      "pista_1": "Confira o destino com ls -ld ~/organizado/fotos antes de mover.",
+      "pista_2": "Liste as notas com ls ~/bagunca/*.txt. Qual pasta deve recebê-las?",
+      "pista_3": "O asterisco em *.tmp representa qualquer início de nome. As aspas deixam o find procurar em cada pasta.",
       "entrada": "Liste ~/bagunca para reconhecer os arquivos. Crie os destinos antes de mover as fotos e notas.",
       "diagnostico_pastas": "Ainda faltam pastas. Confira se fotos e notas existem dentro de ~/organizado.",
       "diagnostico_destino_fotos": "O destino ~/organizado/fotos ainda não existe. Confira o caminho antes de mover as fotos.",
@@ -419,6 +436,13 @@
       "feedback_3": "Você removeu apenas o conjunto de arquivos temporários."
     },
     "before-the-storm": {
+      "passo_0": "cp copia e mantém a origem. A opção -r percorre uma pasta inteira, inclusive as subpastas.",
+      "passo_1": "Compare as datas nos nomes com ls ~/estacao/diario. O último argumento de cp pode dar outro nome à cópia.",
+      "passo_2": "cd entra na pasta e pwd mostra o caminho desde a raiz /. Confira se está na estação original antes de gravar a saída.",
+      "passo_3": "Mantenha o original e o backup. Use ls para localizar a que restou e cp para repor o que falta.",
+      "pista_1": "Use o nome datado na origem. Dê à cópia o nome diario.txt.",
+      "pista_2": "Localize o farol com find ~/estacao -name farol.txt. Entre na pasta que contém o arquivo.",
+      "pista_3": "Compare ls ~/estacao e ls /srv/backup. Verifique as subpastas também.",
       "entrada": "Confirme onde estão os mapas e o diário. O destino do backup é /srv/backup.",
       "conceitos": "Um caminho absoluto começa em /. cd muda sua pasta atual e pwd mostra onde você está. cp preserva o original, inclusive ao usar a opção recursiva para copiar uma pasta.",
       "diagnostico_mapas_ausentes": "A pasta mapas não está em /srv/backup. Confira o destino e a opção recursiva de cp.",
@@ -443,6 +467,18 @@
       "feedback_3": "A equipe pode recuperar o backup e continuar trabalhando nos originais."
     },
     "silent-radio": {
+      "passo_0": "grep seleciona linhas que contêm um texto. Confira a marca ERRO em /srv/radio/registro.log. Maiúsculas importam.",
+      "passo_1": "Cada erro ocupa uma linha. wc -l conta linhas e < fornece um arquivo como entrada. Confira a contagem na tela.",
+      "passo_2": "Em ~/erros.log, a antena é o quinto campo. cut -d ' ' -f5 lê esse campo. O símbolo | passa os nomes para sort, que os agrupa, e outro | para uniq -c, que conta repetições.",
+      "passo_3": "A calibração no registro indica a frequência. nano abre o editor. Ctrl+O e Enter salvam, Ctrl+X sai.",
+      "pista_1": "Experimente wc -l < ~/erros.log. Confira se a lista já passou na verificação.",
+      "pista_2": "Teste cut -d ' ' -f5 ~/erros.log | sort | uniq -c. Qual nome tem a maior contagem?",
+      "pista_3": "Procure a calibração em /srv/radio/registro.log com less. Pressione q para voltar.",
+      "diagnostico_parcial": "A frequência está certa. Confira se a potência continua alta e se preservou as demais linhas de radio.conf.",
+      "diagnostico_frequencia": "Confira se há uma única linha frequencia= em radio.conf e compare o valor com a calibração do registro.",
+      "diagnostico_erros": "Confira ~/erros.log. Preserve as linhas ERRO completas na ordem original. Uma linha INFO também menciona erro em minúsculas.",
+      "diagnostico_total": "Confira ~/total.txt. Conte apenas as linhas de erro e grave a contagem.",
+      "diagnostico_antena": "Confira ~/antena.txt. Grave só o nome que mais aparece entre os erros, sem o sinal de dois-pontos.",
       "entrada": "Leia o registro do rádio. Compare os erros com a calibração antes de editar radio.conf.",
       "conceitos": "grep filtra linhas e | leva a saída de um comando para a entrada de outro. Faça uma alteração pequena na configuração e confira o estado do rádio.",
       "programas": "O less ajuda a ler arquivos longos: setas ou PgUp/PgDn para navegar, / para procurar e q para voltar ao shell. Se preferir um editor com os atalhos escritos na tela, use nano.",
@@ -452,6 +488,17 @@
       "feedback_3": "A correção de frequência preservou as outras configurações do rádio."
     },
     "permission-gate": {
+      "passo_0": "Em ls -l, os três blocos após o primeiro caractere representam dono, grupo e outros. r permite ler. chgrp muda o grupo do arquivo.",
+      "passo_1": "O último bloco de ls -l vale para os demais usuários. Em chmod, o significa outros e -r retira a leitura.",
+      "passo_2": "w permite escrever. Em chmod, use u para o dono, g para o grupo e o para os demais. Confira onde aparece w.",
+      "passo_3": "As permissões ficam separadas do texto. cat mostra o conteúdo do arquivo e ls -l mostra quem pode acessá-lo.",
+      "pista_1": "Experimente chmod o-r ~/oficina/porta.conf e confira com ls -l ~/oficina.",
+      "pista_2": "Em chmod, u+w dá escrita ao dono e go-w retira a escrita do grupo e dos demais.",
+      "pista_3": "Use cat ~/oficina/porta.conf. Alterações de permissão com chmod preservam o texto.",
+      "diagnostico_leitura": "Confira o grupo de porta.conf com ls -l ~/oficina. A conta porta precisa de leitura pelo grupo oficina.",
+      "diagnostico_visitante": "Visitante ainda consegue ler. Revise o último bloco de permissões sem retirar o acesso da oficina.",
+      "diagnostico_escrita": "Confira se penguin pode escrever e se porta e visitante estão sem escrita. Use ls -l ~/oficina.",
+      "diagnostico_conteudo": "Confira o texto de porta.conf, inclusive quebras de linha. Se editou o conteúdo, restaure uma cópia original antes de ajustar permissões.",
       "entrada": "Inspecione a configuração e suas permissões. Pense separadamente em quem é dono, quem é do grupo e quem está de fora.",
       "conceitos": "O Linux decide o acesso pelo usuário, grupos e permissões efetivas. chmod altera os modos e chgrp altera o grupo proprietário. Conceda só o acesso que cada conta precisa.",
       "feedback_0": "A conta do controlador tem o acesso funcional de que precisa.",
