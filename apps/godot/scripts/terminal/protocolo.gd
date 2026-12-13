@@ -104,7 +104,8 @@ static func teclar(sessao: int, evento: InputEventKey) -> Dictionary:
 		return {"tipo": "teclar", "sessao": sessao, "tecla": TECLAS[evento.keycode], "modificadores": mods}
 	# AltGr chega como Ctrl+Alt (Windows): no ABNT2, AltGr+Q é "/" e AltGr+E é "°". Com caractere
 	# para imprimir, vale o caractere, não o atalho.
-	if evento.ctrl_pressed and evento.alt_pressed and evento.unicode >= 32:
+	if evento.alt_pressed and evento.unicode >= 32 and (evento.ctrl_pressed or evento.unicode in [47, 63, 124, 92]):
+		# Alguns layouts entregam AltGr como Alt simples para /, ?, | e barra invertida.
 		return {"tipo": "teclar", "sessao": sessao, "texto": String.chr(evento.unicode)}
 	var simbolo := _simbolo_com_ctrl(evento)
 	if not simbolo.is_empty():

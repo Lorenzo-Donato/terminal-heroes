@@ -132,6 +132,10 @@ func _testar_rolagem() -> void:
 	altgr.alt_pressed = true
 	conferir(A.acao(altgr, false) == "", "AltGr não é atalho do terminal")
 	conferir(ProtocoloLabd.teclar(1, altgr).get("texto") == "/", "AltGr+Q no ABNT2 vira a barra")
+	altgr.ctrl_pressed = false
+	for simbolo in ["/", "?", "|", "\\"]:
+		altgr.unicode = simbolo.unicode_at(0)
+		conferir(ProtocoloLabd.teclar(1, altgr).get("texto") == simbolo, "AltGr ABNT2: " + simbolo)
 	var altgr_c := _tecla(KEY_C, 0, true)
 	altgr_c.alt_pressed = true
 	conferir(ProtocoloLabd.teclar(1, altgr_c).get("tecla") == "c", "Ctrl+Alt+C sem caractere continua atalho do programa")
