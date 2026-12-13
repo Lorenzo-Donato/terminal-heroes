@@ -12,7 +12,7 @@ const CENA_TERMINAL := preload("res://cenas/terminal.tscn")
 ## No modo purista, F1 reserva espaço para o painel por este tempo.
 const ESPIAR_SEGUNDOS := 10.0
 ## Espera depois de um Enter antes de conferir os objetivos (o comando precisa terminar).
-const ESPERA_VALIDAR := 0.7
+const ESPERA_VALIDAR := 0.4
 
 const REVISAO := Campanha.REVISAO
 const BANCADAS_REVISAO := ["pc-edicao", "pc-revisao"]
@@ -242,9 +242,9 @@ func _ao_mudar_contexto(_anterior: RoteadorEntrada.Contexto, atual: RoteadorEntr
 			terminal.ocultar()
 	_moldura.visible = no_terminal
 	var painel_no_terminal := no_terminal and (not TerminalVivo.purista or objetivo.handbook_aberto or not _tempo_dica.is_stopped())
-	var passeio := teatro != null and teatro.atlas.ativa
+	var passeio := teatro != null and (teatro.atlas.ativa or teatro.rota.no_refugio())
 	var mostrar := atual == RoteadorEntrada.Contexto.EXPLORACAO and not passeio
-	_comemorar.position.y = 84 if passeio and not no_terminal else 40
+	_comemorar.position.y = 110 if mostrar or (passeio and not no_terminal) else 40
 	objetivo.visible = not objetivo.titulo.text.is_empty() and (mostrar or painel_no_terminal)
 	_dica_terminal.visible = not TerminalVivo.purista
 	_dica_terminal.text = Controles.rotulo_funcoes() + Configuracoes.localizar("  dica · estação · tela cheia · pausa  |  Ctrl+Shift+H atalhos")
@@ -544,7 +544,7 @@ func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
 
 func _verificar_checkpoint(estado: Dictionary, bancada: Bancada) -> void:
 	var missao := bancada.terminal.missao
-	if (missao in [REVISAO, PrimeirosPassos.MISSAO, Campanha.SINAIS, Campanha.LINUX] or missao in Campanha.MISSOES) and not progresso.completa(missao):
+	if (missao in [REVISAO, PrimeirosPassos.MISSAO, Campanha.SINAIS, Campanha.LINUX, Campanha.VIGIA] or missao in Campanha.MISSOES) and not progresso.completa(missao):
 		if estado["completa"]:
 			bancada.estudo.dica = ""
 			concluir_missao(missao)
@@ -609,7 +609,7 @@ func reiniciar_missao() -> void:
 	if not _reiniciando.is_empty():
 		return
 	var missao := terminal.missao if terminal != null else missao_atual()
-	if terminal == null and _bancada != null and _bancada.estudo.missao in [REVISAO, Campanha.SINAIS, Campanha.LINUX]:
+	if terminal == null and _bancada != null and _bancada.estudo.missao in [REVISAO, Campanha.SINAIS, Campanha.LINUX, Campanha.VIGIA]:
 		missao = _bancada.estudo.missao
 	if not conectar_terminal:
 		if teatro != null:
@@ -786,6 +786,9 @@ func _criar_camada_terminal() -> void:
 ## O labd tem tempo de gravar o trabalho pendente antes de reabrir o menu.
 func voltar_ao_menu() -> void:
 	_pausa.get_node("Aviso").text = Configuracoes.localizar("Guardando o trabalho…")
+	if not progresso.salvar():
+		_pausa.get_node("Aviso").text = Roteiro.fala("erro_save")
+		return
 	if not await _cliente_labd.encerrar_e_aguardar():
 		return
 	get_tree().paused = false

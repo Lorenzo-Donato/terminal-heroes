@@ -5,6 +5,7 @@ const MISSAO := Campanha.SINAIS
 const PCS := ["", "pc-norte", "pc-sul"]
 const NOMES := ["rota.base", "rota.norte", "rota.sul"]
 const DISTANCIA := 2304
+var turno := TurnoPolar.new()
 var palco: Teatro
 var mundo: Estacao
 var local := 0
@@ -23,6 +24,10 @@ func instalar(teatro: Teatro) -> void:
 	mundo = palco.mundo
 	palco.add_child(self)
 	add_child(audio)
+	add_child(turno)
+	turno.instalar(mundo)
+	turno.hora_mudou.connect(palco._atualizar_hud)
+	turno.aquecedor.mudou.connect(_temperatura)
 	var camada := CanvasLayer.new()
 	camada.layer = 40
 	add_child(camada)
@@ -34,7 +39,28 @@ func instalar(teatro: Teatro) -> void:
 	audio.mudar(0)
 
 
+func na_mina() -> bool:
+	return local == TurnoPolar.MINA
+
+
+func no_refugio() -> bool:
+	return local in [TurnoPolar.TABERNA, TurnoPolar.MINA]
+
+
+func _temperatura(_anterior: int, _atual: int) -> void:
+	palco.fila.erase("mina.calor")
+	if turno.quente():
+		palco.evento.emit(&"ServiceRestored", Campanha.VIGIA, null)
+		if local == TurnoPolar.MINA:
+			palco._agendar("mina.calor")
+	elif turno.frio():
+		palco.evento.emit(&"ServiceUnavailable", Campanha.VIGIA, null)
+	palco._atualizar_hud()
+
+
 func legenda() -> String:
+	if no_refugio():
+		return turno.legenda(local)
 	if local == 0:
 		return Roteiro.fala("rota.porta") if mundo.porta_aberta else ""
 	var seguinte := (local + 1) % PCS.size()
@@ -46,7 +72,12 @@ func tratar(tecla: InputEvent) -> bool:
 		return true
 	if not mundo.roteador.movimento_livre() or not tecla is InputEventKey:
 		return false
-	if not tecla.is_pressed() or tecla.is_echo() or tecla.keycode != KEY_G:
+	if not tecla.is_pressed() or tecla.is_echo() or tecla.get_modifiers_mask() != 0:
+		return false
+	if tecla.keycode == KEY_T and (local == 0 or no_refugio()):
+		viajar(turno.seguinte(local))
+		return true
+	if tecla.keycode != KEY_G or no_refugio():
 		return false
 	if local == 0 and not mundo.porta_aberta:
 		return false
@@ -54,7 +85,7 @@ func tratar(tecla: InputEvent) -> bool:
 	return true
 
 
-func viajar() -> void:
+func viajar(proximo := -1) -> void:
 	if viajando or not mundo.roteador.movimento_livre():
 		return
 	viajando = true
@@ -62,14 +93,21 @@ func viajar() -> void:
 	mundo.jogador.entrada = Vector2.ZERO
 	cortina.modulate.a = 0.0
 	cortina.show()
-	var proximo := (local + 1) % PCS.size()
-	audio.mudar(proximo)
+	if proximo < 0:
+		proximo = (local + 1) % PCS.size()
+	audio.mudar(proximo % 3)
 	await create_tween().tween_property(cortina, "modulate:a", 1.0, 0.26).finished
 	_chegar(proximo)
 	await create_tween().tween_property(cortina, "modulate:a", 0.0, 0.35).finished
 	cortina.hide()
 	viajando = false
 	mundo.jogador.controlado = mundo.teclado_move_jogador and mundo.roteador.movimento_livre()
+	if local == TurnoPolar.MINA:
+		palco._agendar("mina.chegada")
+		if mundo.progresso.completa(Campanha.VIGIA):
+			palco._agendar(Campanha.VIGIA)
+		if turno.quente():
+			palco._agendar("mina.calor")
 	if local == 1:
 		palco._agendar("Clank")
 	palco._proxima()
@@ -79,15 +117,23 @@ func _chegar(indice: int) -> void:
 	if local == 0:
 		inicio = mundo.jogador.position
 	local = indice
-	if local != 0 and not destinos.has(local):
+	if no_refugio() and not destinos.has(local):
+		destinos.merge(turno.montar(palco.elenco, DISTANCIA))
+	elif local != 0 and not destinos.has(local):
 		_criar_ilha(local)
 	mundo.jogador.position = inicio if local == 0 else destinos[local]
 	var esquerda := indice * DISTANCIA
 	palco.camera.limit_left = esquerda
-	palco.camera.limit_right = esquerda + mundo.mapa.largura * GerenciadorTiles.PECA
+	palco.camera.limit_right = esquerda + (TurnoPolar.LARGURA if no_refugio() else mundo.mapa.largura * 32)
+	palco.camera.limit_bottom = TurnoPolar.ALTURA if no_refugio() else mundo.mapa.altura * 32
+	mundo._ao_mudar_contexto(mundo.roteador.atual, mundo.roteador.atual)
+	mundo.jogador.controlado = false
 	palco.camera.reset_smoothing()
 	palco._atualizar_hud()
-	palco.evento.emit(&"LocationUnlocked", NOMES[local], MISSAO)
+	if no_refugio():
+		palco.evento.emit(&"LocationUnlocked", turno.nome(local), Campanha.VIGIA)
+	else:
+		palco.evento.emit(&"LocationUnlocked", NOMES[local], MISSAO)
 
 
 static func gerar(indice: int) -> Mapa:
@@ -127,13 +173,23 @@ func _criar_ilha(indice: int) -> void:
 			_atualizar(indice)
 	if indice == 1:
 		clank = mundo._criar_pinguim("peng-mechanic", base + Estacao.centro(mapa.npc), 0)
-		clank.collision_layer = 0
+		clank.collision_layer = 1
 		palco.elenco.Clank = clank
 		palco._legenda(clank, Vector2(-48, -58)).text = "Clank"
 		mundo.interativos.append({"nome": "Clank", "ponto": clank.position, "dica": Roteiro.fala("rota.clank")})
 
 
 func interagir(id: String) -> bool:
+	if id == "escada" and no_refugio():
+		viajar(turno.seguinte(local))
+		return true
+	if id == "pc-mina":
+		mundo.abrir_terminal(Campanha.VIGIA, id)
+		return true
+	if id in ["Bruma", "Sol"]:
+		palco.evento.emit(&"NPCEncountered", id, null)
+		palco._iniciar(turno.conversa(id))
+		return true
 	if id == "Clank":
 		palco.evento.emit(&"NPCEncountered", id, null)
 		palco._iniciar(MISSAO if mundo.progresso.completa(MISSAO) else "Clank")

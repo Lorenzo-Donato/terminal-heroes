@@ -57,6 +57,7 @@ func _jogar(idioma: String) -> void:
 	var leitura := {"missao": "first-boot", "objetivos": [true, true, true, true, false], "completa": false}
 	terminal.validacao.emit(leitura)
 	conferir(t.luz == 0, "boletim pendente")
+	conferir(not e.objetivo.intro.text.contains(Roteiro.rota(t.memoria)), "prólogo sem boletim de outra missão")
 	leitura.objetivos[4] = true
 	terminal.validacao.emit(leitura)
 	terminal.validacao.emit(leitura)
@@ -89,6 +90,11 @@ func _jogar(idioma: String) -> void:
 	await _campanha(e, t, idioma, arquivo)
 	_escuta(t, idioma)
 	await _ilhas(e, t)
+	var sul := e.terminal
+	e.abrir_terminal(Campanha.VIGIA, "pc-mina")
+	conferir(e.terminal == sul and e._bancadas.size() == 4, "limite preserva os quatro PTYs")
+	sul.sessao_encerrada.emit(0) # exit no Sul libera a quarta bancada
+	await _turno(e, t, arquivo)
 	e.queue_free()
 	await process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
@@ -162,6 +168,74 @@ func _revisao(e: Estacao, t: Teatro, idioma: String) -> void:
 	conferir(t.cena == ("chave.Iris" if idioma == "en" else "chave.Nix"), "reação do guardião da chave")
 	t.avancar(true)
 	conferir(Roteiro.diario(t.memoria, true).contains(t.memoria.vigilia), "diário guarda a chave")
+
+func _turno(e: Estacao, t: Teatro, arquivo: String) -> void:
+	var turno := t.rota.turno
+	var pista := PrimeirosPassos.diagnostico(2, {"arquivo-2": true, "leitura-2": true})
+	conferir(pista.contains("ls -1 boletim.txt mapa.txt"), "recuperar a lista quando há arquivos extras")
+	var inicio := e.jogador.position
+	await t.rota.viajar(TurnoPolar.TABERNA)
+	conferir(t.rota.no_refugio() and not e.objetivo.visible, "taberna sem painel sobreposto")
+	conferir(turno.dupla.Bruma.local != turno.dupla.Sol.local, "manhã em postos distintos")
+	await t.rota.viajar(TurnoPolar.MINA)
+	conferir(t.cena == "mina.chegada", "Sol e Kernel apresentam a mina")
+	t.avancar()
+	t.avancar()
+	conferir(e.roteador.no_terminal() and e.terminal.missao == Campanha.VIGIA, "escolha abre o CRT da mina")
+	var pc := e.terminal
+	pc.missao_aberta.emit({"objetivos": ["shell", "vigia"], "dicas": ["a", "b", "c", "d"], "validavel": true})
+	var leitura := {"missao": Campanha.VIGIA, "objetivos": [true, false], "completa": false, "sondas": {"aceso": false}}
+	pc.validacao.emit(leitura)
+	conferir(turno.frio() and e.objetivo.atual.text.contains("sleep 600"), "diagnóstico orienta o próximo comando")
+	leitura.sondas.aceso = true
+	pc.validacao.emit(leitura)
+	pc.validacao.emit(leitura)
+	conferir(turno.mina.calor and t.fila.count("mina.calor") == 1, "aquece uma vez sem tomar foco")
+	leitura.sondas.clear()
+	pc.validacao.emit(leitura)
+	conferir(not turno.quente() and not turno.frio() and t.fila.is_empty(), "leitura incerta cancela a reação")
+	leitura.sondas.aceso = true
+	leitura.objetivos[1] = true
+	leitura.checkpoint_pendente = true
+	pc.validacao.emit(leitura)
+	conferir(not e.progresso.completa(Campanha.VIGIA), "relatório aguarda checkpoint")
+	leitura.erase("checkpoint_pendente")
+	leitura.completa = true
+	pc.validacao.emit(leitura)
+	leitura.sondas.aceso = false
+	pc.validacao.emit(leitura)
+	conferir(turno.frio() and e.progresso.completa(Campanha.VIGIA), "processo expirado conserva conquista")
+	e.sair_do_terminal()
+	await process_frame
+	conferir(t.cena == Campanha.VIGIA, "relatório volta ao teatro")
+	t.avancar()
+	t.avancar()
+	conferir(e.interagir() == "pc-mina" and e.terminal == pc, "E retoma o processo sem abrir outra sessão")
+	e.sair_do_terminal()
+	t.invalidar(Campanha.VIGIA)
+	conferir(turno.terminal == null and not turno.frio(), "invalidação desliga a observação")
+	await t.rota.viajar(0)
+	conferir(inicio == e.jogador.position, "retorno exato à estação")
+	e.progresso.minutos = 1430
+	turno.avancar()
+	conferir(turno.ceu.color != Color.WHITE and e.progresso.minutos == 1440, "meia-noite muda o dia")
+	var sol: Pinguim = turno.dupla.Sol.ator
+	sol.position = turno.bases[TurnoPolar.MINA] + TurnoPolar.PORTA + Vector2(22, 0)
+	turno._andar("Sol", 0.1, true)
+	conferir(turno.dupla.Sol.local == TurnoPolar.TABERNA, "Sol atravessa a escada à noite")
+	turno._conversar(2, true)
+	conferir(turno.dupla.Bruma.nome.text == Roteiro.fala("mina.Bruma"), "conversa ambiente sem tomar controle")
+	await t.rota.viajar(TurnoPolar.TABERNA)
+	t.interagir("Bruma")
+	conferir(t.cena == "mina.cha", "visita abre chá com os dois")
+	t.avancar()
+	t.avancar()
+	conferir(not e.progresso.compartilhar_cha(), "um presente por dia")
+	var salvo := Progresso.carregar(arquivo)
+	conferir(salvo.historia.has("mina.cha"), "presente registrado no diário")
+	conferir(salvo.amizade_mina == 1 and salvo.minutos >= 1440 and not salvo.compartilhar_cha(), "amizade e calendário no save")
+	conferir(salvo.completa(Campanha.VIGIA) and salvo.historia.has(Campanha.VIGIA), "memória do turno no save")
+
 
 func _ilhas(e: Estacao, t: Teatro) -> void:
 	var posicao := e.jogador.position
