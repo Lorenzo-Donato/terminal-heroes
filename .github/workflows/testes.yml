@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Valida o schema dos manifestos de missão
         run: |
@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Instala o lizard e o Zig
         run: |
@@ -51,7 +51,7 @@ jobs:
         run: echo "ghostty=$(sed -n 's/^set(TH_GHOSTTY_COMMIT \([0-9a-f]*\).*/\1/p' libs/labd/CMakeLists.txt)" >> "$GITHUB_OUTPUT"
 
       - name: Cache do Zig (dependências da libghostty-vt)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/zig
           key: zig-0.17.1-deps-${{ steps.zig.outputs.ghostty }}
@@ -69,7 +69,7 @@ jobs:
 
       - name: Restaura a imagem do laboratório
         id: imagem-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/imagem-lab.tar
           key: lab-debian-${{ hashFiles('environments/lab-debian/**') }}-${{ steps.imagem.outputs.tag }}-${{ steps.imagem.outputs.mes }}
@@ -87,7 +87,7 @@ jobs:
       # do próprio Zig não bastava (ele recompilava mesmo com o cache restaurado).
       - name: Restaura a libghostty-vt compilada
         id: ghostty-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: build/_deps/ghostty-src/zig-out
           key: libghostty-vt-zig-0.17.1-release-baseline-${{ steps.zig.outputs.ghostty }}
@@ -101,7 +101,7 @@ jobs:
 
       - name: Guarda a libghostty-vt compilada
         if: steps.ghostty-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: build/_deps/ghostty-src/zig-out
           key: ${{ steps.ghostty-cache.outputs.cache-primary-key }}
@@ -124,7 +124,7 @@ jobs:
 
       - name: Guarda a imagem do laboratório
         if: steps.imagem-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/imagem-lab.tar
           key: ${{ steps.imagem-cache.outputs.cache-primary-key }}
@@ -162,7 +162,7 @@ jobs:
     env:
       GODOT_VERSAO: 4.7.2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Baixa a Godot
         run: |
