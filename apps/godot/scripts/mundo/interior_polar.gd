@@ -1,8 +1,5 @@
 class_name InteriorPolar
 extends Node2D
-## Os dois atlas do PixelLab têm 8 × 8 peças de 16 px.
-const MADEIRA := preload("res://assets/taberna.png")
-const PEDRA := preload("res://assets/mina.png")
 const BALCAO := preload("res://assets/tavern_counter.png")
 const MESA := preload("res://assets/tavern_table.png")
 const BANCADA := preload("res://assets/tavern_table_3.png")
@@ -16,40 +13,31 @@ var calor := false
 func montar(pedra: bool) -> void:
 	mina = pedra
 	z_index = -8
-	var fonte := TileSetAtlasSource.new()
-	fonte.texture = PEDRA if mina else MADEIRA
-	fonte.texture_region_size = Vector2i(16, 16)
-	var piso := TileMapLayer.new()
-	piso.tile_set = TileSet.new()
-	piso.tile_set.tile_size = Vector2i(16, 16)
-	piso.tile_set.add_source(fonte, 0)
-	for y in 8:
-		for x in 8:
-			fonte.create_tile(Vector2i(x, y))
-	for y in 26:
-		for x in 44:
-			var borda := x < 3 or x > 40 or y < 5 or y > 23
-			var peca := Vector2i(3 + x % 2, 2 + y % 2)
-			if borda:
-				peca = Vector2i(1 + x % 2, 6 + y % 2)
-			var variante := absi(hash(Vector2i(x, y))) % 4
-			var espelho := TileSetAtlasSource.TRANSFORM_FLIP_H if variante % 2 else 0
-			if variante > 1:
-				espelho |= TileSetAtlasSource.TRANSFORM_FLIP_V
-			piso.set_cell(Vector2i(x, y), 0, peca, espelho)
+	var tiles := GerenciadorTiles.carregar()
+	var mapa := planta(mina)
+	var piso := TerrenoEstacao.desenhar(mapa, tiles, false)
 	piso.z_index = -1
 	add_child(piso)
-	_barreira(Rect2(0, 0, 704, 84))
-	_barreira(Rect2(0, 384, 704, 32))
-	_barreira(Rect2(0, 0, 48, 416))
-	_barreira(Rect2(656, 0, 48, 416))
 	for x in [84, 620]:
-		_movel(BARRIL, Vector2(x, 102), 1.4)
-		_movel(RESERVA, Vector2(x, 344), 1.3)
+		_movel(BARRIL, Vector2(x, 102), 1.0)
+		_movel(RESERVA, Vector2(x, 344), 1.0)
 	for x in [160, 544]:
-		_movel(BANCADA if mina else MESA, Vector2(x, 276), 2)
+		_movel(BANCADA if mina else MESA, Vector2(x, 276), 1.0)
 		if not mina:
-			_movel(BALCAO, Vector2(x, 112), 2)
+			_movel(BALCAO, Vector2(x, 112), 1.5)
+
+
+static func planta(pedra: bool) -> Mapa:
+	var material := "mina" if pedra else "taberna"
+	var tamanho := TAMANHO / GerenciadorTiles.PECA
+	var mapa := Mapa.new(tamanho.x, tamanho.y, material)
+	for y in range(2, tamanho.y - 1):
+		for x in range(1, tamanho.x - 1):
+			var lateral := mini(x, tamanho.x - 1 - x)
+			var canto := lateral == 1 and y in [2, 11]
+			var pilar := pedra and lateral <= 2 and y in [5, 9]
+			mapa.definir(Vector2i(x, y), material, canto or pilar)
+	return mapa
 
 
 func _movel(textura: Texture2D, pes: Vector2, escala: float) -> void:
@@ -75,7 +63,7 @@ func _barreira(area: Rect2) -> void:
 func _draw() -> void:
 	var luz := Color("#ffbe66") if calor or not mina else Color("#76abc6")
 	draw_rect(Rect2(0, 0, 704, 80), Color("#071623ac"))
-	draw_rect(Rect2(48, 80, 608, 304), Color("#130e1b66"))
+	draw_rect(Rect2(32, 64, 640, 320), Color("#130e1b66"))
 	for x in [128, 320, 512]:
 		draw_rect(Rect2(x - 5, 13, 74, 54), Color("#171b2a"))
 		for i in 4:
@@ -84,7 +72,7 @@ func _draw() -> void:
 	for i in 3:
 		draw_rect(Rect2(304, 358 + 9 * i, 96, 4), Color("#997052"))
 	for x in [160, 544]:
-		draw_rect(Rect2(x - 42, 262, 84, 20), Color("#17142980"))
+		draw_rect(Rect2(x - 20, 269, 40, 10), Color("#17142980"))
 	if mina:
 		for y in range(164, 352, 18):
 			draw_rect(Rect2(286, y, 128, 6), Color("#36272b"))

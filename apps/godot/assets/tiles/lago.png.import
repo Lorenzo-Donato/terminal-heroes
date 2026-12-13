@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ccdye4rwv1lpo"
-path="res://.godot/imported/mina.png-8153b3a66efe12760124a150af2463b0.ctex"
+uid="uid://bq85brxy4mawk"
+path="res://.godot/imported/lago.png-44625f76e7611a09797c0e432bc77d21.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/mina.png"
-dest_files=["res://.godot/imported/mina.png-8153b3a66efe12760124a150af2463b0.ctex"]
+source_file="res://assets/tiles/lago.png"
+dest_files=["res://.godot/imported/lago.png-44625f76e7611a09797c0e432bc77d21.ctex"]
 
 [params]
 

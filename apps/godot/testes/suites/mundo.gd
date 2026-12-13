@@ -71,12 +71,17 @@ func _testar_tiles() -> void:
 		"litoral respeita o centro da terra e arredonda no vértice com três vizinhos de mar")
 	var t := GerenciadorTiles.carregar()
 	conferir(t == GerenciadorTiles.carregar(), "gerenciador em cache")
-	conferir(t.nomes.size() == 8, "8 tilesets")
+	for id in ["mina", "taberna", "lago", "campina", "margem"]:
+		conferir(t.fonte(id) >= 0, "atlas do PixelLab: " + id)
+	for pedra in [false, true]:
+		var sala := InteriorPolar.planta(pedra)
+		conferir(sala.andavel(Vector2i(10, 5)) and sala.andavel(Vector2i(11, 11)), "CRT e escada livres")
+		conferir(sala.e_alto(Vector2i(0, 5)) and sala.e_alto(Vector2i(10, 12)), "limites sólidos")
 	for nome in t.nomes:
 		var dados: Dictionary = t.dados["tilesets"][nome]
 		conferir(dados["blob"].size() == 47, "%s: as 47 máscaras do blob" % nome)
 		conferir(dados["cheio"].size() > 1 and dados["vazio"].size() > 1, "%s: variações giradas do cheio e do vazio" % nome)
-		conferir(not t.solido(nome, false), "%s: terreno baixo é chão" % nome)
+		conferir(t.solido(nome, false) == (nome == "margem"), "%s: semântica do terreno baixo" % nome)
 	conferir(t.tipo("deep-dark-blue", true) == "agua" and t.solido("deep-dark-blue", true), "mar é água e colide")
 	conferir(t.tipo("cold-blue-grey", true) == "parede", "bloco de aço é parede")
 	var c := Vector2i(5, 9)

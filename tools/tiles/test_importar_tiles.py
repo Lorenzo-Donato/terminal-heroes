@@ -109,6 +109,18 @@ class TestesImportar(unittest.TestCase):
             disco = json.loads((saida / "tilesets.json").read_text(encoding="utf-8"))
             self.assertEqual(disco, json.loads(json.dumps(tudo)))
 
+    def test_exportacao_em_dobro_preserva_mascaras_e_variacoes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pasta = Path(tmp)
+            arquivo = pasta / "madeira-godot-1.png"
+            folha = _folha_godot()
+            folha.save(arquivo)
+            original, dados, _ = it.importar_tileset(pasta)
+            folha.resize((768, 256), Image.Resampling.NEAREST).save(arquivo)
+            reduzido, manifesto, _ = it.importar_tileset(pasta)
+            self.assertEqual(dados, manifesto)
+            self.assertEqual(original.tobytes(), reduzido.tobytes())
+
     def test_folha_com_tamanho_errado(self):
         with tempfile.TemporaryDirectory() as tmp:
             pasta = Path(tmp, "x")

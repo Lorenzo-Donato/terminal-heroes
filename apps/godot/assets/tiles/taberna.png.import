@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c821jqfj2uypk"
-path="res://.godot/imported/taberna.png-784d2bad04492290306c8110b7fc23b1.ctex"
+uid="uid://de52ajb2olxpe"
+path="res://.godot/imported/taberna.png-9128539d89d400c385e2ba14fdddd296.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/taberna.png"
-dest_files=["res://.godot/imported/taberna.png-784d2bad04492290306c8110b7fc23b1.ctex"]
+source_file="res://assets/tiles/taberna.png"
+dest_files=["res://.godot/imported/taberna.png-9128539d89d400c385e2ba14fdddd296.ctex"]
 
 [params]
 
