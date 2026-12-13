@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <iostream>
 #include <map>
 #include <sstream>
@@ -326,6 +327,37 @@ void firstBoot(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& 
     lab.remover();
 }
 
+void rotaDosSinais(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
+    const auto m = manifesto("signal-route");
+    LaboratorioPodman lab(executor, terminais, {m.laboratorio, imagem, {}, m.host});
+    lab.criar();
+    const auto executar = [&](const std::string& conta, const std::string& linha) {
+        return lab.executar({conta, {"sh", "-c", linha}, {}, 20s}).codigo;
+    };
+    try {
+        th::missao::preparar(lab, m);
+        conferir(!completa(lab, m), "rota começa interrompida");
+        conferir(executar("penguin", "echo 24101 > ~/porta") == 0, "porta norte");
+        conferir(executar("visitante", "echo 24102 > ~/porta") == 0, "porta sul");
+        conferir(executar("visitante", "perl /srv/rota.pl") != 0, "sem o norte não há confirmação");
+        conferir(!completa(lab, m), "só as portas não bastam");
+        auto norte = std::async(std::launch::async, [&] {
+            return executar("penguin", "timeout 15 perl /srv/rota.pl > /tmp/rota-pronta");
+        });
+        conferir(executar("visitante", "timeout 10 sh -c 'until grep -q LISTEN /tmp/rota-pronta; do sleep .1; done' && perl /srv/rota.pl") == 0,
+                 "sul recebe a resposta");
+        conferir(norte.get() == 0 && completa(lab, m), "dois servidores e dois recibos");
+        executar("visitante", "echo 24101 > ~/porta");
+        conferir(!completa(lab, m), "porta alterada invalida a rota");
+        executar("visitante", "echo 24102 > ~/porta");
+        conferir(completa(lab, m), "recupera as portas com os recibos preservados");
+    } catch (...) {
+        lab.remover();
+        throw;
+    }
+    lab.remover();
+}
+
 void revisaoEmDupla(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
     const auto m = manifesto("two-penguin-review");
     LaboratorioPodman lab(executor, terminais, {m.laboratorio, imagem, {}, m.host});
@@ -408,7 +440,7 @@ int main(int argc, char** argv) {
         th::processo::AbridorPty terminais;
         th::teste::garantirImagem(executor);
         const std::map<std::string, decltype(&cenario)> atividades{
-            {"permission-gate", cenario}, {"first-boot", firstBoot}, {"two-penguin-review", revisaoEmDupla}};
+            {"permission-gate", cenario}, {"first-boot", firstBoot}, {"signal-route", rotaDosSinais}, {"two-penguin-review", revisaoEmDupla}};
         for (const auto& [nome, testar] : atividades) {
             if (so.empty() || so == nome) {
                 testar(executor, terminais);

@@ -1,0 +1,132 @@
+{
+  "versao": 1,
+  "nome": "signal-route",
+  "laboratorio": "th-signal-route",
+  "usuario": "penguin",
+  "host": "rota",
+  "titulo": "Rota dos Sinais",
+  "terminais": [
+    {
+      "id": "pc-norte",
+      "usuario": "penguin",
+      "papel": "Norte"
+    },
+    {
+      "id": "pc-sul",
+      "usuario": "visitante",
+      "papel": "Sul"
+    }
+  ],
+  "preparacao": [
+    {
+      "como": "root",
+      "comando": [
+        "tee",
+        "/srv/rota.pl"
+      ],
+      "entrada": "use strict;\nuse warnings;\nuse IO::Socket::INET;\n$| = 1;\nmy $north = $< == 1000;\nmy $home = $north ? '/home/penguin' : '/home/visitante';\nopen my $config, '<', \"$home/porta\" or die \"porta: $!\\n\";\nchomp(my $port = <$config>);\ndie \"porta: 24101 / 24102\\n\" unless $port =~ /^2410[12]$/;\nmy $local = '127.0.0.1';\nmy $server = IO::Socket::INET->new(LocalAddr => $local, LocalPort => $port,\n    Proto => 'tcp', Listen => 2, ReuseAddr => 1) or die \"TCP $port: $!\\n\";\nprint \"LISTEN $local:$port\\n\";\n$SIG{ALRM} = sub { die \"timeout\\n\" };\nalarm 180;\nsub connect_to {\n    my ($target) = @_;\n    return IO::Socket::INET->new(PeerAddr => $local, PeerPort => $target,\n        Proto => 'tcp', Timeout => 2) or die \"TCP $target: $!\\n\";\n}\nsub receive {\n    my ($expected) = @_;\n    my $peer = $server->accept or die \"accept: $!\\n\";\n    alarm 4;\n    my $data = '';\n    while (length($data) < length($expected)) {\n        my $n = sysread($peer, my $part, length($expected) - length($data));\n        die \"EOF\\n\" unless $n;\n        $data .= $part;\n    }\n    die \"protocol\\n\" unless $data eq $expected;\n    print \"RX $data\\n\";\n}\nif ($north) {\n    receive('NIX');\n    my $reply = connect_to(24102);\n    print $reply \"AURORA\";\n    close $reply or die \"TX: $!\\n\";\n} else {\n    my $request = connect_to(24101);\n    print $request \"NIX\";\n    close $request or die \"TX: $!\\n\";\n    receive('AURORA');\n}\nopen my $log, '>', \"$home/recibo\" or die \"recibo: $!\\n\";\nprint $log ($north ? \"RX NIX\\n\" : \"RX AURORA\\n\");\nclose $log or die \"recibo: $!\\n\";\nprint \"OK\\n\";\n"
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "tee",
+        "/home/penguin/porta"
+      ],
+      "entrada": "24102\n"
+    },
+    {
+      "como": "visitante",
+      "comando": [
+        "tee",
+        "/home/visitante/porta"
+      ],
+      "entrada": "24101\n"
+    }
+  ],
+  "objetivos": [
+    {
+      "texto": "Norte · Grave somente 24101 em ~/porta na conta penguin.",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": [
+            "cat",
+            "/home/penguin/porta"
+          ],
+          "espera": "sucesso",
+          "saida": "24101\n"
+        }
+      ]
+    },
+    {
+      "texto": "Sul · Grave somente 24102 em ~/porta na conta visitante.",
+      "verificacoes": [
+        {
+          "como": "visitante",
+          "comando": [
+            "cat",
+            "/home/visitante/porta"
+          ],
+          "espera": "sucesso",
+          "saida": "24102\n"
+        }
+      ]
+    },
+    {
+      "texto": "Norte · Receba NIX por TCP. Execute perl /srv/rota.pl primeiro no Norte e depois no Sul.",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": [
+            "cat",
+            "/home/penguin/recibo"
+          ],
+          "espera": "sucesso",
+          "saida": "RX NIX\n"
+        },
+        {
+          "como": "root",
+          "comando": [
+            "stat",
+            "-c",
+            "%U",
+            "/home/penguin/recibo"
+          ],
+          "espera": "sucesso",
+          "saida": "penguin\n"
+        }
+      ]
+    },
+    {
+      "texto": "Sul · Receba AURORA por TCP. Execute perl /srv/rota.pl primeiro no Norte e depois no Sul.",
+      "verificacoes": [
+        {
+          "como": "visitante",
+          "comando": [
+            "cat",
+            "/home/visitante/recibo"
+          ],
+          "espera": "sucesso",
+          "saida": "RX AURORA\n"
+        },
+        {
+          "como": "root",
+          "comando": [
+            "stat",
+            "-c",
+            "%U",
+            "/home/visitante/recibo"
+          ],
+          "espera": "sucesso",
+          "saida": "visitante\n"
+        }
+      ]
+    }
+  ],
+  "dicas": [
+    "Um endereço indica a máquina. A porta identifica o serviço. Confira cada arquivo porta com cat.",
+    "Norte precisa de 24101 e Sul de 24102. Uma porta ocupada pode indicar outro processo. Confira com ps -ef.",
+    "No Norte, use echo 24101 > ~/porta e perl /srv/rota.pl. Ao ver LISTEN, volte ao mapa.",
+    "No Sul, use echo 24102 > ~/porta e perl /srv/rota.pl. Se o Norte expirar, inicie os dois de novo."
+  ]
+}
