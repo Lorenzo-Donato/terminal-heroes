@@ -50,6 +50,8 @@ Cada ciclo termina numa versão jogável, com testes, documentação e o que fic
 
 Primeira demonstração em [The Silent Radio](a-living-station.md), com diagnóstico, leitura contínua, recuperação, recaída e explicação pós-missão.
 
+- [x] Simular esbarrões, falhas de leitura e interrupções de diálogos em processos Godot isolados. Ver [execução e limites](teatro.md#ensaios-de-caos).
+- [x] Ligar o estado do rádio e a memória da oficina a um plantão opcional.
 - [ ] Who Am I? como experiência de referência na engine nova
 - [ ] Portas, máquinas, luzes, alarmes e equipamentos reutilizáveis, com estados operacional, degradado, indisponível e recuperável
 - [ ] Recuperação como mecânica: apagar uma configuração quebra o equipamento, e o jogador investiga e restaura

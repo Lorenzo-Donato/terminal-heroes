@@ -243,7 +243,8 @@ func interagir(id: String) -> bool:
 		fila.erase("kernel.lume")
 		_iniciar("kernel.lume")
 	else:
-		_iniciar(Roteiro.encontro(id, memoria))
+		var ativo := mundo._radio.observador.equipamento.estado == EstadoEquipamento.Estado.OPERACIONAL
+		_iniciar(Roteiro.encontro(id, memoria, ativo))
 	return true
 
 
@@ -413,11 +414,11 @@ func _iniciar(id: String) -> void:
 
 func _opcoes() -> Array:
 	if cena == "Vera" and not memoria.has(cena):
-		return ["Mira", "Pax"]
+		return Roteiro.ESCOLHAS[cena]
 	if cena == "TUX-01":
 		return [Roteiro.fala("computador"), "Linux", Roteiro.fala("servidor")]
-	if cena == "vigilia":
-		return ["Nix", "Iris"]
+	if cena == "vigilia" or (cena == "escuta" and pagina == 1):
+		return Roteiro.ESCOLHAS[cena]
 	if cena == "silent-radio" and pagina == 2:
 		return [Roteiro.fala("ouvir"), Roteiro.fala("apoiar")]
 	if cena == "Iris":
@@ -455,6 +456,8 @@ func _mostrar() -> void:
 	var linha: Array = Roteiro.CENAS[cena][pagina]
 	_ultima = linha[0]
 	var texto := Roteiro.fala(linha[1])
+	if cena == "escuta" and pagina == 0 and memoria.has("kernel.lume"):
+		texto = Roteiro.fala("escuta.lume")
 	if cena == "Iris":
 		texto += "\n" + Roteiro.fala("conectar")
 		if memoria.has("carta"):
@@ -535,7 +538,7 @@ func avancar(cancelar := false) -> void:
 	var final := cena
 	var opcoes := _opcoes()
 	if not cancelar and not memoria.has(cena):
-		var amigo := str(opcoes[escolha]) if cena in ["Vera", "vigilia"] else _ultima
+		var amigo := str(opcoes[escolha]) if cena in Roteiro.ESCOLHAS else _ultima
 		if cena == "carta":
 			amigo = "Nix"
 		if cena == "silent-radio":
@@ -579,7 +582,7 @@ func _registrar(amigo: String) -> bool:
 	if not mundo.progresso.salvar():
 		memoria.erase(cena)
 		return false
-	if cena in ["Vera", "vigilia", "silent-radio"]:
+	if cena in Roteiro.ESCOLHAS or cena == "silent-radio":
 		evento.emit(&"NarrativeDecisionMade", cena, amigo)
 	if cena.begins_with("rota."):
 		_reunir(false)
@@ -587,6 +590,8 @@ func _registrar(amigo: String) -> bool:
 		_agendar("registro." + amigo)
 	if cena == "vigilia":
 		_agendar("chave." + amigo)
+	if cena == "escuta":
+		_agendar("escuta." + amigo)
 	if cena in ["carta", Campanha.REVISAO]:
 		_verificar_vigilia()
 	if cena == "kernel.lume":

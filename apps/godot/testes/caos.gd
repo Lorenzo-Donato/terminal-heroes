@@ -95,6 +95,7 @@ func _ruido(t: Teatro) -> void:
 
 func _passeio(t: Teatro) -> void:
 	var e := t.mundo
+	var radio := e._radio.observador.equipamento
 	var nomes := ["Vera", "Pax", "Mira", "Nix", "Kernel", "TUX-01"]
 	for i in 240:
 		passo = i + 1
@@ -103,8 +104,9 @@ func _passeio(t: Teatro) -> void:
 		if historico.size() > 8:
 			historico.remove_at(0)
 		if acao < 3:
-			e._radio.observador.equipamento.definir(rng.randi_range(0, 4))
+			radio.observar(acao != 0, acao == 2)
 		elif acao == 3:
+			radio.definir(EstadoEquipamento.Estado.DESCONHECIDO)
 			t.invalidar()
 		elif acao == 4:
 			t.validar("first-boot", {"objetivos": [true, true, true, true, rng.randf() > 0.5]})
@@ -119,6 +121,7 @@ func _passeio(t: Teatro) -> void:
 		if e.roteador.no_terminal():
 			e.sair_do_terminal()
 		await process_frame
+		_exigir(not t.fila.has("retorno") or radio.estado == EstadoEquipamento.Estado.OPERACIONAL, "retorno obsoleto")
 		_exigir(t.cena.is_empty() == e.jogador.controlado, "controle e diálogo divergem")
 		_exigir(not t.fila.has(t.cena), "cena duplicada")
 		_exigir(t.luz == 1 or not t.fila.has("sinal"), "reparo obsoleto")

@@ -44,3 +44,35 @@ A oficina ocupa a entrada de Bootstead, junto ao CRT. Em **Novo jogo → The Fir
 3. No prólogo, leia `cat /srv/kernel.log`. Grave o valor de CALL em `~/turno.txt` com uma quebra de linha. O chamado aparece no CRT e a cena aguarda a saída do terminal. Volte a Kernel, tome chá, abra o diário com Ctrl+Shift+J e recarregue o save. A caneca e o disquete devem ser lembrados uma vez. Depois da cena da Rota dos Sinais, volte para a conversa sobre as portas.
 
 O manifesto mantém cinco objetivos. A sonda extra verifica o conteúdo da resposta, sem exigir um comando específico ou provar que o arquivo foi lido. O registro é ficcional. Nenhum processo persistente ou acesso de rede foi adicionado. Em checkpoints anteriores sem o arquivo, a sonda de leitura habilita a pista do rótulo após uma validação. Recompile o labd para carregar o manifesto. A memória usa os IDs de cena no save existente e não substitui a validação atual.
+
+
+## Dois toques
+
+1. Conclua a conversa sobre LUME ou acompanhe com Iris o retorno e a nova queda do rádio. O diário passa a convidar para o plantão. A primeira rota dispensa provocar uma falha.
+2. Com o rádio operacional, visite Kernel com **E**. Após uma falha, a primeira leitura nominal indica recuperação. A segunda confirma o sinal. A batida às 03:17 é ficcional.
+3. Escolha Kernel ou Iris com as setas. O plantão fica registrado em `historia.escuta`. Cancelar antes da escolha permite tentar de novo. Se interromper a resposta, procure Kernel para retomá-la, mesmo sem sinal. A lembrança não restaura o equipamento.
+4. No prólogo, cancele a conversa automática do disquete e repita a validação. O diálogo continua fechado. **E** em Kernel recupera a conversa enquanto a chamada estiver confirmada.
+
+## Ensaios de caos
+
+Depois de importar o projeto, rode na raiz `python3 tools/ci/caos.py ./godot`. Passe as sementes depois do executável para reproduzir, por exemplo `python3 tools/ci/caos.py ./godot 17`. O CI usa seis sementes em pares de processos. Cada processo usa 60 Hz, som desligado e save temporário próprio. A falha mostra a semente, o passo e as oito ações mais recentes.
+
+- **Esbarrão** começa com um pixel de sobreposição e corre por 60 quadros contra um morador. O corpo em repouso mantém a posição e ainda aceita movimento intencional.
+- **Ruído** repete uma validação após cancelar o diálogo e injeta uma sonda inválida.
+- **Passeio** intercala 240 ações entre visitas, escolhas, cancelamentos, degradação da portadora, reparos e desconexões. Verifica foco, recompensas, fila e memória relida do disco. A aproximação nas visitas é por reposicionamento. O ensaio de contato usa a física real.
+
+Os ensaios injetam observações na fronteira do jogo. A integração Linux continua coberta pelos testes do labd. A semente 17 reproduziu deslocamento e retomada indevida de diálogo antes das correções.
+
+## Revisão estrutural
+
+Rode `python3 tools/ci/acoplamento.py` para ver Ce (outras classes referenciadas) e Ca (classes que referenciam esta). A aproximação conta nomes globais nos scripts de produção. Ignora comentários, strings e atributos, sem resolver chamadas dinâmicas, sinais ou dependências de cenas. O CI limita Ce e bloqueia novos pares de referências recíprocas. Ciclos indiretos continuam fora dessa verificação.
+
+| Indicador | Antes | Depois |
+|---|---:|---:|
+| Estacao · Ce / Ca | 33 / 4 | 31 / 2 |
+| Teatro · Ce / Ca | 16 / 3 | 16 / 2 |
+| Pares recíprocos diretos | 12 | 9 |
+| Complexidade de Estacao._ao_validar | 14 | 10 |
+| Complexidade de Teatro.avancar | 15 | 10 |
+
+Estacao continua concentrando composição e bancadas. TerminalVivo reúne sessão e apresentação. Configuracoes tem 21 consumidores diretos. Ao tocar nessas áreas, priorizar a separação do ciclo dos terminais e a redução de acessos globais. As escolhas de personagem compartilham um catálogo entre diálogo e carregamento do save para evitar divergências de nomes e ordem.
