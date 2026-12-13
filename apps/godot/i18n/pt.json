@@ -1,5 +1,7 @@
 {
   "teatro": {
+    "brain.aguardar": "Ainda preciso conferir o laboratório. Peça outra pista em instantes.",
+    "brain.ajuda": "Pista do terminal",
     "mina.lembranca": "Uma caneca azul de Bruma. Sempre há um terceiro lugar à mesa.",
     "mina.Bruma": "Sol, trouxe chá.",
     "mina.Sol": "Três canecas? ♥",

@@ -1,5 +1,7 @@
 {
   "teatro": {
+    "brain.aguardar": "I still need to check the lab. Ask me again in a moment.",
+    "brain.ajuda": "Terminal hint",
     "mina.lembranca": "A blue mug from Bruma. There is always a third seat at the table.",
     "mina.Bruma": "Tea, Sol?",
     "mina.Sol": "Three mugs? ♥",

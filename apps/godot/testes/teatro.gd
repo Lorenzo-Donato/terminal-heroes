@@ -54,6 +54,7 @@ func _jogar(idioma: String) -> void:
 	conferir(e.roteador.no_terminal() and e.terminal.missao == "first-boot", "Kernel abre o CRT")
 	var terminal := e.terminal
 	terminal.missao_aberta.emit({"objetivos": ["a", "b", "c", "d", "e"], "validavel": true})
+	_dica_compartilhada(e, t)
 	var leitura := {"missao": "first-boot", "objetivos": [true, true, true, true, false], "completa": false}
 	terminal.validacao.emit(leitura)
 	conferir(t.luz == 0, "boletim pendente")
@@ -92,7 +93,7 @@ func _jogar(idioma: String) -> void:
 	await _ilhas(e, t)
 	var sul := e.terminal
 	e.abrir_terminal(Campanha.VIGIA, "pc-mina")
-	conferir(e.terminal == sul and e._bancadas.size() == 4, "limite preserva os quatro PTYs")
+	conferir(e.terminal == sul and e.brain.bancadas.size() == 4, "limite preserva os quatro PTYs")
 	sul.sessao_encerrada.emit(0) # exit no Sul libera a quarta bancada
 	await _turno(e, t, arquivo)
 	e.queue_free()
@@ -213,7 +214,7 @@ func _turno(e: Estacao, t: Teatro, arquivo: String) -> void:
 	conferir(e.interagir() == "pc-mina" and e.terminal == pc, "E retoma o processo sem abrir outra sessão")
 	e.sair_do_terminal()
 	t.invalidar(Campanha.VIGIA)
-	conferir(turno.terminal == null and not turno.frio(), "invalidação desliga a observação")
+	conferir(e.brain.objetivos(Campanha.VIGIA).is_empty() and not turno.frio(), "invalidação desliga a observação")
 	await t.rota.viajar(0)
 	conferir(inicio == e.jogador.position, "retorno exato à estação")
 	e.progresso.minutos = 1430
@@ -243,7 +244,7 @@ func _ilhas(e: Estacao, t: Teatro) -> void:
 	conferir(t.cena == "Clank" and t.rota.local == 1, "cena de desembarque")
 	t.avancar()
 	conferir(e.interagir() == "pc-norte", "PC do Norte acessível")
-	t.validar(RotaSinais.MISSAO, {"objetivos": [true, false, false, false]})
+	t.mundo.brain.projetar(RotaSinais.MISSAO, {"objetivos": [true, false, false, false]})
 	conferir(t.rota.monitores[1].nome.text.ends_with("24101"), "porta pronta sem recibo")
 	var norte := e.terminal
 	e.sair_do_terminal()
@@ -251,7 +252,7 @@ func _ilhas(e: Estacao, t: Teatro) -> void:
 	conferir(e.interagir() == "pc-sul", "PC do Sul acessível")
 	conferir(e.terminal != norte and e.terminal.missao == norte.missao, "dois terminais no mesmo laboratório")
 	conferir(t.rota.monitores[2].nome.text.ends_with("!"), "Sul herda a leitura do Norte")
-	t.validar(RotaSinais.MISSAO, {"objetivos": [true, true, true, true]})
+	t.mundo.brain.projetar(RotaSinais.MISSAO, {"objetivos": [true, true, true, true]})
 	for pc in t.rota.monitores.values():
 		conferir(pc.nome.text.ends_with("RX"), "recibo em ambas as ilhas")
 	t.invalidar()
@@ -259,6 +260,25 @@ func _ilhas(e: Estacao, t: Teatro) -> void:
 	e.sair_do_terminal()
 	await t.rota.viajar()
 	conferir(e.jogador.position == posicao and t.rota.local == 0 and not t.rota.viajando, "volta à estação")
+
+
+func _dica_compartilhada(e: Estacao, t: Teatro) -> void:
+	e.sair_do_terminal()
+	t.interagir("Kernel")
+	t.escolher(1)
+	var pagina := e.fala_visivel()
+	var tecla := InputEventKey.new()
+	tecla.pressed = true
+	tecla.keycode = KEY_F1
+	e._input(tecla)
+	var estudo := e.brain.estudo(PrimeirosPassos.MISSAO)
+	conferir(e._caixa.lendo_dica and estudo.dicas_lidas == 1 and e.fala_visivel().contains(estudo.dica), "Kernel oferece a pista do CRT")
+	e.fechar_fala(true)
+	conferir(e.fala_visivel() == pagina and t.escolha == 1, "fecha ajuda preservando a escolha")
+	t.avancar(true)
+	e.abrir_terminal(PrimeirosPassos.MISSAO)
+	e.mostrar_dica()
+	conferir(estudo.dicas_lidas == 2, "terminal continua a dica de Kernel")
 
 
 func _oficina(t: Teatro, arquivo: String) -> void:
@@ -279,14 +299,14 @@ func _oficina(t: Teatro, arquivo: String) -> void:
 	t.mundo.objetivo._orientar(estudo, t.mundo.progresso, false)
 	conferir(t.mundo.objetivo.atual.text.contains("CALL=LUME"), "rótulo em checkpoints antigos")
 	var leitura := {"objetivos": [true, true, true, true, false], "sondas": {"turno": true}}
-	t.validar("first-boot", leitura)
-	t.validar("first-boot", leitura)
+	t.mundo.brain.projetar("first-boot", leitura)
+	t.mundo.brain.projetar("first-boot", leitura)
 	conferir(t.fila.count("kernel.lume") == 1 and t.oficina.chamada, "um chamado por leitura")
 	leitura.sondas.turno = false
-	t.validar("first-boot", leitura)
+	t.mundo.brain.projetar("first-boot", leitura)
 	conferir(not t.oficina.chamada and t.fila.is_empty(), "sonda muda sem trocar objetivos")
 	leitura.sondas.turno = true
-	t.validar("first-boot", leitura)
+	t.mundo.brain.projetar("first-boot", leitura)
 	t._proxima()
 	conferir(t.cena == "kernel.lume", "revela o indicativo")
 	t.avancar()
@@ -360,19 +380,19 @@ func _credencial(e: Estacao, t: Teatro) -> void:
 func _indice(e: Estacao, t: Teatro) -> void:
 	var id := Campanha.MANUAL
 	var leitura := {"objetivos": [true, false, false]}
-	t.validar(id, leitura)
+	t.mundo.brain.projetar(id, leitura)
 	conferir(not t.indice_mira.visible, "código sozinho não confirma o índice")
 	leitura.objetivos[2] = true
-	t.validar(id, leitura)
+	t.mundo.brain.projetar(id, leitura)
 	conferir(t.indice_mira.visible and t.cena.is_empty(), "ficha no mapa sem interromper o jogador")
 	t.interagir("Mira")
 	conferir(e.fala_visivel() == Roteiro.fala("indice.mira"), "Mira reage ao índice confirmado")
 	t.avancar(true)
 	leitura.observados = [true, true, false]
-	t.validar(id, leitura)
+	t.mundo.brain.projetar(id, leitura)
 	conferir(not t.indice_mira.visible, "leitura inconclusiva recolhe ficha provisória")
 	leitura.erase("observados")
-	t.validar(id, leitura)
+	t.mundo.brain.projetar(id, leitura)
 	conferir(t.indice_mira.visible, "readquirir leitura devolve ficha")
 	t.invalidar(id)
 	conferir(not t.indice_mira.visible, "desconexão limpa a ficha provisória")

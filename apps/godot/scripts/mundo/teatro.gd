@@ -25,7 +25,6 @@ var farol: Label
 var indice_mira: Label
 var luz := -1
 var lampada := Polygon2D.new()
-var _leituras := {}
 var _iniciadas := {}
 var _ultima := ""
 var _sons := SonsEstacao.new()
@@ -44,6 +43,8 @@ func instalar(estacao: Estacao) -> void:
 	_montar()
 	rota.instalar(self)
 	atlas.instalar(mundo, camera, faixa)
+	mundo.brain.mudou.connect(_reagir)
+	mundo.brain.expirou.connect(_expirar)
 	mundo._radio.evento.connect(observar)
 	mundo._aurora_brain.mudou.connect(_aurora)
 	mundo._radio.observador.equipamento.mudou.connect(_estado_radio)
@@ -201,7 +202,7 @@ func _atualizar_hud() -> void:
 
 func _titulo_crt(id: String) -> String:
 	var titulo := TraducoesMissao.titulo(id, Campanha.TITULOS.get(id, id))
-	var lidas: Array = _leituras.get(id, [])
+	var lidas: Array = mundo.brain.objetivos(id)
 	if id != Campanha.IDENTIDADE or lidas.is_empty():
 		return titulo
 	return titulo + " · " + (Roteiro.fala("credencial.incerta") if lidas.has(null) else "%d/3" % lidas.count(true))
@@ -212,7 +213,7 @@ func credencial(missao: String) -> String:
 		return Roteiro.fala("credencial.arquivo")
 	if missao != Campanha.IDENTIDADE:
 		return ""
-	var lidas: Array = _leituras.get(missao, [])
+	var lidas: Array = mundo.brain.objetivos(missao)
 	if lidas.is_empty() or lidas[0] == null:
 		return Roteiro.fala("credencial.sem-leitura")
 	if lidas[0]:
@@ -285,21 +286,25 @@ func interagir(id: String) -> bool:
 
 
 func iniciou(id: String, pc: String) -> void:
-	if id == Campanha.VIGIA:
-		rota.turno.acompanhar(mundo._bancadas[pc].terminal)
-	if id == PrimeirosPassos.MISSAO:
-		var terminal := mundo._bancadas[pc].terminal
-		if not terminal.falha.is_connected(_falha_boletim):
-			terminal.falha.connect(_falha_boletim)
 	if not _iniciadas.has(pc) or _iniciadas[pc] != id:
 		_iniciadas[pc] = id
 		evento.emit(&"MissionStarted", id, pc)
 	_atualizar_hud()
 
 
-func _falha_boletim(_motivo: String) -> void:
-	_leituras.erase(PrimeirosPassos.MISSAO)
-	_indicar(-1)
+func _expirar(id: String) -> void:
+	if id == Campanha.VIGIA:
+		rota.turno.observar({})
+	elif id == PrimeirosPassos.MISSAO:
+		_indicar(-1)
+	elif id == Campanha.MANUAL:
+		_atualizar_indice()
+	elif id == Campanha.IDENTIDADE:
+		_atualizar_hud()
+	elif id == Campanha.LINUX:
+		atlas.observar([])
+	elif id == RotaSinais.MISSAO:
+		rota.observar([])
 
 
 func concluiu(id: String) -> void:
@@ -350,19 +355,11 @@ func observar(e: EventosMissao.Evento) -> void:
 				_agendar("queda")
 
 
-func validar(id: String, estado: Dictionary) -> void:
+func _reagir(id: String, valores: Array, sondas: Dictionary) -> void:
 	if id == Campanha.VIGIA:
-		rota.turno.observar(estado.get("sondas", {}))
-	var valores: Array = estado.objetivos.duplicate()
-	for i in valores.size():
-		if estado.has("observados") and not estado.observados[i]:
-			valores[i] = null
+		rota.turno.observar(sondas)
 	if id == PrimeirosPassos.MISSAO:
-		var sondas: Variant = estado.get("sondas")
-		oficina.responder(sondas is Dictionary and sondas.get("turno") == true)
-	if _leituras.get(id) == valores:
-		return
-	_leituras[id] = valores
+		oficina.responder(sondas.get("turno") == true)
 	evento.emit(&"LaboratoryStateChanged", id, valores)
 	if id == Campanha.IDENTIDADE:
 		_atualizar_hud()
@@ -378,16 +375,12 @@ func validar(id: String, estado: Dictionary) -> void:
 
 func encerrar(t: TerminalVivo) -> void:
 	_iniciadas.erase(t.identidade)
-	if t.missao in [Campanha.VIGIA, Campanha.LINUX, Campanha.IDENTIDADE, Campanha.MANUAL]:
-		invalidar(t.missao)
-	if t.missao == PrimeirosPassos.MISSAO:
-		_leituras.erase(t.missao)
-		_indicar(-1)
 
 
 func invalidar(id := "") -> void:
+	mundo.brain.esquecer(id)
 	if id.is_empty() or id == Campanha.VIGIA:
-		rota.turno.desligar()
+		rota.turno.observar({})
 	if id.is_empty() or id == Campanha.LINUX:
 		atlas.observar([])
 	if id.is_empty() or id == RotaSinais.MISSAO:
@@ -402,12 +395,10 @@ func invalidar(id := "") -> void:
 		fila.erase("queda")
 	if id.is_empty():
 		fila.erase("amostra")
-		_leituras.clear()
 		_iniciadas.clear()
 		fila.erase("retorno")
 		fila.erase("queda")
 	else:
-		_leituras.erase(id)
 		fila.erase(id)
 	if id.is_empty() or id == Campanha.IDENTIDADE:
 		_atualizar_hud()
@@ -418,7 +409,7 @@ func invalidar(id := "") -> void:
 
 
 func _indice_conferido() -> bool:
-	var lidas: Array = _leituras.get(Campanha.MANUAL, [])
+	var lidas: Array = mundo.brain.objetivos(Campanha.MANUAL)
 	return lidas.size() == 3 and lidas[0] == true and lidas[2] == true
 
 
@@ -434,7 +425,7 @@ func _atualizar_indice() -> void:
 func _indicar(valor: int) -> void:
 	luz = valor
 	oficina.iluminar(valor)
-	if valor < 0 and not _leituras.has(PrimeirosPassos.MISSAO):
+	if valor < 0 and mundo.brain.objetivos(PrimeirosPassos.MISSAO).is_empty():
 		oficina.responder(false)
 	farol.text = [Roteiro.fala("farol_incerto"), Roteiro.fala("farol_apagado"), Roteiro.fala("farol_ativo")][valor + 1]
 	farol.modulate = [Color.LIGHT_GRAY, Color.SALMON, Color.AQUAMARINE][valor + 1]
@@ -518,6 +509,8 @@ func tratar(tecla: InputEvent) -> bool:
 		return true
 	if not mundo._caixa.visible or not tecla.is_pressed() or tecla.is_echo():
 		return false
+	if mundo._caixa.lendo_dica:
+		return false
 	if tecla.is_action("ui_left"):
 		return escolher(-1)
 	if tecla.is_action("ui_right"):
@@ -561,7 +554,8 @@ func _mostrar() -> void:
 	var titulo := "%s   ·   %d/%d" % [_ultima, pagina + 1, Roteiro.CENAS[cena].size()]
 	if vinculo > 0:
 		titulo += "   ♥ %d" % vinculo
-	mundo._caixa.apresentar(titulo, texto)
+	var conversa := cena == _ultima or cena.begins_with("rota.") or (cena.begins_with("mina.") and _ultima in ["Sol", "Bruma"])
+	mundo._caixa.apresentar(titulo, texto, _ultima if conversa else "")
 	mundo._caixa.retrato(elenco.get(_ultima))
 	mundo._caixa.opcoes(_opcoes(), escolha)
 	_focar()

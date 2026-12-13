@@ -15,9 +15,6 @@ var mina: InteriorPolar
 var crt: Objeto
 var bases := {}
 var dupla := {}
-var terminal: TerminalVivo
-var restante := 0.0
-var sem_leitura := 0.0
 var encontro := 0.0
 
 
@@ -165,7 +162,6 @@ func _physics_process(delta: float) -> void:
 		if relogio >= 5.0:
 			relogio -= 5.0
 			avancar()
-	_monitorar(delta)
 
 
 func avancar() -> void:
@@ -182,34 +178,7 @@ func _luz() -> void:
 	ceu.color = Color("#838ec2").lerp(Color.WHITE, sol)
 
 
-func acompanhar(t: TerminalVivo) -> void:
-	terminal = t
-	if not t.falha.is_connected(desligar):
-		t.falha.connect(desligar)
-	restante = 4.0
-	sem_leitura = 0.0
-
-
-func desligar(_motivo := "") -> void:
-	terminal = null
-	observar({})
-
-
-func _monitorar(delta: float) -> void:
-	if not is_instance_valid(terminal) or terminal.sessao <= 0:
-		return
-	restante -= delta
-	sem_leitura += delta
-	if sem_leitura > 12.0:
-		aquecedor.definir(EstadoEquipamento.Estado.DESCONHECIDO)
-	if restante <= 0:
-		restante = 4.0
-		terminal.validar()
-
-
 func observar(sondas: Variant) -> void:
-	sem_leitura = 0.0
-	restante = 4.0
 	if not sondas is Dictionary or not sondas.get("aceso") is bool:
 		aquecedor.definir(EstadoEquipamento.Estado.DESCONHECIDO)
 	elif sondas.aceso:

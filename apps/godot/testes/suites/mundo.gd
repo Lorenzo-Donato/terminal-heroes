@@ -9,6 +9,7 @@ func executar(raiz: Window) -> int:
 	_testar_roteador()
 	_testar_aviso(raiz)
 	_testar_estado_objetivos()
+	_testar_penguin_brain()
 	_testar_diagnostico_tempestade()
 	_testar_diagnosticos_primeiro_voo()
 	_testar_handbook()
@@ -210,6 +211,56 @@ func _testar_aviso(raiz: Window) -> void:
 	aviso._process(Aviso.DURACAO + 0.01)
 	conferir(not aviso.visible and not aviso.ocupado(), "aviso: fila vazia, some")
 	aviso.free()
+
+
+func _testar_penguin_brain() -> void:
+	var brain := PenguinBrain.new()
+	var pc := TerminalVivo.new()
+	pc.missao = Campanha.VIGIA
+	pc.identidade = "pc-mina"
+	pc.sessao = 51
+	var b := brain.registrar(pc)
+	var dados := {"objetivos": ["a", "b"], "validavel": true}
+	brain.abrir(b, dados)
+	conferir(brain.consultar("Sol") and not brain.consultar("Aurora"), "consulta restrita ao parceiro")
+	conferir(brain.apoio("Bruma") == b.estudo and brain.apoio("visitante") == null, "parceiros compartilham o estudo")
+	var mudancas := []
+	brain.mudou.connect(func(_m: String, v: Array, _s: Dictionary) -> void: mudancas.append(v))
+	var leitura := {"missao": pc.missao, "sessao": 51, "objetivos": [true, false],
+		"observados": [true, true], "sondas": {"aceso": false}, "completa": false}
+	for erro in [{"sessao": 50}, {"missao": Campanha.RADIO}, {"observados": [false]}]:
+		conferir(not brain.receber(b, leitura.merged(erro, true)), "rejeita leitura indevida")
+	brain.receber(b, leitura)
+	brain.receber(b, leitura)
+	leitura.sondas.aceso = true
+	brain.receber(b, leitura)
+	leitura.observados[0] = false
+	brain.receber(b, leitura)
+	conferir(mudancas == [[true, false], [true, false], [null, false]], "distingue sonda, repetição e incerteza")
+	mudancas.back()[1] = true
+	conferir(brain.objetivos(pc.missao) == [null, false], "ouvintes não alteram a leitura")
+	b.estudo.objetivos.atualizar([true, true], [])
+	conferir(brain.dica("Bruma") == Roteiro.fala("brain.aguardar"), "não garante sucesso com leitura inconclusiva")
+	brain.atualizar(12.1)
+	conferir(brain.objetivos(pc.missao).is_empty(), "vigia sem confirmação expira")
+	brain.invalidar()
+	conferir(not brain.receber(b, leitura) and not brain.consultar("Sol"), "descarta retorno após desconexão")
+	pc.sessao = 52
+	brain.abrir(b, dados)
+	leitura.sessao = 52
+	conferir(brain.receber(b, leitura), "aceita nova sessão")
+	var outro := TerminalVivo.new()
+	outro.missao = pc.missao
+	outro.identidade = "outro"
+	outro.sessao = 53
+	var outro_pc := brain.registrar(outro)
+	brain.abrir(outro_pc, dados)
+	brain.encerrar(outro_pc)
+	conferir(b.estudo == outro_pc.estudo and not brain.objetivos(pc.missao).is_empty(), "fechar um PC preserva a leitura do par")
+	outro.free()
+	brain.encerrar(b)
+	conferir(not brain.receber(b, leitura) and brain.objetivos(pc.missao).is_empty(), "bancada encerrada")
+	pc.free()
 
 
 func _testar_estado_objetivos() -> void:

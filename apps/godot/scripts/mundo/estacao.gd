@@ -11,9 +11,7 @@ const INTERFACE_TERMINAL := preload("res://cenas/estacao/interface_terminal.tscn
 const CENA_TERMINAL := preload("res://cenas/terminal.tscn")
 ## No modo purista, F1 reserva espaço para o painel por este tempo.
 const ESPIAR_SEGUNDOS := 10.0
-## Espera depois de um Enter antes de conferir os objetivos (o comando precisa terminar).
-const ESPERA_VALIDAR := 0.4
-
+const Bancada := PenguinBrain.Bancada
 const REVISAO := Campanha.REVISAO
 const BANCADAS_REVISAO := ["pc-edicao", "pc-revisao"]
 const TITULO_REVISAO := Campanha.TITULO_REVISAO
@@ -39,15 +37,7 @@ var _aurora_brain := AuroraBrain.new()
 ## Coisas com que se interage: nome, ponto (centro da célula) e dica.
 var interativos: Array[Dictionary] = []
 var roteador := RoteadorEntrada.new()
-class Bancada:
-	var terminal: TerminalVivo
-	var contexto: Dictionary = {}
-	var estudo: ContextoPedagogico
-	var validar_em := -1.0
-	var troca_pendente := ""
-
-var _bancadas: Dictionary[String, Bancada] = {}
-var _estudos: Dictionary[String, ContextoPedagogico] = {}
+var brain := PenguinBrain.new()
 var _bancada: Bancada
 ## O terminal selecionado. As demais bancadas continuam com suas sessões no mesmo labd.
 var terminal: TerminalVivo:
@@ -117,11 +107,14 @@ func _ready() -> void:
 	_cliente_labd.campanha = progresso.campanha
 	_cliente_labd.progresso_da_campanha = progresso
 	_cliente_labd.mensagem_recebida.connect(_ao_receber_labd)
-	_cliente_labd.desconectado.connect(func(_motivo: String) -> void: _finalizar_reinicio())
+	_cliente_labd.desconectado.connect(func(_motivo: String) -> void:
+		brain.invalidar()
+		_aurora_brain.reiniciar()
+		_finalizar_reinicio())
 	add_child(_cliente_labd)
 	_aurora_brain.pinguim = aurora
 	_aurora_brain.jogador = jogador
-	_aurora_brain.cliente = _cliente_labd
+	_aurora_brain.brain = brain
 	_aurora_brain.missao = REVISAO
 	_aurora_brain.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_aurora_brain)
@@ -166,11 +159,7 @@ func celula_de(ponto: Vector2) -> Vector2i:
 
 
 func _process(delta: float) -> void:
-	for bancada in _bancadas.values():
-		if bancada.validar_em >= 0.0:
-			bancada.validar_em -= delta
-			if bancada.validar_em < 0.0 and bancada.terminal.missao != _reiniciando:
-				bancada.terminal.validar()
+	brain.atualizar(delta)
 	var alvo := interativo_perto()
 	var explorando := roteador.atual == RoteadorEntrada.Contexto.EXPLORACAO
 	_dica.text = str(alvo["dica"]) if explorando and not alvo.is_empty() else ""
@@ -300,7 +289,7 @@ func interagir() -> String:
 			fala = _radio.orientar(progresso.completa(ObservadorRadio.MISSAO), missao_atual())
 		_:
 			fala = Configuracoes.localizar("", "estacao", ("aberta." if porta_aberta else "fala.") + nome)
-	_caixa.apresentar(titulo_fala, fala)
+	_caixa.apresentar(titulo_fala, fala, "Aurora" if nome == "aurora" else "")
 	roteador.ir(RoteadorEntrada.Contexto.DIALOGO)
 	return nome
 
@@ -319,20 +308,17 @@ func fala_do_npc() -> String:
 	if Campanha.concluidas(progresso) == Campanha.MISSOES.size():
 		return Configuracoes.localizar("", "estacao", "fim")
 	var missao := missao_atual()
-	var estudo := _estudo(missao)
+	var estudo := brain.estudo(missao)
 	var dica := estudo.proxima_dica()
 	var orientacao := dica if not dica.is_empty() else estudo.introducao()
 	var leitura := teatro.credencial(missao) if teatro != null else ""
 	return orientacao if leitura.is_empty() else leitura + "\n\n" + orientacao
 
 
-func _estudo(missao: String) -> ContextoPedagogico:
-	if not _estudos.has(missao):
-		_estudos[missao] = ContextoPedagogico.new(missao)
-	return _estudos[missao]
-
-
 func mostrar_dica() -> void:
+	if _caixa.visible:
+		_caixa.pedir_dica()
+		return
 	if _bancada == null:
 		return
 	objetivo.handbook_aberto = false
@@ -406,6 +392,9 @@ func alternar_purista() -> void:
 
 
 func fechar_fala(cancelar := false) -> void:
+	if _caixa.lendo_dica:
+		_caixa.voltar_da_dica()
+		return
 	if teatro != null and not teatro.cena.is_empty():
 		teatro.avancar(cancelar)
 		return
@@ -420,7 +409,7 @@ func fechar_fala(cancelar := false) -> void:
 func abrir_terminal(missao: String, identidade := "crt") -> void:
 	if missao == _reiniciando:
 		return
-	if not _bancadas.has(identidade) and _bancadas.size() >= 4:
+	if not brain.bancadas.has(identidade) and brain.bancadas.size() >= 4:
 		_comemorar.destacar(Roteiro.fala("rota.limite"))
 		return
 	if progresso.reinicios_pendentes.has(missao):
@@ -429,7 +418,7 @@ func abrir_terminal(missao: String, identidade := "crt") -> void:
 		return
 	if _bancada != null:
 		_bancada.estudo.rolagem = objetivo.leitura.scroll_vertical
-	var bancada: Bancada = _bancadas.get(identidade)
+	var bancada: Bancada = brain.bancadas.get(identidade)
 	if bancada != null and bancada.terminal.missao != missao:
 		_descartar_terminal(bancada)
 		bancada = null
@@ -447,20 +436,16 @@ func abrir_terminal(missao: String, identidade := "crt") -> void:
 
 
 func _criar_bancada(missao: String, identidade: String) -> Bancada:
-	var bancada := Bancada.new()
-	bancada.estudo = _estudo(missao)
 	var t: TerminalVivo = CENA_TERMINAL.instantiate()
-	bancada.terminal = t
-	_bancadas[identidade] = bancada
 	t.missao = missao
 	t.identidade = identidade
+	var bancada := brain.registrar(t)
 	t.cliente = _cliente_labd
 	t.conectar_ao_abrir = conectar_terminal
 	t.missao_aberta.connect(_ao_abrir_missao.bind(bancada))
 	t.falha.connect(func(_motivo: String) -> void: _resolver_troca.call_deferred(bancada))
 	t.sessao_encerrada.connect(_ao_encerrar_sessao.bind(bancada))
 	t.validacao.connect(_ao_validar.bind(bancada))
-	t.comando_enviado.connect(func() -> void: bancada.validar_em = ESPERA_VALIDAR)
 	t.pediu_purista.connect(alternar_purista)
 	t.fonte_mudou.connect(func(tamanho: int) -> void: Configuracoes.guardar_fonte(tamanho, arquivo_configuracoes))
 	t.hide()
@@ -487,18 +472,14 @@ func sair_do_terminal() -> void:
 
 ## Cada resposta carrega o contexto ou a validação da bancada que a pediu.
 func _ao_abrir_missao(contexto: Dictionary, bancada: Bancada) -> void:
+	brain.abrir(bancada, contexto)
 	if teatro != null:
 		teatro.iniciou(bancada.terminal.missao, bancada.terminal.identidade)
-	bancada.contexto = TraducoesMissao.aplicar(bancada.terminal.missao, contexto)
-	bancada.contexto["missao"] = bancada.terminal.missao
-	bancada.estudo.receber(bancada.contexto)
 	_resolver_troca.call_deferred(bancada)
 	if bancada == _bancada:
 		_tempo_dica.stop()
 		_atualizar_painel()
 	if contexto.get("validavel", false):
-		if bancada.terminal.missao == REVISAO:
-			_aurora_brain.laboratorio_aberto()
 		bancada.terminal.validar()
 
 
@@ -515,16 +496,9 @@ func _desenhar_painel() -> void:
 
 
 func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
-	if bancada.terminal == null or bancada.contexto.is_empty():
+	var missao := bancada.estudo.missao
+	if missao == _reiniciando or not brain.receber(bancada, estado):
 		return
-	var missao := bancada.terminal.missao
-	if missao == _reiniciando or str(estado.get("missao", "")) != missao:
-		return
-	var objetivos: Array = bancada.contexto.get("objetivos", [])
-	if not EstadoObjetivos.validacao_valida(estado, objetivos.size()):
-		return
-	if teatro != null:
-		teatro.validar(missao, estado)
 	var estudo := bancada.estudo
 	var aprendizado := estudo.aprender(estado, progresso)
 	var novos: Array[int] = aprendizado.novos
@@ -549,7 +523,7 @@ func _verificar_checkpoint(estado: Dictionary, bancada: Bancada) -> void:
 			bancada.estudo.dica = ""
 			concluir_missao(missao)
 		elif estado.get("checkpoint_pendente") == true:
-			bancada.validar_em = maxf(bancada.validar_em, 1.0)
+			bancada.validar_em = 1.0
 			_comemorar.destacar(Configuracoes.localizar("Guardando os arquivos da missão…"))
 		elif estado.has("erro_checkpoint"):
 			_comemorar.destacar(Configuracoes.localizar("Objetivos cumpridos. Falhou ao guardar os arquivos do laboratório. Confira o espaço e valide novamente."))
@@ -629,6 +603,7 @@ func _enviar_reinicio(missao: String) -> void:
 	if not _cliente_labd.conectado() and not _cliente_labd.iniciar():
 		return
 	_reiniciando = missao
+	brain.invalidar(missao)
 	if teatro != null:
 		teatro.invalidar(missao)
 	if missao == ObservadorRadio.MISSAO:
@@ -651,8 +626,6 @@ func _ao_receber_labd(mensagem: Dictionary) -> void:
 	if mensagem.get("tipo") == "falha_autosave":
 		_comemorar.avisar(Configuracoes.localizar("Falhou ao guardar o trabalho. O jogo vai tentar novamente."))
 		return
-	if _reiniciando != REVISAO:
-		_aurora_brain.observar(mensagem)
 	if _reiniciando.is_empty():
 		return
 	match mensagem.get("tipo", ""):
@@ -685,7 +658,7 @@ func _repor_progresso(missao: String) -> bool:
 	if not progresso.confirmar_reinicio(missao):
 		_comemorar.destacar(Configuracoes.localizar("Não foi possível gravar o progresso após o reset."))
 		return false
-	_estudo(missao).limpar()
+	brain.estudo(missao).limpar()
 	aplicar_mundo(false)
 	if _bancada != null and _bancada.estudo.missao == missao:
 		_atualizar_painel()
@@ -715,7 +688,7 @@ func _descartar_terminal(bancada: Bancada) -> void:
 		teatro.encerrar(t)
 	if t.identidade == "crt":
 		_radio.acompanhar(null)
-	_bancadas.erase(t.identidade)
+	brain.encerrar(bancada)
 	t.liberar_sessao()
 	t.hide()
 	t.queue_free()
@@ -758,6 +731,7 @@ func _criar_interface() -> void:
 	_dica.position = Vector2(8, 340)
 	camada.add_child(_dica)
 	_caixa = CaixaDialogo.new()
+	_caixa.brain = brain
 	_caixa.terminou.connect(fechar_fala)
 	camada.add_child(_caixa)
 	_comemorar = Aviso.new()

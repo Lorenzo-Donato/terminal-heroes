@@ -17,7 +17,7 @@ var estado := Estado.INICIO:
 		mudou.emit()
 var pinguim: Pinguim
 var jogador: Pinguim
-var cliente: ClienteLabd
+var brain: PenguinBrain
 var missao: String
 var conversando := false
 var _trajeto: Array[Vector2i] = []
@@ -33,6 +33,9 @@ var _visor: Label
 func _ready() -> void:
 	if pinguim == null:
 		return
+	brain.disponivel.connect(laboratorio_aberto)
+	brain.confirmada.connect(observar)
+	brain.expirou.connect(_expirar)
 	_visor = Label.new()
 	_visor.text = "awk '$2 == \"ativa\" { print $1 }'"
 	_visor.position = Vector2(-66, -46)
@@ -65,7 +68,17 @@ func _refazer_trajeto() -> void:
 	_trajeto = _mapa.caminho_ate_bancada(origem, _bancada, ocupada)
 
 
-func laboratorio_aberto() -> void:
+func _expirar(id: String) -> void:
+	if id == missao:
+		reiniciar()
+		if brain.apoio("Aurora") != null:
+			_laboratorio_aberto = true
+			estado = Estado.INDISPONIVEL
+
+
+func laboratorio_aberto(id: String) -> void:
+	if id != missao:
+		return
 	_laboratorio_aberto = true
 	if estado == Estado.AGUARDANDO or estado == Estado.INDISPONIVEL:
 		_testar()
@@ -114,7 +127,7 @@ func _caminhar(delta: float) -> void:
 
 
 func _testar() -> void:
-	if not cliente.conectado():
+	if brain.apoio("Aurora") == null:
 		estado = Estado.INDISPONIVEL
 		return
 	estado = Estado.PROGRAMANDO
@@ -126,7 +139,9 @@ func _testar() -> void:
 func _executar_sonda() -> void:
 	estado = Estado.TESTANDO
 	_prazo = 20.0
-	cliente.enviar(ProtocoloLabd.validar(missao))
+	if not brain.consultar("Aurora"):
+		estado = Estado.INDISPONIVEL
+		_visor.hide()
 
 
 func observar(resposta: Dictionary) -> void:
