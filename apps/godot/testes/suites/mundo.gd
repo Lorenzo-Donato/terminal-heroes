@@ -19,6 +19,7 @@ func executar(raiz: Window) -> int:
 	_testar_eventos()
 	_testar_observador_radio()
 	_testar_ronda_logs()
+	_testar_pulso_gerador()
 	return falhas
 
 
@@ -599,4 +600,27 @@ func _testar_ronda_logs() -> void:
 		for id in ["unicos", "script-bash", "execucao"]:
 			conferir(descobertas.has(id), "ronda (%s): handbook inclui %s" % [idioma, id])
 		conferir(ColecaoHandbook.leitura(descobertas).contains("chmod +x"), "ronda (%s): ficha legível" % idioma)
+	Configuracoes.idioma_ativo = "pt"
+
+
+func _testar_pulso_gerador() -> void:
+	var estudo := ContextoPedagogico.new(Campanha.PULSO)
+	var texto := func(chave: String) -> String: return estudo.texto(chave)
+	for idioma in ["pt", "en"]:
+		Configuracoes.idioma_ativo = idioma
+		var sobrescrito := DiagnosticoPedagogico.explicar(Campanha.PULSO, {
+			"objetivos": [false, false, false],
+			"sondas": {"cabecalho-preservado": false, "config-estavel": false, "servico-rodando": false},
+		}, texto)
+		conferir(str(sobrescrito.get(0, "")).contains(">>") and str(sobrescrito.get(2, "")).contains("pulso.sh"),
+			"pulso (%s): diagnostica sobrescrita e serviço parado" % idioma)
+		var sighup := DiagnosticoPedagogico.explicar(Campanha.PULSO, {
+			"objetivos": [true, true, false],
+			"sondas": {"servico-rodando": true, "pulso-ativo": false},
+		}, texto)
+		conferir(str(sighup.get(2, "")).contains("kill -HUP"), "pulso (%s): diagnostica necessidade de SIGHUP" % idioma)
+		var descobertas: Array[String] = []
+		ColecaoHandbook.incluir_missao(descobertas, Campanha.PULSO)
+		for id in ["anexar", "stderr", "sinais"]:
+			conferir(descobertas.has(id), "pulso (%s): handbook inclui %s" % [idioma, id])
 	Configuracoes.idioma_ativo = "pt"

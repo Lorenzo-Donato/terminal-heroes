@@ -324,11 +324,13 @@ func _noite_e_cha(e: Estacao, t: Teatro, inicio: Vector2, arquivo: String) -> vo
 	t.avancar()
 	conferir(not e.progresso.compartilhar_cha(), "um presente por dia")
 	await _ronda_taberna(e, t)
+	await _pulso_gerador(e, t)
 	var salvo := Progresso.carregar(arquivo)
 	conferir(salvo.historia.has("mina.cha") and salvo.historia.has("mina.calor") and salvo.historia.has("mina.queda"), "memórias do turno registradas")
 	conferir(salvo.amizade_mina == 1 and salvo.minutos >= 1440 and not salvo.compartilhar_cha(), "amizade e calendário no save")
 	conferir(salvo.completa(Campanha.VIGIA) and salvo.historia.has(Campanha.VIGIA), "memória do turno no save")
 	conferir(salvo.completa(Campanha.RONDA) and salvo.historia.has(Campanha.RONDA), "conquista da Ronda dos Logs no save")
+	conferir(salvo.completa(Campanha.PULSO) and salvo.historia.has(Campanha.PULSO), "conquista do Pulso do Gerador no save")
 
 
 func _ronda_taberna(e: Estacao, t: Teatro) -> void:
@@ -355,6 +357,31 @@ func _ronda_taberna(e: Estacao, t: Teatro) -> void:
 	conferir(turno.inspecionar_quadro().contains(Roteiro.fala("ronda.quadro.inoperante_concluida")), "quadro distingue conquista salva de script inoperante")
 	t.invalidar(Campanha.RONDA)
 	conferir(turno.boletim.estado == EstadoEquipamento.Estado.DESCONHECIDO, "invalidação volta boletim da taberna para desconhecido")
+
+
+func _pulso_gerador(e: Estacao, t: Teatro) -> void:
+	var turno := t.rota.turno
+	await t.rota.viajar(0)
+	conferir(turno.crt_gerador != null and turno.gerador.estado == EstadoEquipamento.Estado.DESCONHECIDO, "sala do servidor possui terminal do gerador")
+	if e.brain.bancadas.has("pc-taberna"):
+		e.brain.bancadas["pc-taberna"].terminal.sessao_encerrada.emit(0)
+	t.interagir("pc-gerador")
+	var pc := e.terminal
+	conferir(pc != null and pc.missao == Campanha.PULSO and pc.identidade == "pc-gerador", "terminal do gerador abre O Pulso do Gerador")
+	pc.missao_aberta.emit({"objetivos": ["redirecionamento", "config", "servico"], "dicas": ["d1", "d2", "d3", "d4"], "validavel": true})
+	pc.validacao.emit({"missao": Campanha.PULSO, "objetivos": [true, true, false], "completa": false, "sondas": {"pulso-ativo": false}})
+	conferir(turno.gerador.inoperante() and t.faixa.text.contains(Roteiro.fala("pulso.hud.parado")), "gerador parado aparece no equipamento e HUD")
+	pc.validacao.emit({"missao": Campanha.PULSO, "objetivos": [true, true, true], "completa": true, "sondas": {"pulso-ativo": true}})
+	conferir(turno.gerador.operacional() and e.progresso.completa(Campanha.PULSO) and t.faixa.text.contains(Roteiro.fala("pulso.hud.ativo")), "gerador estável acende equipamento, HUD e conquista")
+	e.sair_do_terminal()
+	await process_frame
+	conferir(t.cena == Campanha.PULSO, "cena do Pulso do Gerador toca na exploração")
+	t.avancar()
+	t.avancar()
+	pc.validacao.emit({"missao": Campanha.PULSO, "objetivos": [true, true, false], "completa": false, "sondas": {"pulso-ativo": false}})
+	conferir(turno.gerador.inoperante() and e.progresso.completa(Campanha.PULSO), "SIGTERM no gerador degrada ao vivo preservando conquista")
+	t.invalidar(Campanha.PULSO)
+	conferir(turno.gerador.estado == EstadoEquipamento.Estado.DESCONHECIDO, "invalidação limpa leitura viva do gerador")
 
 
 func _reabrir_vigia(arquivo: String) -> void:

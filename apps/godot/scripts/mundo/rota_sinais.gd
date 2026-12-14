@@ -28,6 +28,7 @@ func instalar(teatro: Teatro) -> void:
 	turno.conforto_mudou.connect(palco._atualizar_hud)
 	turno.aquecedor.mudou.connect(_temperatura)
 	turno.boletim.mudou.connect(_boletim)
+	turno.gerador.mudou.connect(_gerador)
 	var camada := CanvasLayer.new()
 	camada.layer = 40
 	add_child(camada)
@@ -44,6 +45,7 @@ func _montar_entradas() -> void:
 	_placa_entrada("trilha-taberna", origem + Vector2i(-3, 0), "rota.trilha_taberna", "mina.taberna")
 	_placa_entrada("entrada-atlas", origem + Vector2i(3, 0), "rota.entrada_atlas", "atlas.nome")
 	_placa_entrada("doca-sinais", origem + Vector2i(-5, 0), "rota.doca_sinais", "rota.norte")
+	turno.montar_gerador()
 	var arquivo := mundo.mapa.sala("arquivo")
 	if not arquivo.is_empty():
 		for cofre in mundo.mapa.objetos_da("cofre"):
@@ -105,11 +107,30 @@ func _boletim(anterior: int, _atual: int) -> void:
 	palco._atualizar_hud()
 
 
+func _gerador(anterior: int, _atual: int) -> void:
+	if turno.gerador.operacional():
+		palco.evento.emit(&"ServiceRestored", Campanha.PULSO, null)
+		if turno.era_frio(anterior):
+			palco.sinalizar_servico(true)
+	elif turno.gerador.inoperante():
+		palco.evento.emit(&"ServiceUnavailable", Campanha.PULSO, null)
+		if turno.era_quente(anterior):
+			palco.sinalizar_servico(false)
+	palco._atualizar_hud()
+
+
 func legenda() -> String:
 	if no_refugio():
 		return turno.legenda(local)
 	if local == 0:
-		return Roteiro.fala("rota.porta") if mundo.porta_aberta else ""
+		if not mundo.porta_aberta:
+			return ""
+		var texto := Roteiro.fala("rota.porta")
+		if turno.gerador.operacional():
+			return texto + "   ·   " + Roteiro.fala("pulso.hud.ativo")
+		if turno.gerador.inoperante():
+			return texto + "   ·   " + Roteiro.fala("pulso.hud.parado")
+		return texto
 	var seguinte := (local + 1) % PCS.size()
 	return Roteiro.fala(NOMES[local]) + "   ·   " + Roteiro.fala("rota.viajar") % Roteiro.fala(NOMES[seguinte])
 
@@ -255,6 +276,8 @@ func _interagir_base(id: String) -> bool:
 				palco.mostrar_nota(Roteiro.fala("rota.norte"), Roteiro.fala("rota.doca_fechada"))
 		"cofre-arquivo":
 			palco._iniciar("estacao.cofre")
+		"pc-gerador":
+			mundo.abrir_terminal(Campanha.PULSO, id)
 		_:
 			return false
 	return true

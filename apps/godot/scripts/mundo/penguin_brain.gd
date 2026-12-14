@@ -14,7 +14,7 @@ const PARCEIROS := {
 	"Aurora": Campanha.REVISAO, "Clank": Campanha.SINAIS,
 	"Sol": Campanha.VIGIA, "Bruma": Campanha.VIGIA, "TUX-01": Campanha.LINUX,
 }
-const INTERVALOS := {Campanha.VIGIA: 4.0}
+const INTERVALOS := {Campanha.VIGIA: 4.0, Campanha.PULSO: 4.0}
 const APOS_COMANDO := 0.4
 
 

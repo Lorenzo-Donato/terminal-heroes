@@ -10,6 +10,7 @@ const ALTURA := InteriorPolar.TAMANHO.y
 const PORTA := Vector2(352, 360)
 var aquecedor := EstadoEquipamento.new(&"mina")
 var boletim := EstadoEquipamento.new(&"taberna")
+var gerador := EstadoEquipamento.new(&"gerador")
 var mundo: Estacao
 var relogio := 0.0
 var ceu := CanvasModulate.new()
@@ -17,6 +18,7 @@ var mina: InteriorPolar
 var taberna: InteriorPolar
 var crt: Objeto
 var crt_taberna: Objeto
+var crt_gerador: Objeto
 var bases := {}
 var dupla := {}
 var encontro := 0.0
@@ -28,6 +30,7 @@ func instalar(estacao: Estacao) -> void:
 	mundo.add_child(ceu)
 	aquecedor.mudou.connect(_iluminar)
 	boletim.mudou.connect(_iluminar_taberna)
+	gerador.mudou.connect(_iluminar_gerador)
 	_luz()
 
 
@@ -105,6 +108,22 @@ func _criar_crt(sala: InteriorPolar, celula: Vector2i, id: String, dica: String)
 	mundo.add_child(terminal)
 	mundo.interativos.append({"nome": id, "ponto": terminal.position, "dica": dica})
 	return terminal
+
+
+func montar_gerador() -> void:
+	var sala := mundo.mapa.sala("servidor")
+	if sala.is_empty():
+		return
+	var area: Rect2i = sala["rect"]
+	var celula := area.position + Vector2i(1, 2)
+	if not mundo.mapa.andavel(celula):
+		celula = area.position + Vector2i(2, 2)
+	var info: Dictionary = mundo.mapa.objetos_da("crt").front().duplicate()
+	info.celula = celula
+	crt_gerador = Objeto.criar(info)
+	mundo.add_child(crt_gerador)
+	mundo.interativos.append({"nome": "pc-gerador", "ponto": crt_gerador.position, "dica": Roteiro.fala("pulso.usar")})
+	_iluminar_gerador(0, gerador.estado)
 
 
 func conversa(id: String) -> String:
@@ -254,6 +273,15 @@ func observar_ronda(sondas: Variant) -> void:
 		boletim.definir(EstadoEquipamento.Estado.INOPERANTE)
 
 
+func observar_gerador(sondas: Variant) -> void:
+	if not sondas is Dictionary or not sondas.get("pulso-ativo") is bool:
+		gerador.definir(EstadoEquipamento.Estado.DESCONHECIDO)
+	elif sondas["pulso-ativo"]:
+		gerador.definir(EstadoEquipamento.Estado.OPERACIONAL)
+	else:
+		gerador.definir(EstadoEquipamento.Estado.INOPERANTE)
+
+
 func inspecionar_quadro() -> String:
 	var concluida := mundo.progresso.completa(Campanha.RONDA)
 	var chave := "ronda.quadro.incerta_concluida" if concluida else "ronda.quadro.incerta"
@@ -327,3 +355,8 @@ func _iluminar_taberna(_antes: int, _agora: int) -> void:
 	crt_taberna.indicar(cor)
 	if taberna.destaque != null:
 		taberna.destaque.indicar(cor)
+
+
+func _iluminar_gerador(_antes: int, _agora: int) -> void:
+	if crt_gerador != null:
+		crt_gerador.indicar(gerador.cor())

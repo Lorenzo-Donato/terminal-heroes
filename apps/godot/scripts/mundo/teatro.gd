@@ -297,6 +297,8 @@ func _expirar(id: String) -> void:
 		rota.turno.observar({})
 	elif id == Campanha.RONDA:
 		rota.turno.observar_ronda({})
+	elif id == Campanha.PULSO:
+		rota.turno.observar_gerador({})
 	elif id == PrimeirosPassos.MISSAO:
 		_indicar(-1)
 	elif id == Campanha.MANUAL:
@@ -364,6 +366,8 @@ func _reagir(id: String, valores: Array, sondas: Dictionary) -> void:
 		rota.turno.observar(sondas)
 	if id == Campanha.RONDA:
 		rota.turno.observar_ronda(sondas)
+	if id == Campanha.PULSO:
+		rota.turno.observar_gerador(sondas)
 	if id == PrimeirosPassos.MISSAO:
 		oficina.responder(sondas.get("turno") == true)
 	evento.emit(&"LaboratoryStateChanged", id, valores)
@@ -389,6 +393,8 @@ func invalidar(id := "") -> void:
 		rota.turno.observar({})
 	if id.is_empty() or id == Campanha.RONDA:
 		rota.turno.observar_ronda({})
+	if id.is_empty() or id == Campanha.PULSO:
+		rota.turno.observar_gerador({})
 	if id.is_empty() or id == Campanha.LINUX:
 		atlas.observar([])
 	if id.is_empty() or id == RotaSinais.MISSAO:
