@@ -7,6 +7,7 @@ func executar(raiz: Window) -> int:
 	_testar_teclas()
 	_testar_mensagens()
 	_testar_grade()
+	_testar_render_terminal()
 	_testar_rolagem()
 	_testar_selecao()
 	_testar_modo_selecao()
@@ -381,3 +382,20 @@ func _testar_identidade() -> void:
 	conferir(editor.sessao == 3 and revisor.sessao == 2, "cada PC recebe apenas sua sessão")
 	editor.free()
 	revisor.free()
+
+
+func _testar_render_terminal() -> void:
+	var r := RenderTerminal.new()
+	conferir(r.celula.x > 0 and r.celula.y > 0, "RenderTerminal mede célula inicial")
+	var antes := r.celula
+	r.medir(AtalhosTerminal.FONTE_MAXIMA)
+	conferir(r.celula.y >= antes.y and r.tamanho_fonte == AtalhosTerminal.FONTE_MAXIMA,
+		"RenderTerminal recalcula métricas ao mudar fonte")
+	conferir(RenderTerminal.so_ascii("penguin@antarctica:~$ ls -la"), "detecta texto ASCII")
+	conferir(not RenderTerminal.so_ascii("ação 🐧"), "detecta texto não-ASCII")
+	conferir(RenderTerminal.texto_aviso({}, "erro", false, false) == "labd: erro", "aviso de erro priorizado")
+	conferir(RenderTerminal.texto_aviso({}, "", true, false).contains("SELEÇÃO") or RenderTerminal.texto_aviso({}, "", true, false).contains("SELECT"),
+		"aviso do modo de seleção")
+	var rolada := {"rolagem": {"total": 40, "deslocamento": 10, "visivel": 20}}
+	conferir(not RenderTerminal.texto_aviso(rolada, "", false, false).is_empty(), "aviso de histórico fora do fim")
+	conferir(RenderTerminal.texto_aviso({}, "", false, false).is_empty(), "sem aviso em operação normal")
