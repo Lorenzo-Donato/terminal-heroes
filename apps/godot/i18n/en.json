@@ -58,6 +58,16 @@
     "mina.futuro": "Now I can check the shift with ps. If the light goes out, I can call another watch with sleep 600 &.",
     "mina.kernel": "Show me that ps trick again? I saved the watch number on a floppy and it already changed. Then we can read the log or have tea.",
     "mina.presente": "Tea from Bruma · Bruma and Sol ♥",
+    "ronda.usar": "E · Shift Terminal",
+    "ronda.fim": "The tavern log board is automated! Now you can point ~/ronda.sh at any station log.",
+    "ronda.futuro": "Executable scripts turn a chain of commands into a reusable tool — and work on any log file.",
+    "ronda.hud.ativa": "log watch active",
+    "ronda.hud.inoperante": "log watch pending",
+    "ronda.quadro.ativa": "Log Watch active: ~/ronda.sh passed the sample check and feeds the board.",
+    "ronda.quadro.inoperante": "Log Watch pending: open the Shift Terminal with E to filter /srv/turnos/estacao.log and enable ~/ronda.sh.",
+    "ronda.quadro.inoperante_concluida": "The Log Watch achievement is saved, but ~/ronda.sh stopped responding in the lab. Check the Shift Terminal with E.",
+    "ronda.quadro.incerta": "Log Watch state is still unknown. Open the Shift Terminal with E to inspect it.",
+    "ronda.quadro.incerta_concluida": "The Log Watch achievement is saved, with no live lab reading yet. Check the Shift Terminal with E.",
     "credencial.incerta": "no reading",
     "credencial.sem-leitura": "I haven't received a reading from the CRT yet. Start with the welcome message. Each confirmed file moves your registration forward.",
     "credencial.pendente": "The CRT sent a reading. The code word is still pending. Check the name and contents of resposta.txt in the panel.",
@@ -267,6 +277,24 @@
       "whoami ; sh PATH > FILE",
       "sh /srv/antenas/entrega/listar.sh > /srv/antenas/revisao/relatorio.txt",
       "Separate accounts share files through targeted permissions without opening write access to each other’s folders."
+    ],
+    "unicos": [
+      "Columns and unique values",
+      "awk '{print $3}' | sort -u",
+      "grep ERROR /srv/turnos/estacao.log | cut -d' ' -f3 | sort | uniq",
+      "awk and cut extract a column; sort -u (or sort | uniq) sorts lines and drops duplicates."
+    ],
+    "script-bash": [
+      "Bash script with parameter",
+      "#!/bin/bash ; \"$1\"",
+      "grep -c ERROR \"${1:-/srv/turnos/estacao.log}\"",
+      "The first line #! selects the interpreter. \"$1\" receives the first argument passed to the script."
+    ],
+    "execucao": [
+      "Execute permission",
+      "chmod +x FILE ; ./FILE",
+      "chmod +x ~/ronda.sh && ~/ronda.sh /srv/turnos/estacao.log",
+      "chmod +x marks a script executable so you can run it directly by path without typing bash or sh."
     ],
     "entrada-arquivo": ["Input from a file","COMMAND < FILE","wc -l < sinal.txt","< feeds the file to the command as input. wc counts the lines in sinal.txt and displays the total. The input file stays intact."],
     "identidade": ["Account name","whoami","whoami","Prints the name of the account running the command."],
@@ -523,6 +551,20 @@
         "Type sleep 600 & and press Enter. Then run ps -p $! -o args= > ~/vigia.txt. Press F10 to see the heater."
       ]
     },
+    "log-watch": {
+      "title": "The Log Watch",
+      "objectives": [
+        "Filter ERROR lines from /srv/turnos/estacao.log and save them to ~/alertas.log",
+        "List the unique ERROR subsystems in alphabetical order in ~/setores.txt",
+        "Create an executable script ~/ronda.sh (chmod +x) that takes a log file in $1 and prints its ERROR line count"
+      ],
+      "hints": [
+        "Read the log with cat /srv/turnos/estacao.log. Use grep 'ERROR' /srv/turnos/estacao.log > ~/alertas.log to save only errors.",
+        "Chain pipes: grep 'ERROR' /srv/turnos/estacao.log | awk '{print $3}' | sort -u > ~/setores.txt (or cut -d' ' -f3 | sort | uniq).",
+        "A Bash script starts with #!/bin/bash on line 1. Inside it, \"$1\" holds the file path passed on the command line.",
+        "Create ~/ronda.sh with #!/bin/bash and grep -c 'ERROR' \"${1:-/srv/turnos/estacao.log}\", then run chmod +x ~/ronda.sh and test ~/ronda.sh /srv/turnos/estacao.log."
+      ]
+    },
     "linux-station": {
       "title": "Linux Station",
       "objectives": [
@@ -699,6 +741,27 @@
       "apagado": "No watch. Type sleep 600 & and press Enter. The number you see is the PID.",
       "divergente": "Run cat ~/vigia.txt. The args column shows the full command, including 600.",
       "ativo": "Your watch is running. Use ps -p $! -o args= to check the command."
+    },
+    "log-watch": {
+      "intro": "Bruma · Station logs pile up every shift. Ready to filter the errors and automate the watch in a Bash script?",
+      "entrada": "Read cat /srv/turnos/README-en.txt and inspect /srv/turnos/estacao.log. Use | to chain filters and chmod +x to activate ~/ronda.sh.",
+      "conceitos": "grep filters lines, awk or cut extract columns, sort -u (or sort | uniq) removes duplicates, and a script with #!/bin/bash and chmod +x automates checks using \"$1\".",
+      "passo_0": "Inspect the log with cat /srv/turnos/estacao.log and save only ERROR lines with grep 'ERROR' /srv/turnos/estacao.log > ~/alertas.log.",
+      "passo_1": "Extract the 3rd field of ERROR lines, sort, and deduplicate: grep 'ERROR' /srv/turnos/estacao.log | awk '{print $3}' | sort -u > ~/setores.txt.",
+      "passo_2": "Create ~/ronda.sh with #!/bin/bash on line 1 and grep -c 'ERROR' \"${1:-/srv/turnos/estacao.log}\" on line 2; then run chmod +x ~/ronda.sh.",
+      "pista_1": "Pipe awk '{print $3}' or cut -d' ' -f3 into sort -u > ~/setores.txt.",
+      "pista_2": "Check that ~/ronda.sh starts with #!/bin/bash, reads \"$1\" instead of printing a hardcoded number, and has chmod +x.",
+      "feedback_0": "Alerts filtered into ~/alertas.log without mixing INFO or WARN lines.",
+      "feedback_1": "Affected subsystems listed alphabetically with no duplicates.",
+      "feedback_2": "Executable ~/ronda.sh verified against both the station log and the sample log.",
+      "conclusao": "Watch automated! Press F10 to return to the tavern and check the shift board indicator.",
+      "alertas_ausente": "~/alertas.log is missing. Run grep 'ERROR' /srv/turnos/estacao.log > ~/alertas.log.",
+      "alertas_divergente": "Check cat ~/alertas.log: it must match the ERROR lines from /srv/turnos/estacao.log without INFO or WARN.",
+      "setores_ausente": "~/setores.txt is missing. Extract the 3rd column of ERROR lines and sort uniquely.",
+      "setores_divergente": "Check cat ~/setores.txt: list unique ERROR subsystems in alphabetical order, one per line.",
+      "script_ausente": "~/ronda.sh is missing. Create the script starting with #!/bin/bash and reading \"$1\".",
+      "script_sem_execucao": "~/ronda.sh exists, but is not executable yet. Run chmod +x ~/ronda.sh.",
+      "script_divergente": "~/ronda.sh is executable, but must read \"$1\" and print only the ERROR line count (not a hardcoded number)."
     },
     "linux-station": {
       "intro": "Kernel · Light four signs with addresses. The shell and your feet each have their own location.",

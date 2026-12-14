@@ -41,6 +41,7 @@ Manifestos declarativos das missões, conforme o [ADR 0006](../../docs/adr/0006-
 | `silent-radio` | grep, `grep -c`, wc, `\|`, sed | as linhas de erro em `~/erros.log`, o total, a antena norte, `frequencia=147.30` com o resto intacto | `grep -i` (pega "nenhum erro"), antena errada, reescrever o `radio.conf` |
 | `permission-gate` | ls -l, stat, id, groups, chmod, chgrp, setfacl | arquivo do grupo `oficina` com 640, ou ACL `u:porta:r` | 777, 644, 660, mexer no conteúdo |
 | `two-penguin-review` | cp, edição de filtros, sh, redirecionamento e autoria | `penguin` corrige a cópia em `/srv/antenas/entrega/listar.sh`; `visitante` executa a entrega e grava `/srv/antenas/revisao/relatorio.txt` | script original, saída fixa, relatório incorreto ou autoria trocada |
+| `log-watch` | grep, awk/cut, `\|`, `sort -u`/`uniq`, `chmod +x`, scripts Bash (`$1`) | `~/alertas.log` com as linhas `ERROR`, `~/setores.txt` com setores únicos em ordem alfabética e `~/ronda.sh` executável contando `ERROR` no log recebido em `$1` | linhas `WARN`, symlink para gabarito, setores duplicados, script sem `+x` ou saída fixa |
 
 A ordem da campanha fica no jogo (`apps/godot/scripts/mundo/campanha.gd`): o CRT abre a primeira missão não concluída, e a Permission Gate, a última, destrava a porta do servidor. `dicas` vão da mais vaga à mais direta, e o pinguim da estação dá uma por conversa.
 

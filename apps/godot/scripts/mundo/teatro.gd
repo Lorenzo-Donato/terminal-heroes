@@ -295,6 +295,8 @@ func iniciou(id: String, pc: String) -> void:
 func _expirar(id: String) -> void:
 	if id == Campanha.VIGIA:
 		rota.turno.observar({})
+	elif id == Campanha.RONDA:
+		rota.turno.observar_ronda({})
 	elif id == PrimeirosPassos.MISSAO:
 		_indicar(-1)
 	elif id == Campanha.MANUAL:
@@ -310,6 +312,8 @@ func _expirar(id: String) -> void:
 func concluiu(id: String) -> void:
 	evento.emit(&"MissionCompleted", id, null)
 	if id == Campanha.VIGIA and not rota.na_mina():
+		return
+	if id == Campanha.RONDA and not rota.no_refugio():
 		return
 	if id == Campanha.MANUAL:
 		_atualizar_indice()
@@ -358,6 +362,8 @@ func observar(e: EventosMissao.Evento) -> void:
 func _reagir(id: String, valores: Array, sondas: Dictionary) -> void:
 	if id == Campanha.VIGIA:
 		rota.turno.observar(sondas)
+	if id == Campanha.RONDA:
+		rota.turno.observar_ronda(sondas)
 	if id == PrimeirosPassos.MISSAO:
 		oficina.responder(sondas.get("turno") == true)
 	evento.emit(&"LaboratoryStateChanged", id, valores)
@@ -381,6 +387,8 @@ func invalidar(id := "") -> void:
 	mundo.brain.esquecer(id)
 	if id.is_empty() or id == Campanha.VIGIA:
 		rota.turno.observar({})
+	if id.is_empty() or id == Campanha.RONDA:
+		rota.turno.observar_ronda({})
 	if id.is_empty() or id == Campanha.LINUX:
 		atlas.observar([])
 	if id.is_empty() or id == RotaSinais.MISSAO:

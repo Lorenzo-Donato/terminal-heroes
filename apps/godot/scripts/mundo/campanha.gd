@@ -8,6 +8,7 @@ extends RefCounted
 const IDENTIDADE := "who-am-i"
 const MANUAL := "forgotten-manual"
 const VIGIA := "night-watch"
+const RONDA := "log-watch"
 const LINUX := "linux-station"
 const RADIO := "silent-radio"
 const SINAIS := "signal-route"
@@ -19,6 +20,7 @@ const MISSOES := [IDENTIDADE, MANUAL, "home-for-everything", "before-the-storm",
 const TITULOS := {
 	LINUX: "Estação Linux",
 	VIGIA: "A Vigília da Mina",
+	RONDA: "A Ronda dos Logs",
 	SINAIS: "Rota dos Sinais",
 	PrimeirosPassos.MISSAO: "The First Boot",
 	"who-am-i": "Who Am I?",
@@ -60,7 +62,7 @@ static func parabens(missao: String) -> String:
 
 
 static func resultado(missao: String) -> String:
-	if missao in [PrimeirosPassos.MISSAO, SINAIS, LINUX, VIGIA]:
+	if missao in [PrimeirosPassos.MISSAO, SINAIS, LINUX, VIGIA, RONDA]:
 		return ContextoPedagogico.new(missao).texto("conclusao")
 	if missao == ObservadorRadio.MISSAO:
 		return GuiaRadio.conclusao()

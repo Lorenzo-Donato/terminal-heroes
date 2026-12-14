@@ -27,6 +27,7 @@ func instalar(teatro: Teatro) -> void:
 	turno.hora_mudou.connect(palco._atualizar_hud)
 	turno.conforto_mudou.connect(palco._atualizar_hud)
 	turno.aquecedor.mudou.connect(_temperatura)
+	turno.boletim.mudou.connect(_boletim)
 	var camada := CanvasLayer.new()
 	camada.layer = 40
 	add_child(camada)
@@ -89,6 +90,18 @@ func _temperatura(anterior: int, _atual: int) -> void:
 			palco.sinalizar_servico(false)
 			if local == TurnoPolar.MINA and palco.memoria.has("mina.calor"):
 				palco._agendar("mina.queda")
+	palco._atualizar_hud()
+
+
+func _boletim(anterior: int, _atual: int) -> void:
+	if turno.boletim.operacional():
+		palco.evento.emit(&"ServiceRestored", Campanha.RONDA, null)
+		if turno.era_frio(anterior):
+			palco.sinalizar_servico(true)
+	elif turno.boletim.inoperante():
+		palco.evento.emit(&"ServiceUnavailable", Campanha.RONDA, null)
+		if turno.era_quente(anterior):
+			palco.sinalizar_servico(false)
 	palco._atualizar_hud()
 
 
@@ -257,6 +270,8 @@ func _interagir_refugio(id: String) -> bool:
 			palco._iniciar("mina.quadro")
 		"pc-mina":
 			mundo.abrir_terminal(Campanha.VIGIA, id)
+		"pc-taberna":
+			mundo.abrir_terminal(Campanha.RONDA, id)
 		"Bruma", "Sol":
 			palco.evento.emit(&"NPCEncountered", id, null)
 			palco._iniciar(turno.conversa(id))

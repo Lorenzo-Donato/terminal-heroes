@@ -58,6 +58,16 @@
     "mina.futuro": "Agora sei conferir o turno com ps. Se a luz apagar, posso chamar outro vigia com sleep 600 &.",
     "mina.kernel": "Me ensina aquele truque do ps outra vez? Guardei o número do vigia no disquete e ele já mudou. Depois a gente lê o registro ou toma um chá.",
     "mina.presente": "Chá de Bruma recebido · Bruma e Sol ♥",
+    "ronda.usar": "E · Terminal de Turnos",
+    "ronda.fim": "O boletim da taberna está automatizado! Agora basta apontar ~/ronda.sh para qualquer log da estação.",
+    "ronda.futuro": "Scripts executáveis transformam uma sequência de comandos em ferramenta reutilizável — e funcionam em qualquer arquivo de log.",
+    "ronda.hud.ativa": "ronda de logs ativa",
+    "ronda.hud.inoperante": "ronda de logs pendente",
+    "ronda.quadro.ativa": "Ronda de logs ativa: ~/ronda.sh passou na conferência da amostra e alimenta o quadro.",
+    "ronda.quadro.inoperante": "Ronda de logs pendente: abra o Terminal de Turnos com E para filtrar /srv/turnos/estacao.log e ativar ~/ronda.sh.",
+    "ronda.quadro.inoperante_concluida": "A conquista da Ronda dos Logs está salva, mas ~/ronda.sh deixou de responder no laboratório. Confira no Terminal de Turnos com E.",
+    "ronda.quadro.incerta": "Estado da Ronda dos Logs ainda desconhecido. Abra o Terminal de Turnos com E para consultar.",
+    "ronda.quadro.incerta_concluida": "A conquista da Ronda dos Logs está salva, mas sem leitura atual do laboratório. Consulte o Terminal de Turnos com E.",
     "credencial.incerta": "sem leitura",
     "credencial.sem-leitura": "Ainda não recebi uma leitura do CRT. Comece pela mensagem de boas-vindas. Cada arquivo confirmado avança o cadastro.",
     "credencial.pendente": "O CRT recebeu uma leitura. A palavra-código ainda está pendente. Confira o nome e o conteúdo de resposta.txt no painel.",
@@ -268,6 +278,24 @@
       "sh /srv/antenas/entrega/listar.sh > /srv/antenas/revisao/relatorio.txt",
       "Contas distintas compartilham arquivos por permissões específicas sem abrir escrita na pasta da outra conta."
     ],
+    "unicos": [
+      "Colunas e valores únicos",
+      "awk '{print $3}' | sort -u",
+      "grep ERROR /srv/turnos/estacao.log | cut -d' ' -f3 | sort | uniq",
+      "awk e cut extraem uma coluna; sort -u (ou sort | uniq) ordena e remove linhas repetidas."
+    ],
+    "script-bash": [
+      "Script Bash com parâmetro",
+      "#!/bin/bash ; \"$1\"",
+      "grep -c ERROR \"${1:-/srv/turnos/estacao.log}\"",
+      "A primeira linha #! define o interpretador. \"$1\" recebe o primeiro argumento passado ao script."
+    ],
+    "execucao": [
+      "Permissão de execução",
+      "chmod +x ARQUIVO ; ./ARQUIVO",
+      "chmod +x ~/ronda.sh && ~/ronda.sh /srv/turnos/estacao.log",
+      "chmod +x marca um script como executável para rodá-lo direto pelo caminho, sem prefixar bash ou sh."
+    ],
     "entrada-arquivo": ["Entrada a partir de arquivo","COMANDO < ARQUIVO","wc -l < sinal.txt","< faz o comando ler a entrada a partir do arquivo. wc conta as linhas de sinal.txt e mostra o total na tela. O arquivo de entrada continua intacto."],
     "identidade": ["Nome da conta","whoami","whoami","Mostra o nome da conta que está executando o comando."],
     "uid": ["Identidade numérica","id -u","id -u","O UID é o número da conta no Linux. id sem opção também mostra grupos."],
@@ -374,6 +402,27 @@
       "apagado": "Sem vigia. Digite sleep 600 & e pressione Enter. O número que apareceu é o PID.",
       "divergente": "Leia cat ~/vigia.txt. A coluna args mostra o comando inteiro, incluindo 600.",
       "ativo": "O vigia está trabalhando. Use ps -p $! -o args= para conferir o comando."
+    },
+    "log-watch": {
+      "intro": "Bruma · Os registros da estação acumulam linhas demais a cada turno. Vamos filtrar os erros e automatizar a ronda num script Bash?",
+      "entrada": "Leia cat /srv/turnos/LEIA-ME.txt e inspecione /srv/turnos/estacao.log. Use | para encadear filtros e chmod +x para ativar ~/ronda.sh.",
+      "conceitos": "grep filtra linhas, awk ou cut extraem colunas, sort -u (ou sort | uniq) remove duplicatas, e um script com #!/bin/bash e chmod +x automatiza a leitura usando \"$1\".",
+      "passo_0": "Veja o log com cat /srv/turnos/estacao.log e grave apenas as linhas ERROR com grep 'ERROR' /srv/turnos/estacao.log > ~/alertas.log.",
+      "passo_1": "Extraia o 3º campo das linhas ERROR, ordene e remova repetições: grep 'ERROR' /srv/turnos/estacao.log | awk '{print $3}' | sort -u > ~/setores.txt.",
+      "passo_2": "Crie ~/ronda.sh com #!/bin/bash na linha 1 e grep -c 'ERROR' \"${1:-/srv/turnos/estacao.log}\" na linha 2; depois rode chmod +x ~/ronda.sh.",
+      "pista_1": "Use pipes com awk '{print $3}' ou cut -d' ' -f3 seguido de sort -u > ~/setores.txt.",
+      "pista_2": "Confira se ~/ronda.sh começa com #!/bin/bash, usa \"$1\" em vez de um número fixo e tem permissão chmod +x.",
+      "feedback_0": "Alertas filtrados em ~/alertas.log sem misturar INFO ou WARN.",
+      "feedback_1": "Setores afetados listados em ordem alfabética e sem repetição.",
+      "feedback_2": "Script ~/ronda.sh executável e validado tanto no log da estação quanto na amostra.",
+      "conclusao": "Ronda automatizada! F10 volta à taberna. Confira o quadro de turnos para ver o indicador ativo.",
+      "alertas_ausente": "Ainda não encontrei ~/alertas.log. Use grep 'ERROR' /srv/turnos/estacao.log > ~/alertas.log.",
+      "alertas_divergente": "Confira cat ~/alertas.log: ele deve conter exatamente as linhas ERROR de /srv/turnos/estacao.log, sem INFO ou WARN.",
+      "setores_ausente": "Ainda não encontrei ~/setores.txt. Extraia a 3ª coluna dos erros e ordene sem repetir.",
+      "setores_divergente": "Confira cat ~/setores.txt: liste os setores com ERROR em ordem alfabética, um por linha e sem duplicatas.",
+      "script_ausente": "Ainda não encontrei ~/ronda.sh. Crie o script começando com #!/bin/bash e usando \"$1\".",
+      "script_sem_execucao": "~/ronda.sh existe, mas ainda não tem permissão de execução. Rode chmod +x ~/ronda.sh.",
+      "script_divergente": "~/ronda.sh é executável, mas precisa ler o arquivo passado em \"$1\" e imprimir só a contagem de linhas ERROR (não um número fixo)."
     },
     "linux-station": {
       "intro": "Kernel · Vamos acender quatro placas com endereços. O terminal tem sua própria posição, independente dos seus pés.",

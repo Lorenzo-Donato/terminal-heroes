@@ -323,10 +323,38 @@ func _noite_e_cha(e: Estacao, t: Teatro, inicio: Vector2, arquivo: String) -> vo
 	t.avancar()
 	t.avancar()
 	conferir(not e.progresso.compartilhar_cha(), "um presente por dia")
+	await _ronda_taberna(e, t)
 	var salvo := Progresso.carregar(arquivo)
 	conferir(salvo.historia.has("mina.cha") and salvo.historia.has("mina.calor") and salvo.historia.has("mina.queda"), "memórias do turno registradas")
 	conferir(salvo.amizade_mina == 1 and salvo.minutos >= 1440 and not salvo.compartilhar_cha(), "amizade e calendário no save")
 	conferir(salvo.completa(Campanha.VIGIA) and salvo.historia.has(Campanha.VIGIA), "memória do turno no save")
+	conferir(salvo.completa(Campanha.RONDA) and salvo.historia.has(Campanha.RONDA), "conquista da Ronda dos Logs no save")
+
+
+func _ronda_taberna(e: Estacao, t: Teatro) -> void:
+	var turno := t.rota.turno
+	conferir(turno.crt_taberna != null and turno.boletim.estado == EstadoEquipamento.Estado.DESCONHECIDO, "taberna inicia com terminal de turnos e estado desconhecido")
+	if e.brain.bancadas.has("pc-mina"):
+		e.brain.bancadas["pc-mina"].terminal.sessao_encerrada.emit(0)
+	t.interagir("pc-taberna")
+	var pc := e.terminal
+	conferir(pc != null and pc.missao == Campanha.RONDA and pc.identidade == "pc-taberna", "terminal da taberna abre A Ronda dos Logs")
+	pc.missao_aberta.emit({"objetivos": ["alertas", "setores", "script"], "dicas": ["d1", "d2", "d3", "d4"], "validavel": true})
+	pc.validacao.emit({"missao": Campanha.RONDA, "objetivos": [true, false, false], "completa": false, "sondas": {"ronda-ativa": false}})
+	conferir(turno.boletim.inoperante() and t.faixa.text.contains(Roteiro.fala("ronda.hud.inoperante")), "ronda pendente atualiza equipamento e HUD")
+	pc.validacao.emit({"missao": Campanha.RONDA, "objetivos": [true, true, true], "completa": true, "sondas": {"ronda-ativa": true}})
+	conferir(turno.boletim.operacional() and e.progresso.completa(Campanha.RONDA), "ronda ativa acende o boletim da taberna")
+	e.sair_do_terminal()
+	await process_frame
+	conferir(t.cena == Campanha.RONDA, "cena da Ronda dos Logs toca na taberna")
+	t.avancar()
+	t.avancar()
+	conferir(turno.inspecionar_quadro().contains(Roteiro.fala("ronda.quadro.ativa")), "quadro reflete ronda operacional")
+	pc.validacao.emit({"missao": Campanha.RONDA, "objetivos": [true, true, false], "completa": false, "sondas": {"ronda-ativa": false}})
+	conferir(turno.boletim.inoperante() and e.progresso.completa(Campanha.RONDA), "degradação preserva conquista histórica da ronda")
+	conferir(turno.inspecionar_quadro().contains(Roteiro.fala("ronda.quadro.inoperante_concluida")), "quadro distingue conquista salva de script inoperante")
+	t.invalidar(Campanha.RONDA)
+	conferir(turno.boletim.estado == EstadoEquipamento.Estado.DESCONHECIDO, "invalidação volta boletim da taberna para desconhecido")
 
 
 func _reabrir_vigia(arquivo: String) -> void:

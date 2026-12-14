@@ -19,6 +19,7 @@ const CENAS := {
 	"estacao.cofre": [["Mira", "estacao.cofre"]],
 	"mina.volta": [["Bruma", "mina.volta"]],
 	"night-watch": [["Kernel", "mina.fim"], ["Sol", "mina.futuro"]],
+	"log-watch": [["Bruma", "ronda.fim"], ["Kernel", "ronda.futuro"]],
 	"escuta": [["Iris", "escuta.sinal"], ["Kernel", "escuta.turno"]],
 	"escuta.Kernel": [["Kernel", "escuta.Kernel"]],
 	"escuta.Iris": [["Iris", "escuta.Iris"]],

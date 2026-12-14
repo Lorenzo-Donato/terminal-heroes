@@ -1,6 +1,7 @@
 {
   "linux-station": [["caminhos", "saida"], ["caminhos", "arvore"], ["caminhos"], ["caminhos"]],
   "night-watch": [["processos"], ["processos", "segundo-plano"]],
+  "log-watch": [["filtros", "saida"], ["tubos", "ordenacao", "unicos"], ["script-bash", "execucao"]],
   "signal-route": [["tcp"], ["tcp"], ["processos"], ["processos"]],
   "two-penguin-review": [["filtros", "edicao"], ["duas-contas"]],
   "first-boot": [
