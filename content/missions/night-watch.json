@@ -17,8 +17,8 @@
           "como": "penguin",
           "comando": [
             "grep",
-            "-zqxP",
-            "bash\\n",
+            "-qxE",
+            "[[:space:]]*-?bash[[:space:]]*",
             "/home/penguin/shell.txt"
           ],
           "espera": "sucesso"
@@ -32,11 +32,23 @@
           "como": "penguin",
           "comando": [
             "grep",
-            "-zqxP",
-            "sleep 600\\n",
+            "-qxE",
+            "[[:space:]]*sleep[[:space:]]+600[[:space:]]*",
             "/home/penguin/vigia.txt"
           ],
           "espera": "sucesso"
+        },
+        {
+          "como": "penguin",
+          "comando": [
+            "pgrep",
+            "-u",
+            "penguin",
+            "-fx",
+            "sleep 600"
+          ],
+          "espera": "sucesso",
+          "ao_vivo": true
         }
       ]
     }
@@ -63,6 +75,16 @@
       ],
       "espera": "sucesso",
       "id": "registro"
+    },
+    {
+      "como": "penguin",
+      "comando": [
+        "test",
+        "-f",
+        "/home/penguin/shell.txt"
+      ],
+      "espera": "sucesso",
+      "id": "shell-presente"
     }
   ],
   "dicas": [

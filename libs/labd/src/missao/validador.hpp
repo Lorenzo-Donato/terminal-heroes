@@ -27,6 +27,7 @@ struct ResultadoValidacao {
 void preparar(laboratorio::Laboratorio& lab, const Manifesto& manifesto);
 
 [[nodiscard]] bool conferir(laboratorio::Laboratorio& lab, const Verificacao& verificacao);
-[[nodiscard]] ResultadoValidacao validar(laboratorio::Laboratorio& lab, const Manifesto& manifesto);
+[[nodiscard]] ResultadoValidacao validar(laboratorio::Laboratorio& lab, const Manifesto& manifesto,
+                                         bool incluirAoVivo = true);
 
 } // namespace th::missao

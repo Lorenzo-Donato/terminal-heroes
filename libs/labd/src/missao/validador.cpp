@@ -54,15 +54,19 @@ void incluirCaminhos(const Verificacao& v, std::vector<std::string>& caminhos) {
     }
 }
 
-std::vector<std::string> caminhosVigiados(const Manifesto& manifesto) {
+std::vector<std::string> caminhosVigiados(const Manifesto& manifesto, bool incluirAoVivo) {
     std::vector<std::string> caminhos;
     for (const Objetivo& objetivo : manifesto.objetivos) {
         for (const Verificacao& v : objetivo.verificacoes) {
-            incluirCaminhos(v, caminhos);
+            if (incluirAoVivo || !v.aoVivo) {
+                incluirCaminhos(v, caminhos);
+            }
         }
     }
     for (const auto& [id, v] : manifesto.sondas) {
-        incluirCaminhos(v, caminhos);
+        if (incluirAoVivo || !v.aoVivo) {
+            incluirCaminhos(v, caminhos);
+        }
     }
     return caminhos;
 }
@@ -73,8 +77,8 @@ struct Caminhos {
 };
 
 // Uma única execução de realpath. Se falhar, interrompe as verificações que dependem dela.
-Caminhos caminhosDesviados(laboratorio::Laboratorio& lab, const Manifesto& manifesto) {
-    const std::vector<std::string> caminhos = caminhosVigiados(manifesto);
+Caminhos caminhosDesviados(laboratorio::Laboratorio& lab, const Manifesto& manifesto, bool incluirAoVivo) {
+    const std::vector<std::string> caminhos = caminhosVigiados(manifesto, incluirAoVivo);
     if (caminhos.empty()) {
         return {};
     }
@@ -141,26 +145,36 @@ std::optional<bool> observarProtegido(laboratorio::Laboratorio& lab, const Verif
     return observar(lab, v);
 }
 
-// As verificações curtas de uma só conta podem compartilhar o custo de um podman exec.
+// As verificações curtas de uma mesma conta compartilham o custo de um podman exec.
 // Os argumentos do manifesto chegam como parâmetros posicionais, separados do código do shell.
 using Lote = std::map<const Verificacao*, std::optional<bool>>;
 
-std::vector<const Verificacao*> verificacoesDoLote(const Manifesto& manifesto) {
+bool elegivelParaLote(const Verificacao& v, std::string_view conta, const Caminhos& caminhos, bool incluirAoVivo) {
+    if (!incluirAoVivo && v.aoVivo) {
+        return false;
+    }
+    if (v.passo.como != conta || !v.passo.entrada.empty() || v.saida.has_value()) {
+        return false;
+    }
+    return !usaDesviado(v, caminhos.desviados);
+}
+
+std::vector<const Verificacao*> verificacoesDoLote(const Manifesto& manifesto, std::string_view conta,
+                                                   const Caminhos& caminhos, bool incluirAoVivo) {
     std::vector<const Verificacao*> verificacoes;
     for (const auto& objetivo : manifesto.objetivos) {
         for (const auto& v : objetivo.verificacoes) {
-            verificacoes.push_back(&v);
+            if (elegivelParaLote(v, conta, caminhos, incluirAoVivo)) {
+                verificacoes.push_back(&v);
+            }
         }
     }
     for (const auto& [id, v] : manifesto.sondas) {
-        verificacoes.push_back(&v);
+        if (elegivelParaLote(v, conta, caminhos, incluirAoVivo)) {
+            verificacoes.push_back(&v);
+        }
     }
-    const auto incompativel = [&manifesto](const Verificacao* v) {
-        return v->passo.como != manifesto.usuario || !v->passo.entrada.empty() || v->saida.has_value();
-    };
-    // Em uma missão com contas diferentes, só a conta não privilegiada entra no lote.
-    std::erase_if(verificacoes, incompativel);
-    if (manifesto.usuario == "root" || verificacoes.size() > 32) {
+    if (verificacoes.size() < 2 || verificacoes.size() > 32) {
         return {};
     }
     return verificacoes;
@@ -182,16 +196,15 @@ std::vector<std::string> comandoDoLote(const std::vector<const Verificacao*>& ve
     return argumentos;
 }
 
-Lote observarEmLote(laboratorio::Laboratorio& lab, const Manifesto& manifesto) {
-    const auto verificacoes = verificacoesDoLote(manifesto);
+void executarLote(laboratorio::Laboratorio& lab, const std::string& conta,
+                  const std::vector<const Verificacao*>& verificacoes, Lote& resultado) {
     if (verificacoes.empty()) {
-        return {};
+        return;
     }
-    const auto r = lab.executar({manifesto.usuario, comandoDoLote(verificacoes), {}, prazoVerificacao});
+    const auto r = lab.executar({conta, comandoDoLote(verificacoes), {}, prazoVerificacao});
     const bool conclusivo = r.sucesso() && !r.estourouPrazo && !r.saidaTruncada &&
                             r.saida.size() == verificacoes.size() &&
                             r.saida.find_first_not_of("01?") == std::string::npos;
-    Lote resultado;
     for (std::size_t i = 0; i < verificacoes.size(); ++i) {
         const auto* v = verificacoes[i];
         auto observado = conclusivo && r.saida[i] != '?'
@@ -199,12 +212,28 @@ Lote observarEmLote(laboratorio::Laboratorio& lab, const Manifesto& manifesto) {
             : std::nullopt;
         resultado.emplace(v, observado);
     }
+}
+
+Lote observarEmLote(laboratorio::Laboratorio& lab, const Manifesto& manifesto, const Caminhos& caminhos,
+                    bool incluirAoVivo) {
+    Lote resultado;
+    if (manifesto.usuario != "root") {
+        executarLote(lab, manifesto.usuario,
+                     verificacoesDoLote(manifesto, manifesto.usuario, caminhos, incluirAoVivo), resultado);
+    }
+    if (caminhos.confiavel) {
+        executarLote(lab, "root", verificacoesDoLote(manifesto, "root", caminhos, incluirAoVivo), resultado);
+    }
     return resultado;
 }
 
 template <class Observar>
-std::optional<bool> observarObjetivo(const Objetivo& objetivo, const Observar& observarVerificacao) {
+std::optional<bool> observarObjetivo(const Objetivo& objetivo, const Observar& observarVerificacao,
+                                     bool incluirAoVivo) {
     for (const Verificacao& v : objetivo.verificacoes) {
+        if (!incluirAoVivo && v.aoVivo) {
+            continue;
+        }
         if (const auto aprovado = observarVerificacao(v); aprovado != true) {
             return aprovado;
         }
@@ -218,20 +247,23 @@ bool conferir(laboratorio::Laboratorio& lab, const Verificacao& verificacao) {
     return observar(lab, verificacao).value_or(false);
 }
 
-ResultadoValidacao validar(laboratorio::Laboratorio& lab, const Manifesto& manifesto) {
+ResultadoValidacao validar(laboratorio::Laboratorio& lab, const Manifesto& manifesto, bool incluirAoVivo) {
     ResultadoValidacao resultado;
-    const Caminhos caminhos = caminhosDesviados(lab, manifesto);
-    const Lote lote = manifesto.validacaoEmLote ? observarEmLote(lab, manifesto) : Lote{};
+    const Caminhos caminhos = caminhosDesviados(lab, manifesto, incluirAoVivo);
+    const Lote lote = manifesto.validacaoEmLote ? observarEmLote(lab, manifesto, caminhos, incluirAoVivo) : Lote{};
     const auto observarVerificacao = [&lab, &caminhos, &lote](const Verificacao& v) {
         const auto observada = lote.find(&v);
         return observada == lote.end() ? observarProtegido(lab, v, caminhos) : observada->second;
     };
     for (const Objetivo& objetivo : manifesto.objetivos) {
-        const auto observado = observarObjetivo(objetivo, observarVerificacao);
+        const auto observado = observarObjetivo(objetivo, observarVerificacao, incluirAoVivo);
         resultado.objetivos.push_back(observado.value_or(false));
         resultado.observados.push_back(observado.has_value());
     }
     for (const auto& [id, v] : manifesto.sondas) {
+        if (!incluirAoVivo && v.aoVivo) {
+            continue;
+        }
         if (const auto observado = observarVerificacao(v); observado.has_value()) {
             resultado.sondas.emplace(id, *observado);
         }

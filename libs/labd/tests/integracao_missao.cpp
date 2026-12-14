@@ -303,10 +303,19 @@ void vigia(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& term
     conferir(th::missao::perfilTerminal(m, "pc-mina").usuario == "penguin", "bancada da mina");
     LaboratorioPodman lab(executor, terminais, {m.laboratorio, imagem, {}, m.host});
     lab.criar();
-    const auto validar = [&lab, &m] { return th::missao::validar(lab, m); };
+    const auto validar = [&lab, &m](bool aoVivo = true) { return th::missao::validar(lab, m, aoVivo); };
     try {
         th::missao::preparar(lab, m);
-        conferir(!validar().sondas.at("aceso"), "mina fria");
+        conferir(!validar().sondas.at("aceso") && !validar().sondas.at("shell-presente"), "mina fria");
+        // Caso adversarial: fabricar ambos os arquivos sem iniciar o processo não conclui a missão.
+        conferir(jogador(lab, {"bash", "-c", "echo bash > ~/shell.txt; echo 'sleep 600' > ~/vigia.txt"}) == 0,
+                 "fabricar arquivos sem processo");
+        const auto fabricada = validar();
+        conferir(!fabricada.completa && fabricada.objetivos == std::vector<bool>{true, false} &&
+                 !fabricada.sondas.at("aceso") && fabricada.sondas.at("registro") &&
+                 fabricada.sondas.at("shell-presente"),
+                 "fabricação sem processo ativo é recusada");
+        conferir(jogador(lab, {"bash", "-c", "rm -f ~/shell.txt ~/vigia.txt"}) == 0, "limpar tentativa");
         conferir(jogador(lab, {"bash", "-c", "ps -p $$ -o comm= > ~/shell.txt; "
                          "sleep 600 </dev/null >/dev/null 2>&1 & "
                          "echo $! > ~/pid; ps -p $! -o args= > ~/vigia.txt"}) == 0, "registrar processos");
@@ -314,7 +323,15 @@ void vigia(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& term
         conferir(ligada.completa && ligada.sondas.at("aceso"), "vigia ativo");
         conferir(jogador(lab, {"bash", "-c", "kill $(cat ~/pid)"}) == 0, "fim do turno");
         const auto fria = validar();
-        conferir(fria.completa && !fria.sondas.at("aceso"), "registro sobrevive ao processo");
+        conferir(!fria.completa && !fria.sondas.at("aceso") && fria.sondas.at("registro"),
+                 "fim do processo desativa o vigia e preserva o registro");
+        conferir(validar(false).completa, "checkpoint de arquivos continua válido sem o processo");
+        // Estratégia alternativa válida (sem exigir comandos literais).
+        conferir(jogador(lab, {"bash", "-c", "basename \"$SHELL\" > ~/shell.txt; "
+                         "sleep 600 </dev/null >/dev/null 2>&1 & echo $! > ~/pid; "
+                         "pgrep -a -u penguin -fx 'sleep 600' | cut -d' ' -f2- > ~/vigia.txt"}) == 0,
+                 "estratégia alternativa");
+        conferir(validar().completa && validar().sondas.at("aceso"), "aceita alternativa válida com processo ativo");
     } catch (...) {
         lab.remover();
         throw;

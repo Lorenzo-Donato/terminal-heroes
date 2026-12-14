@@ -81,7 +81,7 @@ bool opcao(const json& j, const char* campo) {
 }
 
 Verificacao verificacaoDe(const json& j) {
-    Verificacao v{passoDe(j), Espera::Sucesso, std::nullopt, false};
+    Verificacao v{passoDe(j), Espera::Sucesso, std::nullopt, false, false};
     const std::string espera = texto(j, "espera");
     if (espera == "falha") {
         v.espera = Espera::Falha;
@@ -92,6 +92,7 @@ Verificacao verificacaoDe(const json& j) {
         v.saida = texto(j, "saida", true, maximoEntrada);
     }
     v.segueLinks = opcao(j, "segue_links");
+    v.aoVivo = opcao(j, "ao_vivo");
     return v;
 }
 
