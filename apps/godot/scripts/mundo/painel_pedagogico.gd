@@ -179,6 +179,11 @@ func alternar_handbook(estudo: ContextoPedagogico) -> void:
 	leitura.set_deferred("scroll_vertical", 0 if handbook_aberto else estudo.rolagem)
 
 
+static func topo_acoplado(tela: Vector2, fracao: float) -> float:
+	var topo := roundf(tela.y * (1.0 - fracao))
+	return minf(topo, roundf(tela.y * 0.21)) if tela.x < MosaicoTerminal.LARGURA_LADO_A_LADO else topo
+
+
 func posicionar_terminal(tela: Vector2, topo: float, moldura: Panel, atalhos: Label, terminal: TerminalVivo, painel_aberto: bool) -> void:
 	moldura.position = Vector2(0, topo)
 	moldura.size = Vector2(tela.x, tela.y - topo)
