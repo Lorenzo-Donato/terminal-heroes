@@ -376,14 +376,39 @@ func _testar_vigia() -> void:
 	if not await _esperar(func() -> bool: return e.progresso.completa(Campanha.VIGIA),
 			"restaurar e conferir o relatório na cópia", t.texto_visivel, 60000):
 		return
+	e.sair_do_terminal()
+	if not await _esperar(func() -> bool: return e.teatro.cena == "mina.calor", "cena de calor na mina"):
+		return
+	e.teatro.avancar()
+	e.teatro.avancar()
+	if not await _esperar(func() -> bool: return e.teatro.cena == Campanha.VIGIA, "cena de conclusão da Vigília"):
+		return
+	e.teatro.avancar()
+	e.teatro.avancar()
+	if turno.mina.temperatura != InteriorPolar.TEMPERATURA_QUENTE:
+		_terminar(false, "a mina não refletiu o calor operacional")
+		return
+	e.abrir_terminal(Campanha.VIGIA, "pc-mina")
 	_digitar_em(t, "kill $!")
 	if not await _esperar(turno.frio, "esfriar a mina", t.texto_visivel):
 		return
 	if not Progresso.carregar(_arquivo_dupla).completa(Campanha.VIGIA):
 		_terminar(false, "a conquista sumiu ao encerrar o processo")
 		return
+	if turno.mina.temperatura != InteriorPolar.TEMPERATURA_FRIA or not e.teatro.fila.has("mina.queda"):
+		_terminar(false, "a queda não atualizou o conforto ou a reação")
+		return
+	e.sair_do_terminal()
+	if not await _esperar(func() -> bool: return e.teatro.cena == "mina.queda", "cena de queda na mina"):
+		return
+	e.teatro.avancar()
+	e.teatro.avancar()
+	e.abrir_terminal(Campanha.VIGIA, "pc-mina")
 	_digitar_em(t, "sleep 600 &")
 	if await _esperar(turno.quente, "religar depois do checkpoint"):
+		if not e.teatro.fila.is_empty() or turno.mina.temperatura != InteriorPolar.TEMPERATURA_QUENTE:
+			_terminar(false, "religar repetiu cena ou não restaurou o conforto")
+			return
 		await _testar_descarte(e)
 
 

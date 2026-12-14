@@ -98,6 +98,7 @@ func _jogar(idioma: String) -> void:
 	await _turno(e, t, arquivo)
 	e.queue_free()
 	await process_frame
+	await _reabrir_vigia(arquivo)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo))
 
 
@@ -178,23 +179,44 @@ func _turno(e: Estacao, t: Teatro, arquivo: String) -> void:
 	await t.rota.viajar(TurnoPolar.TABERNA)
 	conferir(t.rota.no_refugio() and not e.objetivo.visible, "taberna sem painel sobreposto")
 	conferir(turno.dupla.Bruma.local != turno.dupla.Sol.local, "manhã em postos distintos")
+	conferir(turno.mina.temperatura == InteriorPolar.TEMPERATURA_INCERTA and not turno.mina.chaleira, "mina começa sem leitura nem chaleira")
+	t.interagir("Bruma")
+	conferir(e.fala_visivel() == Roteiro.fala("mina.bruma.incerta"), "Bruma distingue estado desconhecido")
+	t.avancar(true)
 	await t.rota.viajar(TurnoPolar.MINA)
 	conferir(t.cena == "mina.chegada", "Sol e Kernel apresentam a mina")
+	t.escolher(1)
 	t.avancar()
+	t.escolher(1)
 	t.avancar()
-	conferir(e.roteador.no_terminal() and e.terminal.missao == Campanha.VIGIA, "escolha abre o CRT da mina")
+	conferir(e.roteador.movimento_livre(), "exploração livre antes de abrir o CRT")
+	t.interagir("Sol")
+	conferir(e.fala_visivel() == Roteiro.fala("mina.sol.incerta"), "Sol distingue estado desconhecido")
+	t.avancar(true)
+	turno._conversar(2.0, true)
+	conferir(turno.dupla.Sol.nome.text == "Sol", "sem arrepio antes da leitura")
+	conferir(e.interagir() == "pc-mina" and e.roteador.no_terminal() and e.terminal.missao == Campanha.VIGIA, "E abre o CRT da mina")
 	var pc := e.terminal
 	pc.missao_aberta.emit({"objetivos": ["shell", "vigia"], "dicas": ["a", "b", "c", "d"], "validavel": true})
 	var leitura := {"missao": Campanha.VIGIA, "objetivos": [true, false], "completa": false, "sondas": {"aceso": false}}
 	pc.validacao.emit(leitura)
-	conferir(turno.frio() and e.objetivo.atual.text.contains("sleep 600"), "diagnóstico orienta o próximo comando")
+	conferir(turno.frio() and turno.mina.temperatura == InteriorPolar.TEMPERATURA_FRIA and t.fila.is_empty(), "primeira leitura fria não agenda queda")
+	conferir(e.objetivo.atual.text.contains("sleep 600"), "diagnóstico orienta o próximo comando")
+	e.sair_do_terminal()
+	t.interagir("Sol")
+	conferir(e.fala_visivel() == Roteiro.fala("mina.fria"), "Sol explica o frio antes da conquista")
+	t.avancar(true)
+	turno.dupla.Sol.ator.entrada = Vector2.ZERO
+	turno._conversar(2.0, true)
+	conferir(turno.dupla.Sol.nome.text == Roteiro.fala("mina.arrepio"), "Sol reage ao frio na mina")
+	e.abrir_terminal(Campanha.VIGIA, "pc-mina")
 	leitura.sondas.aceso = true
 	pc.validacao.emit(leitura)
 	pc.validacao.emit(leitura)
-	conferir(turno.mina.calor and t.fila.count("mina.calor") == 1, "aquece uma vez sem tomar foco")
+	conferir(turno.mina.calor and turno.mina.temperatura == InteriorPolar.TEMPERATURA_QUENTE and t.fila.count("mina.calor") == 1, "aquece uma vez sem tomar foco")
 	leitura.sondas.clear()
 	pc.validacao.emit(leitura)
-	conferir(not turno.quente() and not turno.frio() and t.fila.is_empty(), "leitura incerta cancela a reação")
+	conferir(not turno.quente() and not turno.frio() and turno.mina.temperatura == InteriorPolar.TEMPERATURA_INCERTA and t.fila.is_empty(), "leitura incerta cancela a reação")
 	leitura.sondas.aceso = true
 	leitura.objetivos[1] = true
 	leitura.checkpoint_pendente = true
@@ -203,18 +225,60 @@ func _turno(e: Estacao, t: Teatro, arquivo: String) -> void:
 	leitura.erase("checkpoint_pendente")
 	leitura.completa = true
 	pc.validacao.emit(leitura)
-	leitura.sondas.aceso = false
-	pc.validacao.emit(leitura)
-	conferir(turno.frio() and e.progresso.completa(Campanha.VIGIA), "processo expirado conserva conquista")
 	e.sair_do_terminal()
 	await process_frame
+	conferir(t.cena == "mina.calor", "cena de calor abre na exploração")
+	t.avancar()
+	t.avancar()
 	conferir(t.cena == Campanha.VIGIA, "relatório volta ao teatro")
 	t.avancar()
 	t.avancar()
+	conferir(turno._destino("Bruma") == TurnoPolar.MINA and turno.fala_atual("mina.volta") == Roteiro.fala("mina.bruma.caminho"), "Bruma sai da taberna ao aquecer")
+	turno.dupla.Bruma.local = TurnoPolar.MINA
+	turno.dupla.Bruma.ator.position = turno._posto("Bruma", TurnoPolar.MINA)
+	turno.dupla.Bruma.ator.entrada = Vector2.ZERO
+	turno.dupla.Sol.ator.position = turno._posto("Sol", TurnoPolar.MINA)
+	turno.dupla.Sol.ator.entrada = Vector2.ZERO
+	turno._sincronizar_conforto()
+	conferir(turno.chaleira_na_mina() and turno.mina.chaleira and t.faixa.text.contains(Roteiro.fala("mina.aceso.chaleira")), "chaleira aparece quando Bruma chega à mina quente")
+	turno._conversar(2.0, true)
+	conferir(turno.dupla.Bruma.nome.text == Roteiro.fala("mina.chaleira"), "conversa ambiente de calor na mina")
+	turno._conversar(4.0, true)
+	conferir(turno.dupla.Sol.nome.text == Roteiro.fala("mina.conforto"), "Sol responde ao conforto na mina")
+	conferir(turno.fala_atual("mina.fria") == Roteiro.fala("mina.sol.quente") and turno.fala_atual("mina.volta") == Roteiro.fala("mina.bruma.mina"), "falas reconhecem a mina aquecida")
 	conferir(e.interagir() == "pc-mina" and e.terminal == pc, "E retoma o processo sem abrir outra sessão")
+	leitura.sondas.aceso = false
+	pc.validacao.emit(leitura)
+	conferir(turno.frio() and not turno.mina.chaleira and e.progresso.completa(Campanha.VIGIA) and t.fila.count("mina.queda") == 1, "queda apaga chaleira, conserva conquista e agenda reação única")
+	leitura.sondas.aceso = true
+	pc.validacao.emit(leitura)
+	conferir(turno.quente() and t.fila.is_empty(), "religar antes de sair cancela queda e não repete calor")
+	leitura.sondas.aceso = false
+	pc.validacao.emit(leitura)
+	pc.validacao.emit(leitura)
+	conferir(t.fila.count("mina.queda") == 1, "validação repetida na queda não duplica cena")
 	e.sair_do_terminal()
+	await process_frame
+	conferir(t.cena == "mina.queda", "cena de queda toca uma vez na exploração")
+	t.avancar()
+	t.avancar()
+	conferir(turno._destino("Bruma") == TurnoPolar.TABERNA, "Bruma volta para a taberna quando esfria")
+	turno.dupla.Bruma.local = TurnoPolar.TABERNA
+	turno.dupla.Bruma.ator.position = turno._posto("Bruma", TurnoPolar.TABERNA)
+	t.interagir("Sol")
+	conferir(e.fala_visivel() == Roteiro.fala("mina.sol.reacender"), "Sol distingue conquista histórica de vigia parado")
+	t.avancar(true)
+	conferir(turno.fala_atual("mina.volta") == Roteiro.fala("mina.bruma.fria"), "Bruma explica o retorno à taberna após a queda")
+	conferir(t.faixa.text.contains(Roteiro.fala("mina.apagado.concluida")), "HUD distingue conquista salva de vigia parado")
+	leitura.sondas.aceso = true
+	pc.validacao.emit(leitura)
+	pc.validacao.emit(leitura)
+	conferir(turno.quente() and t.fila.is_empty() and t.cena.is_empty(), "restaurar processo reaquece sem repetir cena")
+	leitura.sondas.aceso = false
+	pc.validacao.emit(leitura)
+	conferir(turno.frio() and t.fila.is_empty(), "segunda queda não repete a cena")
 	t.invalidar(Campanha.VIGIA)
-	conferir(e.brain.objetivos(Campanha.VIGIA).is_empty() and not turno.frio(), "invalidação desliga a observação")
+	conferir(e.brain.objetivos(Campanha.VIGIA).is_empty() and not turno.frio() and turno.mina.temperatura == InteriorPolar.TEMPERATURA_INCERTA, "invalidação desliga a observação")
 	await t.rota.viajar(0)
 	conferir(inicio == e.jogador.position, "retorno exato à estação")
 	e.progresso.minutos = 1430
@@ -233,9 +297,48 @@ func _turno(e: Estacao, t: Teatro, arquivo: String) -> void:
 	t.avancar()
 	conferir(not e.progresso.compartilhar_cha(), "um presente por dia")
 	var salvo := Progresso.carregar(arquivo)
-	conferir(salvo.historia.has("mina.cha"), "presente registrado no diário")
+	conferir(salvo.historia.has("mina.cha") and salvo.historia.has("mina.calor") and salvo.historia.has("mina.queda"), "memórias do turno registradas")
 	conferir(salvo.amizade_mina == 1 and salvo.minutos >= 1440 and not salvo.compartilhar_cha(), "amizade e calendário no save")
 	conferir(salvo.completa(Campanha.VIGIA) and salvo.historia.has(Campanha.VIGIA), "memória do turno no save")
+
+
+func _reabrir_vigia(arquivo: String) -> void:
+	var e := Estacao.new()
+	e.arquivo_progresso = arquivo
+	e.conectar_terminal = false
+	root.add_child(e)
+	var t := Teatro.new()
+	e.teatro = t
+	t.instalar(e)
+	await process_frame
+	conferir(e.progresso.completa(Campanha.VIGIA), "reabertura conserva conquista da Vigília")
+	var turno := t.rota.turno
+	conferir(not turno.quente() and not turno.frio(), "reabertura inicia aquecedor em estado desconhecido")
+	e.progresso.minutos = 1440 + 9 * 60
+	await t.rota.viajar(TurnoPolar.MINA)
+	conferir(t.cena.is_empty() and t.fila.is_empty(), "reabertura não repete cenas da mina")
+	conferir(turno.mina.temperatura == InteriorPolar.TEMPERATURA_INCERTA and not turno.mina.chaleira, "visual desconhecido na reabertura")
+	conferir(t.faixa.text.contains(Roteiro.fala("mina.incerto.concluida")), "HUD indica leitura pendente com relatório salvo")
+	t.interagir("Sol")
+	conferir(e.fala_visivel() == Roteiro.fala("mina.sol.incerta_concluida"), "Sol reconhece relatório salvo sem presumir aquecedor")
+	t.avancar(true)
+	conferir(turno.fala_atual("mina.volta") == Roteiro.fala("mina.bruma.incerta_concluida"), "Bruma explica que processos não voltam sozinhos")
+	e.abrir_terminal(Campanha.VIGIA, "pc-mina")
+	var pc := e.terminal
+	pc.missao_aberta.emit({"objetivos": ["shell", "vigia"], "dicas": ["a", "b", "c", "d"], "validavel": true})
+	var leitura := {"missao": Campanha.VIGIA, "objetivos": [true, true], "completa": true, "sondas": {"aceso": false}}
+	pc.validacao.emit(leitura)
+	conferir(turno.frio() and t.fila.is_empty() and e.progresso.completa(Campanha.VIGIA), "leitura fria após reabertura não repete queda nem apaga conquista")
+	e.sair_do_terminal()
+	t.interagir("Sol")
+	conferir(e.fala_visivel() == Roteiro.fala("mina.sol.reacender"), "Sol orienta religar o vigia após reabertura")
+	t.avancar(true)
+	leitura.sondas.aceso = true
+	pc.validacao.emit(leitura)
+	pc.validacao.emit(leitura)
+	conferir(turno.quente() and t.fila.is_empty() and t.cena.is_empty(), "religar após reabertura aquece sem repetir cena")
+	e.queue_free()
+	await process_frame
 
 
 func _ilhas(e: Estacao, t: Teatro) -> void:
