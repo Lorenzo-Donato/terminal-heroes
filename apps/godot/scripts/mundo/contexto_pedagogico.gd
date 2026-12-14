@@ -38,7 +38,7 @@ func receber(contexto: Dictionary) -> void:
 
 func texto(campo: String) -> String:
 	var base: Dictionary = CatalogoIdiomas.buscar("pt", "pedagogia", missao, {})
-	var localizado: Dictionary = CatalogoIdiomas.buscar(Configuracoes.idioma_ativo, "pedagogia", missao, {})
+	var localizado: Dictionary = CatalogoIdiomas.buscar(CatalogoIdiomas.idioma_ativo, "pedagogia", missao, {})
 	return str(localizado.get(campo, base.get(campo, "")))
 
 
@@ -81,7 +81,7 @@ func _dica_no_indice(indice: int) -> String:
 	if dicas.is_empty():
 		return ""
 	indice = mini(indice, dicas.size() - 1)
-	return Configuracoes.localizar("Dica %d de %d: %s") % [indice + 1, dicas.size(), dicas[indice]]
+	return CatalogoIdiomas.localizar("Dica %d de %d: %s") % [indice + 1, dicas.size(), dicas[indice]]
 
 
 func _reiniciar_dicas_da_etapa() -> void:
@@ -107,9 +107,13 @@ func primeiro_pendente() -> int:
 	return -1
 
 
+func mostra_orientacao() -> bool:
+	return Configuracoes.perfil_ativo != "Veterano"
+
+
 func orientacao_atual() -> String:
 	var etapa := primeiro_pendente()
-	if etapa < 0 or missao == PrimeirosPassos.MISSAO or Configuracoes.perfil_ativo == "Veterano":
+	if etapa < 0 or missao == PrimeirosPassos.MISSAO or not mostra_orientacao():
 		return ""
 	return texto("passo_%d" % etapa)
 

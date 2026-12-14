@@ -5,6 +5,7 @@ extends RefCounted
 const PASTA := "res://i18n/"
 const PADRAO := "pt"
 
+static var idioma_ativo := PADRAO
 static var _catalogos: Dictionary = {}
 static var _idiomas: Dictionary = {}
 
@@ -36,6 +37,12 @@ static func buscar(idioma: String, grupo: String, chave: String, padrao: Variant
 static func texto(idioma: String, grupo: String, chave: String, padrao: String) -> String:
 	var valor: String = buscar(idioma, grupo, chave, padrao)
 	return padrao if valor.strip_edges().is_empty() else valor
+
+
+static func localizar(padrao: String, grupo := "interface", chave := "") -> String:
+	var id := padrao if chave.is_empty() else chave
+	var fonte := texto(PADRAO, grupo, id, padrao)
+	return texto(idioma_ativo, grupo, id, fonte)
 
 
 static func _ler(nome: String) -> Dictionary:

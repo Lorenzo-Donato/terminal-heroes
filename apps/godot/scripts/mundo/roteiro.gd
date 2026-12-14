@@ -67,7 +67,7 @@ const CENAS := {
 
 static func fala(chave: String) -> String:
 	var padrao := CatalogoIdiomas.texto("pt", "teatro", chave, "")
-	return CatalogoIdiomas.texto(Configuracoes.idioma_ativo, "teatro", chave, padrao)
+	return CatalogoIdiomas.texto(CatalogoIdiomas.idioma_ativo, "teatro", chave, padrao)
 
 
 static func rota(memoria: Dictionary) -> String:

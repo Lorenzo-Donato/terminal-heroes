@@ -36,7 +36,7 @@ class Acao:
 		valor = argumento
 
 	func mensagem() -> String:
-		return Configuracoes.localizar(valor)
+		return CatalogoIdiomas.localizar(valor)
 
 	func valida() -> bool:
 		match tipo:

@@ -128,7 +128,7 @@ func dica(ator: String) -> String:
 		var leitura := objetivos(contexto.missao)
 		if leitura.is_empty() or leitura.has(null) or leitura.has(false):
 			return Roteiro.fala("brain.aguardar")
-		return Configuracoes.localizar("Objetivos verificados")
+		return CatalogoIdiomas.localizar("Objetivos verificados")
 	var linhas := PackedStringArray([contexto.objetivo_atual()])
 	var orientacao := contexto.orientacao_atual()
 	if not orientacao.is_empty():
