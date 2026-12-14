@@ -548,6 +548,58 @@ void rondaDosLogs(th::processo::ExecutorPosix& executor, th::processo::AbridorPt
     lab.remover();
 }
 
+void pulsoDoGerador(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
+    const auto m = manifesto("service-pulse");
+    conferir(th::missao::perfilTerminal(m, "pc-gerador").usuario == "penguin", "bancada do gerador");
+    LaboratorioPodman lab(executor, terminais, {m.laboratorio, imagem, {}, m.host});
+    lab.remover();
+    lab.criar();
+    const auto shell = [&lab](const std::string& linha) { return jogador(lab, {"bash", "-c", linha}); };
+    const auto validar = [&lab, &m](bool aoVivo = true) { return th::missao::validar(lab, m, aoVivo); };
+    try {
+        th::missao::preparar(lab, m);
+        conferir(!validar().completa && !validar().sondas.at("pulso-ativo"), "gerador começa parado");
+        // Adversarial 1: sobrescrever com > destrói TURNO=INICIO.
+        conferir(shell("/srv/gerador/verificar.sh > ~/diario-gerador.txt 2> ~/erros-gerador.log") == 0, "sobrescreve diário");
+        const auto sobrescrito = validar();
+        conferir(!sobrescrito.objetivos.at(0) && !sobrescrito.sondas.at("cabecalho-preservado"),
+                 "gerador: sobrescrever cabeçalho com > é recusado");
+        // Restaura cabeçalho e usa >> e 2>.
+        conferir(shell("printf 'TURNO=INICIO\\n' > ~/diario-gerador.txt && "
+                       "/srv/gerador/verificar.sh >> ~/diario-gerador.txt 2> ~/erros-gerador.log") == 0,
+                 "anexa stdout e redireciona stderr");
+        conferir(validar().objetivos.at(0), "gerador: >> e 2> passam");
+        // Adversarial 2: fabricar ~/pulso.estado sem serviço rodando não passa ao vivo.
+        conferir(shell("echo 'modo=estavel' > /srv/gerador/conf/pulso.conf && echo '99999:estavel' > ~/pulso.estado") == 0,
+                 "fabrica estado sem serviço");
+        conferir(!validar().completa && !validar().sondas.at("pulso-ativo"), "gerador: estado fabricado sem processo falha");
+        // Inicia serviço em modo instável, edita para estável e recarrega ao vivo com SIGHUP sem mudar o PID!
+        conferir(shell("echo 'modo=instavel' > /srv/gerador/conf/pulso.conf; "
+                       "/srv/gerador/pulso.sh </dev/null >/dev/null 2>&1 & echo $! > ~/gerador.pid; "
+                       "i=0; until grep -q ':instavel' ~/pulso.estado 2>/dev/null || [ $i -ge 40 ]; do sleep 0.05; i=$((i+1)); done") == 0,
+                 "inicia serviço em modo instavel");
+        const auto instavel = validar();
+        conferir(!instavel.completa && instavel.sondas.at("servico-rodando") && !instavel.sondas.at("pulso-ativo"),
+                 "gerador: rodando em modo instavel ainda não está operacional");
+        conferir(shell("sed -i 's/instavel/estavel/' /srv/gerador/conf/pulso.conf && kill -HUP $(cat ~/gerador.pid) && "
+                       "i=0; until grep -q ':estavel' ~/pulso.estado 2>/dev/null; do [ $i -ge 40 ] && exit 1; sleep 0.05; i=$((i+1)); done") == 0,
+                 "recarrega serviço com SIGHUP");
+        const auto ativo = validar();
+        conferir(ativo.completa && ativo.sondas.at("pulso-ativo"), "gerador: SIGHUP recarrega e completa missão");
+        // Encerra com SIGTERM: cai ao vivo mas checkpoint de arquivos segue válido.
+        conferir(shell("kill -TERM $(cat ~/gerador.pid); "
+                       "i=0; while kill -0 $(cat ~/gerador.pid) 2>/dev/null && [ $i -ge 0 ] && [ $i -lt 40 ]; do sleep 0.05; i=$((i+1)); done") == 0,
+                 "encerra serviço com SIGTERM");
+        const auto parado = validar();
+        conferir(!parado.completa && !parado.sondas.at("pulso-ativo"), "gerador: SIGTERM desativa serviço ao vivo");
+        conferir(validar(false).completa, "gerador: checkpoint de arquivos continua válido sem o processo");
+    } catch (...) {
+        lab.remover();
+        throw;
+    }
+    lab.remover();
+}
+
 void cenario(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
     const th::missao::Manifesto m = manifesto();
     LaboratorioPodman lab(executor, terminais, {m.laboratorio, imagem, {}, m.host});
@@ -583,7 +635,7 @@ int main(int argc, char** argv) {
         th::processo::AbridorPty terminais;
         th::teste::garantirImagem(executor);
         const std::map<std::string, decltype(&cenario)> atividades{
-            {"permission-gate", cenario}, {"night-watch", vigia}, {"log-watch", rondaDosLogs}, {"linux-station", estacaoLinux}, {"first-boot", firstBoot}, {"signal-route", rotaDosSinais}, {"two-penguin-review", revisaoEmDupla}};
+            {"permission-gate", cenario}, {"night-watch", vigia}, {"log-watch", rondaDosLogs}, {"service-pulse", pulsoDoGerador}, {"linux-station", estacaoLinux}, {"first-boot", firstBoot}, {"signal-route", rotaDosSinais}, {"two-penguin-review", revisaoEmDupla}};
         for (const auto& [nome, testar] : atividades) {
             if (so.empty() || so == nome) {
                 testar(executor, terminais);

@@ -68,6 +68,11 @@
     "ronda.quadro.inoperante_concluida": "A conquista da Ronda dos Logs está salva, mas ~/ronda.sh deixou de responder no laboratório. Confira no Terminal de Turnos com E.",
     "ronda.quadro.incerta": "Estado da Ronda dos Logs ainda desconhecido. Abra o Terminal de Turnos com E para consultar.",
     "ronda.quadro.incerta_concluida": "A conquista da Ronda dos Logs está salva, mas sem leitura atual do laboratório. Consulte o Terminal de Turnos com E.",
+    "pulso.usar": "E · Terminal do Gerador",
+    "pulso.fim": "Gerador estabilizado! Você anexou o diário sem apagar o histórico, separou os erros e recarregou o serviço ao vivo com SIGHUP.",
+    "pulso.futuro": "Serviços reais leem configuração nova com kill -HUP e encerram limpo com kill -TERM — sem precisar reiniciar a estação inteira.",
+    "pulso.hud.ativo": "gerador estável",
+    "pulso.hud.parado": "gerador parado",
     "credencial.incerta": "sem leitura",
     "credencial.sem-leitura": "Ainda não recebi uma leitura do CRT. Comece pela mensagem de boas-vindas. Cada arquivo confirmado avança o cadastro.",
     "credencial.pendente": "O CRT recebeu uma leitura. A palavra-código ainda está pendente. Confira o nome e o conteúdo de resposta.txt no painel.",
@@ -296,6 +301,24 @@
       "chmod +x ~/ronda.sh && ~/ronda.sh /srv/turnos/estacao.log",
       "chmod +x marca um script como executável para rodá-lo direto pelo caminho, sem prefixar bash ou sh."
     ],
+    "anexar": [
+      "Anexar saída (>>)",
+      "COMANDO >> ARQUIVO",
+      "/srv/gerador/verificar.sh >> ~/diario-gerador.txt",
+      ">> escreve a saída padrão no fim do arquivo sem apagar as linhas anteriores, ao contrário de >."
+    ],
+    "stderr": [
+      "Redirecionar saída de erro (2>)",
+      "COMANDO 2> ERROS",
+      "/srv/gerador/verificar.sh >> ~/diario-gerador.txt 2> ~/erros-gerador.log",
+      "O descritor 1 é stdout e o 2 é stderr. 2> grava avisos e erros separadamente sem misturar com a saída normal."
+    ],
+    "sinais": [
+      "Sinais de processo (SIGHUP / SIGTERM)",
+      "kill -HUP PID ; kill -TERM PID",
+      "kill -HUP $(pgrep -f pulso.sh)",
+      "SIGHUP pede a um serviço que recarregue sua configuração sem cair; SIGTERM pede encerramento limpo."
+    ],
     "entrada-arquivo": ["Entrada a partir de arquivo","COMANDO < ARQUIVO","wc -l < sinal.txt","< faz o comando ler a entrada a partir do arquivo. wc conta as linhas de sinal.txt e mostra o total na tela. O arquivo de entrada continua intacto."],
     "identidade": ["Nome da conta","whoami","whoami","Mostra o nome da conta que está executando o comando."],
     "uid": ["Identidade numérica","id -u","id -u","O UID é o número da conta no Linux. id sem opção também mostra grupos."],
@@ -423,6 +446,26 @@
       "script_ausente": "Ainda não encontrei ~/ronda.sh. Crie o script começando com #!/bin/bash e usando \"$1\".",
       "script_sem_execucao": "~/ronda.sh existe, mas ainda não tem permissão de execução. Rode chmod +x ~/ronda.sh.",
       "script_divergente": "~/ronda.sh é executável, mas precisa ler o arquivo passado em \"$1\" e imprimir só a contagem de linhas ERROR (não um número fixo)."
+    },
+    "service-pulse": {
+      "intro": "Sudo · O gerador da sala do servidor oscila em modo instável. Vamos separar stdout e stderr, ajustar a configuração e recarregar o serviço ao vivo com SIGHUP?",
+      "entrada": "Leia cat /srv/gerador/LEIA-ME.txt e cat /srv/gerador/pulso.sh. Use >> para anexar, 2> para capturar erros e kill -HUP para recarregar o serviço.",
+      "conceitos": ">> preserva o conteúdo anterior do arquivo; 2> separa a saída de erro (stderr); SIGHUP (kill -HUP) recarrega a configuração de um serviço em execução e SIGTERM (kill -TERM) o encerra de forma limpa.",
+      "passo_0": "Preserve TURNO=INICIO na primeira linha de ~/diario-gerador.txt: rode /srv/gerador/verificar.sh >> ~/diario-gerador.txt 2> ~/erros-gerador.log.",
+      "passo_1": "Altere modo=instavel para modo=estavel em /srv/gerador/conf/pulso.conf (por exemplo com sed -i 's/instavel/estavel/' /srv/gerador/conf/pulso.conf).",
+      "passo_2": "Inicie /srv/gerador/pulso.sh & e, se iniciou antes de editar pulso.conf, recarregue com kill -HUP PID. Confira ~/pulso.estado e ps.",
+      "pista_1": "Use sed -i 's/instavel/estavel/' /srv/gerador/conf/pulso.conf ou edite com nano.",
+      "pista_2": "Rode /srv/gerador/pulso.sh & para manter o processo vivo. Se ele ainda registrar instavel em ~/pulso.estado, envie kill -HUP $(pgrep -f pulso.sh).",
+      "feedback_0": "Cabeçalho preservado com >> e saída de erro separada em ~/erros-gerador.log com 2>.",
+      "feedback_1": "Configuração /srv/gerador/conf/pulso.conf ajustada para modo=estavel.",
+      "feedback_2": "Serviço /srv/gerador/pulso.sh ativo e sincronizado em modo estavel.",
+      "conclusao": "Gerador estabilizado! F10 volta à sala do servidor. Depois de restaurar um checkpoint, inicie /srv/gerador/pulso.sh & novamente.",
+      "cabecalho_perdido": "A linha TURNO=INICIO sumiu de ~/diario-gerador.txt (talvez usou > em vez de >>). Restaure com echo TURNO=INICIO > ~/diario-gerador.txt e anexe com >>.",
+      "saida_ausente": "A linha OK de /srv/gerador/verificar.sh ainda não foi anexada em ~/diario-gerador.txt. Use >> para anexar.",
+      "erros_ausentes": "O aviso de stderr ainda não está em ~/erros-gerador.log. Redirecione a saída de erro com 2> ~/erros-gerador.log.",
+      "config_instavel": "/srv/gerador/conf/pulso.conf ainda não tem modo=estavel. Ajuste o arquivo antes ou depois de iniciar o serviço.",
+      "servico_parado": "Nenhum processo /srv/gerador/pulso.sh está ativo. Inicie-o em segundo plano com /srv/gerador/pulso.sh &.",
+      "precisa_sighup": "O serviço /srv/gerador/pulso.sh está rodando, mas ~/pulso.estado ainda não mostra estavel. Envie kill -HUP $(pgrep -f pulso.sh) para recarregar a configuração."
     },
     "linux-station": {
       "intro": "Kernel · Vamos acender quatro placas com endereços. O terminal tem sua própria posição, independente dos seus pés.",

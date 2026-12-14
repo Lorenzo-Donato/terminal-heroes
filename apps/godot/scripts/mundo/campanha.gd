@@ -9,6 +9,7 @@ const IDENTIDADE := "who-am-i"
 const MANUAL := "forgotten-manual"
 const VIGIA := "night-watch"
 const RONDA := "log-watch"
+const PULSO := "service-pulse"
 const LINUX := "linux-station"
 const RADIO := "silent-radio"
 const SINAIS := "signal-route"
@@ -21,6 +22,7 @@ const TITULOS := {
 	LINUX: "Estação Linux",
 	VIGIA: "A Vigília da Mina",
 	RONDA: "A Ronda dos Logs",
+	PULSO: "O Pulso do Gerador",
 	SINAIS: "Rota dos Sinais",
 	PrimeirosPassos.MISSAO: "The First Boot",
 	"who-am-i": "Who Am I?",
@@ -62,7 +64,7 @@ static func parabens(missao: String) -> String:
 
 
 static func resultado(missao: String) -> String:
-	if missao in [PrimeirosPassos.MISSAO, SINAIS, LINUX, VIGIA, RONDA]:
+	if missao in [PrimeirosPassos.MISSAO, SINAIS, LINUX, VIGIA, RONDA, PULSO]:
 		return ContextoPedagogico.new(missao).texto("conclusao")
 	if missao == ObservadorRadio.MISSAO:
 		return GuiaRadio.conclusao()

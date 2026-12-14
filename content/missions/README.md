@@ -42,6 +42,7 @@ Manifestos declarativos das missões, conforme o [ADR 0006](../../docs/adr/0006-
 | `permission-gate` | ls -l, stat, id, groups, chmod, chgrp, setfacl | arquivo do grupo `oficina` com 640, ou ACL `u:porta:r` | 777, 644, 660, mexer no conteúdo |
 | `two-penguin-review` | cp, edição de filtros, sh, redirecionamento e autoria | `penguin` corrige a cópia em `/srv/antenas/entrega/listar.sh`; `visitante` executa a entrega e grava `/srv/antenas/revisao/relatorio.txt` | script original, saída fixa, relatório incorreto ou autoria trocada |
 | `log-watch` | grep, awk/cut, `\|`, `sort -u`/`uniq`, `chmod +x`, scripts Bash (`$1`) | `~/alertas.log` com as linhas `ERROR`, `~/setores.txt` com setores únicos em ordem alfabética e `~/ronda.sh` executável contando `ERROR` no log recebido em `$1` | linhas `WARN`, symlink para gabarito, setores duplicados, script sem `+x` ou saída fixa |
+| `service-pulse` | `>>`, `2>`, serviços em segundo plano, `SIGHUP` (`kill -HUP`), `SIGTERM` (`kill -TERM`) | `verificar.sh >> ~/diario-gerador.txt 2> ~/erros-gerador.log`, `modo=estavel` em `/srv/gerador/conf/pulso.conf` e `/srv/gerador/pulso.sh &` ativo recarregado com `SIGHUP` | sobrescrever cabeçalho com `>`, estado fabricado sem processo vivo, serviço em `instavel` sem `SIGHUP` |
 
 A ordem da campanha fica no jogo (`apps/godot/scripts/mundo/campanha.gd`): o CRT abre a primeira missão não concluída, e a Permission Gate, a última, destrava a porta do servidor. `dicas` vão da mais vaga à mais direta, e o pinguim da estação dá uma por conversa.
 

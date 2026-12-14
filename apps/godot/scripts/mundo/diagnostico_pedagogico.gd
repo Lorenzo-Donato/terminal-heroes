@@ -38,6 +38,8 @@ static func _mensagem(missao: String, i: int, sondas: Dictionary, cumpridos: Arr
 			return _vigia(i, sondas, texto)
 		Campanha.RONDA:
 			return _ronda(i, sondas, texto)
+		Campanha.PULSO:
+			return _pulso(i, sondas, texto)
 		PrimeirosPassos.MISSAO:
 			return PrimeirosPassos.diagnostico(i, sondas) if i < PrimeirosPassos.ARQUIVOS.size() else ""
 		DiagnosticoTempestade.MISSAO:
@@ -77,6 +79,21 @@ static func _ronda(i: int, sondas: Dictionary, texto: Callable) -> String:
 		if sondas.get("script-executavel") == false:
 			return texto.call("script_sem_execucao")
 		return texto.call("script_divergente")
+	return ""
+
+
+static func _pulso(i: int, sondas: Dictionary, texto: Callable) -> String:
+	if i == 0:
+		if sondas.get("cabecalho-preservado") == false:
+			return texto.call("cabecalho_perdido")
+		if sondas.get("saida-anexada") == false:
+			return texto.call("saida_ausente")
+		if sondas.get("erros-capturados") == false:
+			return texto.call("erros_ausentes")
+	if i == 1 and sondas.get("config-estavel") == false:
+		return texto.call("config_instavel")
+	if i == 2 and sondas.get("servico-rodando") is bool:
+		return texto.call("precisa_sighup" if sondas["servico-rodando"] else "servico_parado")
 	return ""
 
 

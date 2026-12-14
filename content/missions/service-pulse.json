@@ -1,0 +1,207 @@
+{
+  "versao": 1,
+  "nome": "service-pulse",
+  "laboratorio": "th-service-pulse",
+  "usuario": "penguin",
+  "host": "gerador",
+  "titulo": "O Pulso do Gerador",
+  "terminais": [
+    {"id": "pc-gerador", "usuario": "penguin", "papel": "Gerador"}
+  ],
+  "validacao_em_lote": true,
+  "preparacao": [
+    {
+      "como": "root",
+      "comando": ["install", "-d", "-m", "0755", "/srv/gerador"]
+    },
+    {
+      "como": "root",
+      "comando": ["install", "-d", "-m", "0755", "-o", "penguin", "/srv/gerador/conf"]
+    },
+    {
+      "como": "root",
+      "comando": ["tee", "/srv/gerador/conf/pulso.conf"],
+      "entrada": "modo=instavel\n"
+    },
+    {
+      "como": "root",
+      "comando": ["chown", "penguin", "/srv/gerador/conf/pulso.conf"]
+    },
+    {
+      "como": "root",
+      "comando": ["chmod", "0644", "/srv/gerador/conf/pulso.conf"]
+    },
+    {
+      "como": "root",
+      "comando": ["tee", "/srv/gerador/verificar.sh"],
+      "entrada": "#!/bin/bash\necho \"OK: verificacao do gerador executada\"\necho \"AVISO: filtro de entrada precisa limpeza\" >&2\n"
+    },
+    {
+      "como": "root",
+      "comando": ["tee", "/srv/gerador/pulso.sh"],
+      "entrada": "#!/bin/bash\nrecarregar() {\n  modo=$(awk -F= '/^modo=/{print $2}' /srv/gerador/conf/pulso.conf)\n  printf '%s:%s\\n' \"$$\" \"${modo:-vazio}\" > /home/penguin/pulso.estado\n}\ntrap recarregar HUP\ntrap 'exit 0' TERM INT\nrecarregar\nwhile true; do\n  sleep 0.5 &\n  wait $!\ndone\n"
+    },
+    {
+      "como": "root",
+      "comando": ["chmod", "0755", "/srv/gerador/verificar.sh", "/srv/gerador/pulso.sh"]
+    },
+    {
+      "como": "penguin",
+      "comando": ["tee", "/home/penguin/diario-gerador.txt"],
+      "entrada": "TURNO=INICIO\n"
+    },
+    {
+      "como": "root",
+      "comando": ["tee", "/srv/gerador/LEIA-ME.txt"],
+      "entrada": "Sala do Servidor — O Pulso do Gerador\n\n1. Rode /srv/gerador/verificar.sh\n   anexando a saida padrao (>>) em\n   ~/diario-gerador.txt e gravando os\n   erros (2>) em ~/erros-gerador.log.\n2. Ajuste modo=estavel em\n   /srv/gerador/conf/pulso.conf.\n3. Inicie /srv/gerador/pulso.sh & e\n   recarregue com kill -HUP PID para\n   manter o gerador ativo em estavel.\n"
+    },
+    {
+      "como": "root",
+      "comando": ["tee", "/srv/gerador/README-en.txt"],
+      "entrada": "Server Room - The Generator Pulse\n\n1. Run /srv/gerador/verificar.sh,\n   appending stdout (>>) to\n   ~/diario-gerador.txt and sending\n   stderr (2>) to ~/erros-gerador.log.\n2. Set modo=estavel in\n   /srv/gerador/conf/pulso.conf.\n3. Start /srv/gerador/pulso.sh & and\n   reload with kill -HUP PID to keep\n   the generator running in estavel.\n"
+    },
+    {
+      "como": "root",
+      "comando": ["chmod", "0644", "/srv/gerador/LEIA-ME.txt", "/srv/gerador/README-en.txt"]
+    }
+  ],
+  "objetivos": [
+    {
+      "texto": "Rode /srv/gerador/verificar.sh anexando stdout (>>) em ~/diario-gerador.txt e gravando stderr (2>) em ~/erros-gerador.log",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": [
+            "sh",
+            "-c",
+            "head -n 1 /home/penguin/diario-gerador.txt | grep -qx 'TURNO=INICIO' && grep -qx 'OK: verificacao do gerador executada' /home/penguin/diario-gerador.txt"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "penguin",
+          "comando": [
+            "grep",
+            "-qx",
+            "AVISO: filtro de entrada precisa limpeza",
+            "/home/penguin/erros-gerador.log"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Configure modo=estavel em /srv/gerador/conf/pulso.conf",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": [
+            "grep",
+            "-qxE",
+            "[[:space:]]*modo=estavel[[:space:]]*",
+            "/srv/gerador/conf/pulso.conf"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Mantenha /srv/gerador/pulso.sh ativo em segundo plano e recarregado com kill -HUP PID em modo estavel",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": [
+            "grep",
+            "-qxE",
+            "[0-9]+:estavel",
+            "/home/penguin/pulso.estado"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "penguin",
+          "comando": [
+            "sh",
+            "-c",
+            "pid=$(awk -F: '$2==\"estavel\"{print $1}' /home/penguin/pulso.estado 2>/dev/null); [ -n \"$pid\" ] && kill -0 \"$pid\" 2>/dev/null && ps -p \"$pid\" -o args= | grep -q '/srv/gerador/pulso.sh'"
+          ],
+          "espera": "sucesso",
+          "ao_vivo": true
+        }
+      ]
+    }
+  ],
+  "sondas": [
+    {
+      "id": "cabecalho-preservado",
+      "como": "penguin",
+      "comando": [
+        "sh",
+        "-c",
+        "head -n 1 /home/penguin/diario-gerador.txt 2>/dev/null | grep -qx 'TURNO=INICIO'"
+      ],
+      "espera": "sucesso"
+    },
+    {
+      "id": "saida-anexada",
+      "como": "penguin",
+      "comando": [
+        "grep",
+        "-qx",
+        "OK: verificacao do gerador executada",
+        "/home/penguin/diario-gerador.txt"
+      ],
+      "espera": "sucesso"
+    },
+    {
+      "id": "erros-capturados",
+      "como": "penguin",
+      "comando": [
+        "grep",
+        "-qx",
+        "AVISO: filtro de entrada precisa limpeza",
+        "/home/penguin/erros-gerador.log"
+      ],
+      "espera": "sucesso"
+    },
+    {
+      "id": "config-estavel",
+      "como": "penguin",
+      "comando": [
+        "grep",
+        "-qxE",
+        "[[:space:]]*modo=estavel[[:space:]]*",
+        "/srv/gerador/conf/pulso.conf"
+      ],
+      "espera": "sucesso"
+    },
+    {
+      "id": "servico-rodando",
+      "como": "penguin",
+      "comando": [
+        "pgrep",
+        "-u",
+        "penguin",
+        "-f",
+        "/srv/gerador/pulso.sh"
+      ],
+      "espera": "sucesso"
+    },
+    {
+      "id": "pulso-ativo",
+      "como": "penguin",
+      "comando": [
+        "sh",
+        "-c",
+        "pid=$(awk -F: '$2==\"estavel\"{print $1}' /home/penguin/pulso.estado 2>/dev/null); [ -n \"$pid\" ] && kill -0 \"$pid\" 2>/dev/null && ps -p \"$pid\" -o args= | grep -q '/srv/gerador/pulso.sh'"
+      ],
+      "espera": "sucesso"
+    }
+  ],
+  "dicas": [
+    "> sobrescreve o arquivo; >> anexa ao final. 2> redireciona apenas a saída de erro (stderr).",
+    "Rode /srv/gerador/verificar.sh >> ~/diario-gerador.txt 2> ~/erros-gerador.log e confira ambos os arquivos com cat.",
+    "Altere /srv/gerador/conf/pulso.conf para modo=estavel (com sed -i 's/instavel/estavel/' /srv/gerador/conf/pulso.conf ou nano).",
+    "Inicie /srv/gerador/pulso.sh & e, se já estava rodando antes da edição, recarregue sem derrubar usando kill -HUP $(pgrep -f pulso.sh). Para parar, use kill -TERM PID."
+  ]
+}

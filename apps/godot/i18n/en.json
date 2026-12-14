@@ -68,6 +68,11 @@
     "ronda.quadro.inoperante_concluida": "The Log Watch achievement is saved, but ~/ronda.sh stopped responding in the lab. Check the Shift Terminal with E.",
     "ronda.quadro.incerta": "Log Watch state is still unknown. Open the Shift Terminal with E to inspect it.",
     "ronda.quadro.incerta_concluida": "The Log Watch achievement is saved, with no live lab reading yet. Check the Shift Terminal with E.",
+    "pulso.usar": "E · Generator Terminal",
+    "pulso.fim": "Generator stabilized! You appended the log without overwriting history, separated stderr, and reloaded the service live with SIGHUP.",
+    "pulso.futuro": "Real services reload configuration with kill -HUP and shut down cleanly with kill -TERM — without restarting the whole station.",
+    "pulso.hud.ativo": "generator steady",
+    "pulso.hud.parado": "generator stopped",
     "credencial.incerta": "no reading",
     "credencial.sem-leitura": "I haven't received a reading from the CRT yet. Start with the welcome message. Each confirmed file moves your registration forward.",
     "credencial.pendente": "The CRT sent a reading. The code word is still pending. Check the name and contents of resposta.txt in the panel.",
@@ -295,6 +300,24 @@
       "chmod +x FILE ; ./FILE",
       "chmod +x ~/ronda.sh && ~/ronda.sh /srv/turnos/estacao.log",
       "chmod +x marks a script executable so you can run it directly by path without typing bash or sh."
+    ],
+    "anexar": [
+      "Append output (>>)",
+      "COMMAND >> FILE",
+      "/srv/gerador/verificar.sh >> ~/diario-gerador.txt",
+      ">> appends stdout to the end of a file without erasing existing lines, unlike >."
+    ],
+    "stderr": [
+      "Redirect error output (2>)",
+      "COMMAND 2> ERRORS",
+      "/srv/gerador/verificar.sh >> ~/diario-gerador.txt 2> ~/erros-gerador.log",
+      "File descriptor 1 is stdout and 2 is stderr. 2> captures warnings and errors separately from normal output."
+    ],
+    "sinais": [
+      "Process signals (SIGHUP / SIGTERM)",
+      "kill -HUP PID ; kill -TERM PID",
+      "kill -HUP $(pgrep -f pulso.sh)",
+      "SIGHUP asks a service to reload its configuration without stopping; SIGTERM requests a clean shutdown."
     ],
     "entrada-arquivo": ["Input from a file","COMMAND < FILE","wc -l < sinal.txt","< feeds the file to the command as input. wc counts the lines in sinal.txt and displays the total. The input file stays intact."],
     "identidade": ["Account name","whoami","whoami","Prints the name of the account running the command."],
@@ -573,6 +596,20 @@
         "Create ~/ronda.sh with #!/bin/bash and grep -c 'ERROR' \"${1:-/srv/turnos/estacao.log}\", then run chmod +x ~/ronda.sh and test ~/ronda.sh /srv/turnos/estacao.log."
       ]
     },
+    "service-pulse": {
+      "title": "The Generator Pulse",
+      "objectives": [
+        "Run /srv/gerador/verificar.sh appending stdout (>>) to ~/diario-gerador.txt and sending stderr (2>) to ~/erros-gerador.log",
+        "Set modo=estavel in /srv/gerador/conf/pulso.conf",
+        "Keep /srv/gerador/pulso.sh running in the background and reloaded with kill -HUP PID in estavel mode"
+      ],
+      "hints": [
+        "> overwrites the file; >> appends to the end. 2> redirects only standard error (stderr).",
+        "Run /srv/gerador/verificar.sh >> ~/diario-gerador.txt 2> ~/erros-gerador.log and check both files with cat.",
+        "Change /srv/gerador/conf/pulso.conf to modo=estavel (with sed -i 's/instavel/estavel/' /srv/gerador/conf/pulso.conf or nano).",
+        "Start /srv/gerador/pulso.sh & and, if it was already running before editing, reload without stopping via kill -HUP $(pgrep -f pulso.sh). Use kill -TERM PID to stop cleanly."
+      ]
+    },
     "linux-station": {
       "title": "Linux Station",
       "objectives": [
@@ -770,6 +807,26 @@
       "script_ausente": "~/ronda.sh is missing. Create the script starting with #!/bin/bash and reading \"$1\".",
       "script_sem_execucao": "~/ronda.sh exists, but is not executable yet. Run chmod +x ~/ronda.sh.",
       "script_divergente": "~/ronda.sh is executable, but must read \"$1\" and print only the ERROR line count (not a hardcoded number)."
+    },
+    "service-pulse": {
+      "intro": "Sudo · The server room generator is stuck in unstable mode. Ready to separate stdout and stderr, fix its config, and reload the service live with SIGHUP?",
+      "entrada": "Read cat /srv/gerador/README-en.txt and cat /srv/gerador/pulso.sh. Use >> to append, 2> to capture stderr, and kill -HUP to reload the service.",
+      "conceitos": ">> preserves existing file content; 2> separates standard error (stderr); SIGHUP (kill -HUP) reloads a running service’s configuration and SIGTERM (kill -TERM) stops it cleanly.",
+      "passo_0": "Keep TURNO=INICIO on line 1 of ~/diario-gerador.txt: run /srv/gerador/verificar.sh >> ~/diario-gerador.txt 2> ~/erros-gerador.log.",
+      "passo_1": "Change modo=instavel to modo=estavel in /srv/gerador/conf/pulso.conf (for example with sed -i 's/instavel/estavel/' /srv/gerador/conf/pulso.conf).",
+      "passo_2": "Start /srv/gerador/pulso.sh & and, if it started before editing pulso.conf, reload with kill -HUP PID. Check ~/pulso.estado and ps.",
+      "pista_1": "Run sed -i 's/instavel/estavel/' /srv/gerador/conf/pulso.conf or edit it with nano.",
+      "pista_2": "Run /srv/gerador/pulso.sh & to keep the daemon alive. If ~/pulso.estado still shows instavel, send kill -HUP $(pgrep -f pulso.sh).",
+      "feedback_0": "Header preserved with >> and stderr separated into ~/erros-gerador.log with 2>.",
+      "feedback_1": "/srv/gerador/conf/pulso.conf updated to modo=estavel.",
+      "feedback_2": "Service /srv/gerador/pulso.sh is active and synchronized in estavel mode.",
+      "conclusao": "Generator stabilized! Press F10 to return to the server room. After restoring a checkpoint, start /srv/gerador/pulso.sh & again.",
+      "cabecalho_perdido": "TURNO=INICIO disappeared from ~/diario-gerador.txt (maybe > was used instead of >>). Restore with echo TURNO=INICIO > ~/diario-gerador.txt and append with >>.",
+      "saida_ausente": "The OK line from /srv/gerador/verificar.sh has not been appended to ~/diario-gerador.txt yet. Use >> to append.",
+      "erros_ausentes": "The stderr warning is not in ~/erros-gerador.log yet. Redirect standard error with 2> ~/erros-gerador.log.",
+      "config_instavel": "/srv/gerador/conf/pulso.conf does not have modo=estavel yet. Update the file before or after starting the service.",
+      "servico_parado": "No /srv/gerador/pulso.sh process is running. Start it in the background with /srv/gerador/pulso.sh &.",
+      "precisa_sighup": "/srv/gerador/pulso.sh is running, but ~/pulso.estado does not show estavel yet. Send kill -HUP $(pgrep -f pulso.sh) to reload its configuration."
     },
     "linux-station": {
       "intro": "Kernel · Light four signs with addresses. The shell and your feet each have their own location.",

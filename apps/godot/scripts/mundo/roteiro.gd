@@ -20,6 +20,7 @@ const CENAS := {
 	"mina.volta": [["Bruma", "mina.volta"]],
 	"night-watch": [["Kernel", "mina.fim"], ["Sol", "mina.futuro"]],
 	"log-watch": [["Bruma", "ronda.fim"], ["Kernel", "ronda.futuro"]],
+	"service-pulse": [["Sudo", "pulso.fim"], ["Kernel", "pulso.futuro"]],
 	"escuta": [["Iris", "escuta.sinal"], ["Kernel", "escuta.turno"]],
 	"escuta.Kernel": [["Kernel", "escuta.Kernel"]],
 	"escuta.Iris": [["Iris", "escuta.Iris"]],
