@@ -2,6 +2,15 @@
 
 ## [Não lançado]
 
+### The Station Comes Alive
+
+- **Vigília da Mina (validação real de processo + mundo reativo):** o manifesto agora suporta verificações `"ao_vivo": true` exigidas no laboratório ativo e ignoradas na conferência de checkpoint (que restaura apenas arquivos). Fabricar `~/shell.txt` e `~/vigia.txt` sem um `sleep 600` ativo não conclui mais a missão; estratégias alternativas equivalentes (como `basename "$SHELL"` e `pgrep`) continuam aceitas. A mina distingue visualmente estado desconhecido, frio e aquecido, exibe a chaleira de Bruma quando ela chega à mina quente, toca a reação única `mina.queda` na queda e diferencia conquista histórica de processo parado em falas, HUD e no manômetro interativo.
+- **Otimização de validações em lote:** `validador.cpp` agrupa verificações `root` não desviadas por link em um único `podman exec` separado da conta do jogador, reduzindo execuções por validação em `who-am-i` e `silent-radio` (ambas com `validacao_em_lote: true`), preservando isolamento e proteção contra symlinks.
+- **Refatoração estrutural (`GestorBancadas`):** o ciclo de vida das bancadas (criação, limite de 4 PTYs, troca, validação, checkpoints e reset) saiu de `Estacao` para `GestorBancadas`. O acoplamento de saída de `Estacao` caiu de Ce=30 para Ce=25 (`LIMITES_CE["Estacao"]` reduzido para 26 em `tools/ci/acoplamento.py`).
+- **Mobiliário padronizado, entradas físicas e descobertas:** `Objeto.criar_movel` padroniza âncora nos pés, colisão na base e ordenação por Y na taberna e na mina (`InteriorPolar` com `y_sort_enabled`). A base Antarctica ganhou entradas físicas interativas com `E` para Taberna/Mina, Estação Linux e Doca da Rota dos Sinais (mantendo os atalhos `T`, `L` e `G`), além do manômetro da mina, do quadro de turnos da taberna e do cofre do arquivo com registros no diário.
+- **Pedagogia e Handbook (PT/EN):** orientação passo a passo e pistas por etapa estendidas para `night-watch`, `linux-station`, `signal-route` e `two-penguin-review`; diagnósticos específicos de `~/shell.txt` e de arquivo fabricado sem processo ativo na Vigília; novas fichas no Handbook (`segundo-plano`, `arvore`, `duas-contas`).
+- **Limitações conhecidas:** o playtest completo com iniciantes reais (`docs/playtest-first-flight.md`) e o teste físico de teclado ABNT2 permanecem manuais; a redução dos 22 consumidores diretos de `Configuracoes` e a infraestrutura multi-host/QEMU ficam para ciclos seguintes.
+
 ### Atualização do jogo
 
 - `th` atualiza e abre o jogo instalado no Linux. O canal opcional `dev-main` distribui os pacotes Linux e Windows que passaram no CI da `main`.

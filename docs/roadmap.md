@@ -64,10 +64,10 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 
 ## Próximas etapas
 
-1. **Polimento pedagógico.** Testar toda a campanha com iniciantes. Melhorar os diagnósticos e ensinar cada conceito antes de pedir que o jogador use o comando.
-2. **Mundo reativo.** Expandir as consequências dos serviços e equipamentos Linux sobre o conforto dos NPCs e os acontecimentos narrativos.
-3. **Sistema de mobiliário.** Unificar objetos, colisões, âncoras, ordenação por Y e pontos de interação.
-4. **Refatoração estrutural.** Separar a gestão de bancadas da composição do mundo. A análise atual conta 30 dependências diretas de saída em Estacao e 22 consumidores diretos de Configuracoes.
+1. **Polimento pedagógico (manual).** O incremento automatizado (orientação por etapa, pistas, diagnósticos e Handbook para todas as missões validáveis) está implementado e testado; falta o playtest completo com iniciantes reais ([playtest-first-flight.md](playtest-first-flight.md)).
+2. **Mundo reativo.** Implementado na Vigília da Mina (conforto visual, chaleira de Bruma, manômetro interativo, cena única de queda, entradas físicas e descobertas no diário) e no rádio; próximos passos ampliam consequências para novos equipamentos e serviços.
+3. **Sistema de mobiliário.** Unificação inicial implementada em `Objeto.criar_movel` e `InteriorPolar` (âncora nos pés, colisão na base e ordenação por Y); falta migrar futuros interiores e placas de entrada para um catálogo declarativo único.
+4. **Refatoração estrutural.** A gestão do ciclo de vida das bancadas foi extraída para `GestorBancadas`, reduzindo `Estacao` de 30 para 25 dependências diretas de saída (`LIMITES_CE["Estacao"] = 26`). A redução dos 22 consumidores diretos de `Configuracoes` continua no horizonte.
 5. **Expansão do currículo.** Ampliar a prática de processos, serviços, logs, monitoramento, pipes, redirecionamento e scripts Bash.
 
 A Rota dos Sinais usa TCP por loopback em um único laboratório. A infraestrutura multi-host e a virtualização com QEMU continuam no horizonte. Os checkpoints restauram arquivos. Na Vigília da Mina, o processo precisa ser iniciado novamente depois de restaurar.
