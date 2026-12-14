@@ -42,7 +42,22 @@ static func criar(info: Dictionary) -> Objeto:
 	return o
 
 
+## Mobília avulsa (taberna, mina): âncora nos pés, colisão padronizada na base e ordenação por Y.
+static func criar_movel(textura: Texture2D, pes: Vector2, escala := 1.0) -> Objeto:
+	var o := Objeto.new()
+	o.position = pes
+	o.sprite = Sprite2D.new()
+	o.sprite.texture = textura
+	o.sprite.scale = Vector2.ONE * escala
+	o.sprite.position = Vector2(0, -20.0 * escala)
+	o.add_child(o.sprite)
+	o._colisao(Vector2(32.0 * escala, 16.0), Vector2(0, -6.0))
+	return o
+
+
 func _ready() -> void:
+	if dados.is_empty():
+		return
 	var m := modelo(dados["id"])
 	sprite = Sprite2D.new()
 	var arquivo := str(m.get("arquivo", ""))
@@ -71,7 +86,8 @@ func indicar(cor: Color) -> void:
 	if luz == null:
 		luz = ColorRect.new()
 		luz.size = Vector2(4, 4)
-		luz.position = Vector2(-2, sprite.offset.y - 6)
+		var topo := sprite.offset.y if not dados.is_empty() else sprite.position.y - 16.0 * sprite.scale.y
+		luz.position = Vector2(-2, topo - 6)
 		luz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(luz)
 	luz.color = cor

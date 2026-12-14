@@ -35,6 +35,9 @@ struct Verificacao {
     // Verificação como root que pode seguir links do jogador ("segue_links": true no manifesto). Sem
     // isso, um caminho desviado por link reprova a verificação (ver validador.hpp).
     bool segueLinks = false;
+    // Verificação de estado vivo (por exemplo processo em execução): exigida no laboratório ativo,
+    // ignorada ao conferir uma cópia de checkpoint que restaura apenas arquivos.
+    bool aoVivo = false;
 };
 
 struct Objetivo {

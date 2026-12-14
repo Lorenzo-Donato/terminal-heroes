@@ -59,7 +59,8 @@
         "entrada": {"$ref": "#/$defs/texto_processo"},
         "espera": {"enum": ["sucesso", "falha"]},
         "saida": {"$ref": "#/$defs/texto_processo"},
-        "segue_links": {"type": "boolean"}
+        "segue_links": {"type": "boolean"},
+        "ao_vivo": {"type": "boolean"}
       }
     },
     "sonda": {
@@ -73,7 +74,8 @@
         "espera": {"enum": ["sucesso", "falha"]},
         "entrada": {"$ref": "#/$defs/texto_processo"},
         "saida": {"$ref": "#/$defs/texto_processo"},
-        "segue_links": {"type": "boolean"}
+        "segue_links": {"type": "boolean"},
+        "ao_vivo": {"type": "boolean"}
       }
     },
     "objetivo": {

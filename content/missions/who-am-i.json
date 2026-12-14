@@ -5,6 +5,7 @@
   "usuario": "penguin",
   "host": "antarctica",
   "titulo": "Who Am I?",
+  "validacao_em_lote": true,
   "preparacao": [
     {
       "como": "penguin",

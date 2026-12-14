@@ -35,6 +35,35 @@ func instalar(teatro: Teatro) -> void:
 	cortina.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cortina.hide()
 	camada.add_child(cortina)
+	_montar_entradas()
+
+
+func _montar_entradas() -> void:
+	var origem := mundo.mapa.inicio
+	_placa_entrada("trilha-taberna", origem + Vector2i(-3, 0), "rota.trilha_taberna", "mina.taberna")
+	_placa_entrada("entrada-atlas", origem + Vector2i(3, 0), "rota.entrada_atlas", "atlas.nome")
+	_placa_entrada("doca-sinais", origem + Vector2i(-5, 0), "rota.doca_sinais", "rota.norte")
+	var arquivo := mundo.mapa.sala("arquivo")
+	if not arquivo.is_empty():
+		for cofre in mundo.mapa.objetos_da("cofre"):
+			if arquivo["rect"].has_point(cofre["celula"]):
+				mundo.interativos.append({"nome": "cofre-arquivo", "ponto": Estacao.centro(cofre["celula"]),
+					"dica": Roteiro.fala("estacao.cofre.dica")})
+				break
+
+
+func _placa_entrada(id: String, celula: Vector2i, chave_dica: String, chave_rotulo: String) -> void:
+	if not mundo.mapa.andavel(celula):
+		return
+	var ponto := Estacao.centro(celula)
+	var poste := Polygon2D.new()
+	poste.position = ponto
+	poste.polygon = PackedVector2Array([Vector2(-6, -2), Vector2(6, -2), Vector2(6, -16), Vector2(-6, -16)])
+	poste.color = Color("#4a6678")
+	mundo.add_child(poste)
+	var placa := palco._legenda(poste, Vector2(-48, -32))
+	placa.text = Roteiro.fala(chave_rotulo)
+	mundo.interativos.append({"nome": id, "ponto": ponto, "dica": Roteiro.fala(chave_dica)})
 
 
 func na_mina() -> bool:
@@ -186,15 +215,9 @@ func _criar_ilha(indice: int) -> void:
 
 
 func interagir(id: String) -> bool:
-	if id == "escada" and no_refugio():
-		viajar(turno.seguinte(local))
+	if local == 0 and _interagir_base(id):
 		return true
-	if id == "pc-mina":
-		mundo.abrir_terminal(Campanha.VIGIA, id)
-		return true
-	if id in ["Bruma", "Sol"]:
-		palco.evento.emit(&"NPCEncountered", id, null)
-		palco._iniciar(turno.conversa(id))
+	if no_refugio() and _interagir_refugio(id):
 		return true
 	if id == "Clank":
 		palco.evento.emit(&"NPCEncountered", id, null)
@@ -203,6 +226,42 @@ func interagir(id: String) -> bool:
 	if id not in ["pc-norte", "pc-sul"]:
 		return false
 	mundo.abrir_terminal(MISSAO, id)
+	return true
+
+
+func _interagir_base(id: String) -> bool:
+	match id:
+		"trilha-taberna":
+			viajar(TurnoPolar.TABERNA)
+		"entrada-atlas":
+			palco.atlas.alternar()
+		"doca-sinais":
+			if mundo.porta_aberta:
+				viajar(1)
+			else:
+				palco.mostrar_nota(Roteiro.fala("rota.norte"), Roteiro.fala("rota.doca_fechada"))
+		"cofre-arquivo":
+			palco._iniciar("estacao.cofre")
+		_:
+			return false
+	return true
+
+
+func _interagir_refugio(id: String) -> bool:
+	match id:
+		"escada":
+			viajar(turno.seguinte(local))
+		"aquecedor-mina":
+			palco.mostrar_nota(Roteiro.fala("mina.manometro.titulo"), turno.inspecionar_aquecedor())
+		"quadro-taberna":
+			palco._iniciar("mina.quadro")
+		"pc-mina":
+			mundo.abrir_terminal(Campanha.VIGIA, id)
+		"Bruma", "Sol":
+			palco.evento.emit(&"NPCEncountered", id, null)
+			palco._iniciar(turno.conversa(id))
+		_:
+			return false
 	return true
 
 

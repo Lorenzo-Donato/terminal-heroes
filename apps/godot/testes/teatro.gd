@@ -90,6 +90,7 @@ func _jogar(idioma: String) -> void:
 	await _revisao(e, t, idioma)
 	await _campanha(e, t, idioma, arquivo)
 	_escuta(t, idioma)
+	await _exploracao_fisica(e, t)
 	await _ilhas(e, t)
 	var sul := e.terminal
 	e.abrir_terminal(Campanha.VIGIA, "pc-mina")
@@ -180,6 +181,11 @@ func _turno(e: Estacao, t: Teatro, arquivo: String) -> void:
 	conferir(t.rota.no_refugio() and not e.objetivo.visible, "taberna sem painel sobreposto")
 	conferir(turno.dupla.Bruma.local != turno.dupla.Sol.local, "manhã em postos distintos")
 	conferir(turno.mina.temperatura == InteriorPolar.TEMPERATURA_INCERTA and not turno.mina.chaleira, "mina começa sem leitura nem chaleira")
+	conferir(turno.mina.y_sort_enabled and turno.mina.destaque is Objeto and turno.taberna.destaque is Objeto, "mobília padronizada com ordenação por Y")
+	t.interagir("quadro-taberna")
+	conferir(t.cena == "mina.quadro", "quadro da taberna é interativo")
+	t.avancar()
+	conferir(Roteiro.diario(t.memoria, true).contains(Roteiro.fala("mina.quadro.diario")), "quadro da taberna entra no diário")
 	t.interagir("Bruma")
 	conferir(e.fala_visivel() == Roteiro.fala("mina.bruma.incerta"), "Bruma distingue estado desconhecido")
 	t.avancar(true)
@@ -190,6 +196,9 @@ func _turno(e: Estacao, t: Teatro, arquivo: String) -> void:
 	t.escolher(1)
 	t.avancar()
 	conferir(e.roteador.movimento_livre(), "exploração livre antes de abrir o CRT")
+	t.interagir("aquecedor-mina")
+	conferir(e.fala_visivel() == Roteiro.fala("mina.manometro.incerto"), "manômetro distingue estado desconhecido")
+	e.fechar_fala()
 	t.interagir("Sol")
 	conferir(e.fala_visivel() == Roteiro.fala("mina.sol.incerta"), "Sol distingue estado desconhecido")
 	t.avancar(true)
@@ -280,6 +289,9 @@ func _queda_e_restauracao(e: Estacao, t: Teatro, pc: TerminalVivo, leitura: Dict
 	conferir(e.fala_visivel() == Roteiro.fala("mina.sol.reacender"), "Sol distingue conquista histórica de vigia parado")
 	t.avancar(true)
 	conferir(turno.fala_atual("mina.volta") == Roteiro.fala("mina.bruma.fria"), "Bruma explica o retorno à taberna após a queda")
+	t.interagir("aquecedor-mina")
+	conferir(e.fala_visivel() == Roteiro.fala("mina.manometro.frio_concluida"), "manômetro distingue conquista salva de vigia parado")
+	e.fechar_fala()
 	conferir(t.faixa.text.contains(Roteiro.fala("mina.apagado.concluida")), "HUD distingue conquista salva de vigia parado")
 	leitura.sondas.aceso = true
 	pc.validacao.emit(leitura)
@@ -354,6 +366,29 @@ func _reabrir_vigia(arquivo: String) -> void:
 	conferir(turno.quente() and t.fila.is_empty() and t.cena.is_empty(), "religar após reabertura aquece sem repetir cena")
 	e.queue_free()
 	await process_frame
+
+
+func _exploracao_fisica(e: Estacao, t: Teatro) -> void:
+	t.interagir("cofre-arquivo")
+	conferir(t.cena == "estacao.cofre", "cofre do arquivo é interativo")
+	t.avancar()
+	conferir(Roteiro.diario(t.memoria, true).contains(Roteiro.fala("estacao.cofre.diario")), "nota do cofre entra no diário")
+	t.interagir("entrada-atlas")
+	conferir(t.atlas.ativa, "entrada física abre a Estação Linux")
+	t.atlas.alternar()
+	conferir(not t.atlas.ativa, "saída devolve a estação base")
+	e.porta_aberta = false
+	t.interagir("doca-sinais")
+	conferir(e.fala_visivel() == Roteiro.fala("rota.doca_fechada"), "doca explica que o servidor ainda está trancado")
+	e.fechar_fala()
+	e.porta_aberta = true
+	await t.interagir("doca-sinais")
+	conferir(t.rota.local == 1 or t.rota.viajando, "doca aberta inicia a viagem à Rota dos Sinais")
+	while t.rota.viajando:
+		await process_frame
+	if t.cena == "Clank":
+		t.avancar(true)
+	await t.rota.viajar(0)
 
 
 func _ilhas(e: Estacao, t: Teatro) -> void:

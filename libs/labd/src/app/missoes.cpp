@@ -50,7 +50,7 @@ bool conferirCopia(laboratorio::LaboratorioPodman& copia, const missao::Manifest
     copia.reiniciar();
     try {
         extrairArquivos(copia, arquivo);
-        const bool completa = missao::validar(copia, m).completa;
+        const bool completa = missao::validar(copia, m, false).completa;
         copia.remover();
         return completa;
     } catch (...) {

@@ -44,7 +44,7 @@ PARES = {
     ("Estacao", "Teatro"),
     ("RotaSinais", "Teatro"),
 }
-LIMITES_CE = {"Estacao": 31, "Teatro": 16, "RotaSinais": 11}
+LIMITES_CE = {"Estacao": 26, "Teatro": 16, "RotaSinais": 11}
 
 
 def violacoes(g):

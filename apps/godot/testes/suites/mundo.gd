@@ -341,8 +341,11 @@ func _testar_handbook() -> void:
 	salvo = Progresso.carregar(CAMINHO)
 	conferir("saida" in salvo.conceitos_descobertos and "entrada-arquivo" in salvo.conceitos_descobertos and
 		"permissoes" in salvo.conceitos_descobertos, "save legado recupera fichas do prólogo e de conquistas")
-	for missao: String in Campanha.MISSOES:
+	for missao: String in Campanha.MISSOES + [Campanha.VIGIA, Campanha.LINUX, Campanha.SINAIS, Campanha.REVISAO]:
 		conferir(not ColecaoHandbook.trilha(missao).is_empty(), "%s concede conceitos" % missao)
+	conferir("segundo-plano" in ColecaoHandbook.trilha(Campanha.VIGIA)[1], "Vigília desbloqueia segundo plano no Handbook")
+	conferir("arvore" in ColecaoHandbook.trilha(Campanha.LINUX)[1], "Atlas desbloqueia árvore no Handbook")
+	conferir("duas-contas" in ColecaoHandbook.trilha(Campanha.REVISAO)[1], "Revisão desbloqueia trabalho entre contas no Handbook")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(CAMINHO))
 
 
@@ -374,8 +377,28 @@ func _testar_orientacoes() -> void:
 				conferir(estudo.dica.is_empty(), "limpa pista ao avançar")
 			conferir(estudo.orientacao_atual().is_empty(), "fim das orientações")
 		_testar_radio_e_porta()
+		_testar_orientacoes_extras(lingua)
 	Configuracoes.idioma_ativo = idioma
 	Configuracoes.perfil_ativo = perfil
+
+
+func _testar_orientacoes_extras(lingua: String) -> void:
+	Configuracoes.perfil_ativo = "Explorador"
+	for par in [[Campanha.VIGIA, 2], [Campanha.LINUX, 4], [Campanha.SINAIS, 4], [Campanha.REVISAO, 2]]:
+		var estudo := ContextoPedagogico.new(par[0])
+		estudo.enunciados.resize(par[1])
+		var catalogo: Dictionary = CatalogoIdiomas.buscar(lingua, "pedagogia", par[0], {})
+		conferir(estudo.orientacao_atual() == catalogo.get("passo_0"), "orientação inicial de %s em %s" % [par[0], lingua])
+	var vigia := ContextoPedagogico.new(Campanha.VIGIA)
+	vigia.enunciados = ["shell", "vigia"]
+	vigia.observar_validacao({"objetivos": [false, false], "sondas": {"shell-presente": false, "aceso": false, "registro": false}})
+	conferir(vigia.diagnosticos.get(0) == vigia.texto("shell_ausente"), "Vigília diagnostica shell.txt ausente")
+	vigia.observar_validacao({"objetivos": [true, false], "sondas": {"shell-presente": true, "aceso": false, "registro": true}})
+	conferir(vigia.diagnosticos.get(1) == vigia.texto("sem_processo"), "Vigília diagnostica arquivo fabricado sem processo ativo")
+	var eq := EstadoEquipamento.new(&"teste")
+	conferir(eq.desconhecido() and eq.cor() == EstadoEquipamento.CORES[EstadoEquipamento.Estado.DESCONHECIDO], "equipamento começa desconhecido com cor neutra")
+	eq.definir(EstadoEquipamento.Estado.OPERACIONAL)
+	conferir(eq.operacional() and eq.cor() == EstadoEquipamento.CORES[EstadoEquipamento.Estado.OPERACIONAL], "equipamento operacional tem cor verde")
 
 
 func _testar_radio_e_porta() -> void:

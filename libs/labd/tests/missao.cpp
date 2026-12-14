@@ -214,6 +214,65 @@ void testarLinks() {
              "segue_links precisa ser booleano");
 }
 
+void testarAoVivoELote() {
+    const Manifesto m = lerManifesto(R"({
+      "nome": "v", "laboratorio": "th-v", "usuario": "penguin", "host": "h", "titulo": "V",
+      "validacao_em_lote": true,
+      "objetivos": [
+        {"texto": "arquivo", "verificacoes": [
+          {"como": "root", "comando": ["test", "-f", "/home/penguin/a"], "espera": "sucesso"},
+          {"como": "root", "comando": ["test", "-f", "/home/penguin/b"], "espera": "sucesso"}
+        ]},
+        {"texto": "vivo", "verificacoes": [
+          {"como": "penguin", "comando": ["test", "-f", "/home/penguin/v"], "espera": "sucesso"},
+          {"como": "penguin", "comando": ["pgrep", "-fx", "sleep 600"], "espera": "sucesso", "ao_vivo": true}
+        ]}
+      ]})");
+    conferir(m.objetivos[1].verificacoes[1].aoVivo, "ao_vivo é lido do manifesto");
+    conferir(lanca<ErroManifesto>([] {
+                 (void)lerManifesto(R"({"nome":"t","laboratorio":"th-t","usuario":"penguin","host":"h","titulo":"T","objetivos":[
+                   {"texto":"a","verificacoes":[{"como":"penguin","comando":["ls"],"espera":"sucesso","ao_vivo":"sim"}]}]})");
+             }),
+             "ao_vivo precisa ser booleano");
+
+    LaboratorioFalso lab;
+    std::string saidaPenguin = "10"; // arquivo presente, processo ausente
+    lab.responder = [&](const laboratorio::Execucao& e) {
+        if (e.comando.front() == "realpath") {
+            return resultado(0, "/home/penguin/a\n/home/penguin/b\n");
+        }
+        if (e.usuario == "root") {
+            return resultado(0, "11");
+        }
+        return resultado(0, saidaPenguin);
+    };
+    const auto fabricado = validar(lab, m, true);
+    conferir(fabricado.objetivos == std::vector<bool>{true, false} && !fabricado.completa,
+             "fabricar o arquivo sem processo vivo não conclui");
+    conferir(lab.execucoes.size() == 3, "lote agrupa root e penguin separadamente (1 realpath + 2 lotes)");
+
+    lab.execucoes.clear();
+    lab.responder = [](const laboratorio::Execucao& e) {
+        if (e.comando.front() == "realpath") {
+            return resultado(0, "/home/penguin/a\n/home/penguin/b\n");
+        }
+        return resultado(0, e.usuario == "root" ? "11" : "");
+    };
+    const auto copia = validar(lab, m, false);
+    conferir(copia.objetivos == std::vector<bool>{true, true} && copia.completa,
+             "conferência de checkpoint ignora verificação ao_vivo e preserva arquivos");
+
+    lab.execucoes.clear();
+    lab.responder = [](const laboratorio::Execucao& e) {
+        if (e.comando.front() == "realpath") {
+            return resultado(0, "/etc/passwd\n/home/penguin/b\n");
+        }
+        return resultado(0, "11");
+    };
+    const auto desviado = validar(lab, m, true);
+    conferir(!desviado.objetivos[0], "lote como root não executa nem aprova caminho desviado por link");
+}
+
 void testarPreparo() {
     const Manifesto m = lerManifesto(exemplo);
     LaboratorioFalso lab;
@@ -258,6 +317,7 @@ int main() {
     testarRecusas();
     testarValidacao();
     testarLinks();
+    testarAoVivoELote();
     testarPreparo();
     testarManifestosDoJogo();
     return teste::encerrar("missao");

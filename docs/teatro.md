@@ -69,13 +69,13 @@ Rode `python3 tools/ci/acoplamento.py` para ver Ce (outras classes referenciadas
 
 | Indicador | Antes | Depois |
 |---|---:|---:|
-| Estacao · Ce / Ca | 33 / 4 | 31 / 2 |
+| Estacao · Ce / Ca | 33 / 4 | 25 / 4 |
 | Teatro · Ce / Ca | 16 / 3 | 16 / 2 |
 | Pares recíprocos diretos | 12 | 9 |
-| Complexidade de Estacao._ao_validar | 14 | 10 |
+| Complexidade de Estacao._ao_validar | 14 | 5 |
 | Complexidade de Teatro.avancar | 15 | 10 |
 
-Estacao continua concentrando composição e bancadas. TerminalVivo reúne sessão e apresentação. Configuracoes tem 21 consumidores diretos. Ao tocar nessas áreas, priorizar a separação do ciclo dos terminais e a redução de acessos globais. As escolhas de personagem compartilham um catálogo entre diálogo e carregamento do save para evitar divergências de nomes e ordem.
+O ciclo de vida das bancadas foi extraído de `Estacao` para `GestorBancadas` (`Ce = 9`, sem ciclos). `TerminalVivo` ainda reúne sessão e apresentação, e `Configuracoes` tem 22 consumidores diretos. Ao tocar nessas áreas, priorizar a redução de acessos globais. As escolhas de personagem compartilham um catálogo entre diálogo e carregamento do save para evitar divergências de nomes e ordem.
 
 ## Estação Linux · O mapa é uma árvore
 

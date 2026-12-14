@@ -466,6 +466,11 @@ func sinalizar_servico(operacional: bool) -> void:
 	_sons.tocar(SonsEstacao.Efeito.OPERACIONAL if operacional else SonsEstacao.Efeito.FALHA)
 
 
+func mostrar_nota(titulo: String, texto: String) -> void:
+	mundo._caixa.apresentar(titulo, texto)
+	mundo.roteador.ir(RoteadorEntrada.Contexto.DIALOGO)
+
+
 func _iniciar(id: String) -> void:
 	cena = id
 	pagina = 0

@@ -4,14 +4,9 @@ extends Node
 
 signal evento(observacao: EventosMissao.Evento)
 
+const MISSAO := ObservadorRadio.MISSAO
 const ESTADO := EstadoEquipamento.Estado
-const CORES := {
-	ESTADO.DESCONHECIDO: Color("#9da7ae"),
-	ESTADO.INOPERANTE: Objeto.LUZ_TRANCADO,
-	ESTADO.DEGRADADO: Color("#e9a650"),
-	ESTADO.EM_RECUPERACAO: Color("#78b9cc"),
-	ESTADO.OPERACIONAL: Objeto.LUZ_LIBERADO,
-}
+const CORES := EstadoEquipamento.CORES
 const GATILHOS := {
 	ESTADO.INOPERANTE: EventosMissao.Gatilho.RADIO_INDISPONIVEL,
 	ESTADO.DEGRADADO: EventosMissao.Gatilho.RADIO_DEGRADADO,
@@ -74,6 +69,14 @@ func orientar(concluida: bool, atual: String) -> String:
 
 func acompanhar(terminal: TerminalVivo) -> void:
 	observador.acompanhar(terminal)
+
+
+func preparando(ativo: bool) -> void:
+	observador.preparando(ativo)
+
+
+func tocar_objetivo() -> void:
+	sons.tocar(SonsEstacao.Efeito.OBJETIVO)
 
 
 func avisar(texto: String) -> void:
