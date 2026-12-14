@@ -1,10 +1,5 @@
 class_name InteriorPolar
 extends Node2D
-const BALCAO := preload("res://assets/tavern_counter.png")
-const MESA := preload("res://assets/tavern_table.png")
-const BANCADA := preload("res://assets/tavern_table_3.png")
-const BARRIL := preload("res://assets/barrel.png")
-const RESERVA := preload("res://assets/barrel_4.png")
 const TAMANHO := Vector2i(704, 416)
 const TEMPERATURA_INCERTA := 0
 const TEMPERATURA_FRIA := -1
@@ -39,17 +34,14 @@ func montar(pedra: bool) -> void:
 	_chao.z_index = -8
 	_chao.draw.connect(_desenhar_chao)
 	add_child(_chao)
-	for x in [84, 620]:
-		_movel(BARRIL, Vector2(x, 102), 1.0)
-		_movel(RESERVA, Vector2(x, 344), 1.0)
-	for x in [160, 544]:
-		var mesa := _movel(BANCADA if mina else MESA, Vector2(x, 276), 1.0)
-		if mina and x == 544:
-			destaque = mesa
-		if not mina:
-			var balcao := _movel(BALCAO, Vector2(x, 112), 1.5)
-			if x == 160:
-				destaque = balcao
+	for entrada: Dictionary in CatalogoMobiliario.layout("mina" if mina else "taberna"):
+		var item := CatalogoMobiliario.criar(str(entrada["peca"]), entrada["pes"])
+		if item == null:
+			continue
+		add_child(item)
+		moveis.append(item)
+		if entrada.get("destaque", false):
+			destaque = item
 
 
 static func planta(pedra: bool) -> Mapa:
@@ -63,13 +55,6 @@ static func planta(pedra: bool) -> Mapa:
 			var pilar := pedra and lateral <= 2 and y in [5, 9]
 			mapa.definir(Vector2i(x, y), material, canto or pilar)
 	return mapa
-
-
-func _movel(textura: Texture2D, pes: Vector2, escala: float) -> Objeto:
-	var item := Objeto.criar_movel(textura, pes, escala)
-	add_child(item)
-	moveis.append(item)
-	return item
 
 
 func _cor_luz() -> Color:

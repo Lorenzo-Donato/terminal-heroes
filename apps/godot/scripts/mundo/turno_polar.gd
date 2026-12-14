@@ -48,6 +48,10 @@ func seguinte(local: int) -> int:
 	return {0: TABERNA, TABERNA: MINA, MINA: 0}[local]
 
 
+static func entradas_base() -> Array:
+	return CatalogoMobiliario.ENTRADAS_BASE
+
+
 func legenda(local: int) -> String:
 	var rota := Roteiro.fala(nome(local)) + "   ·   T → " + Roteiro.fala(nome(seguinte(local)))
 	if local == MINA:

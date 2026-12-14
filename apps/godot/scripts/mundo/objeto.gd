@@ -43,15 +43,17 @@ static func criar(info: Dictionary) -> Objeto:
 
 
 ## Mobília avulsa (taberna, mina): âncora nos pés, colisão padronizada na base e ordenação por Y.
-static func criar_movel(textura: Texture2D, pes: Vector2, escala := 1.0) -> Objeto:
+static func criar_movel(textura: Texture2D, pes: Vector2, escala := 1.0,
+		colisao := Vector2.ZERO, deslocamento_y := 0.0) -> Objeto:
 	var o := Objeto.new()
 	o.position = pes
 	o.sprite = Sprite2D.new()
 	o.sprite.texture = textura
 	o.sprite.scale = Vector2.ONE * escala
-	o.sprite.position = Vector2(0, -20.0 * escala)
+	o.sprite.position = Vector2(0, deslocamento_y if deslocamento_y != 0.0 else -20.0 * escala)
 	o.add_child(o.sprite)
-	o._colisao(Vector2(32.0 * escala, 16.0), Vector2(0, -6.0))
+	var caixa := colisao if colisao != Vector2.ZERO else Vector2(32.0 * escala, 16.0)
+	o._colisao(caixa, Vector2(0, -6.0))
 	return o
 
 

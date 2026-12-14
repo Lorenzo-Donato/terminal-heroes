@@ -33,7 +33,7 @@ Cada ciclo termina numa versão jogável, com testes, documentação e o que fic
 - [x] Injeção de argumentos, path traversal, links simbólicos, payloads malformados, sequências de escape (validador não segue links do jogador; payloads hostis no protocolo)
 - [x] Supervisão e recuperação independentes do shell: encerrar, restaurar ou recriar um laboratório travado sem reiniciar o jogo
 - [x] Limpeza de processos e laboratórios órfãos (ao abrir o jogo e a cada instalação)
-- [ ] Modelo de ameaças atualizado e testes de segurança
+- [x] Modelo de ameaças atualizado ([seguranca.md](seguranca.md)) e testes de segurança (`integracao_seguranca`, `integracao_podman`, `testar_isolamento_saves.py`, `payloadsHostis` e testes adversariais por missão)
 
 ### Ciclo B — The Penguin Brain (Terminal Brain Engine)
 

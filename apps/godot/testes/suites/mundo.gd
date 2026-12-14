@@ -20,6 +20,7 @@ func executar(raiz: Window) -> int:
 	_testar_observador_radio()
 	_testar_ronda_logs()
 	_testar_pulso_gerador()
+	_testar_catalogo_mobiliario()
 	return falhas
 
 
@@ -624,3 +625,23 @@ func _testar_pulso_gerador() -> void:
 		for id in ["anexar", "stderr", "sinais"]:
 			conferir(descobertas.has(id), "pulso (%s): handbook inclui %s" % [idioma, id])
 	Configuracoes.idioma_ativo = "pt"
+
+
+func _testar_catalogo_mobiliario() -> void:
+	for id: String in CatalogoMobiliario.PECAS:
+		var spec: Dictionary = CatalogoMobiliario.PECAS[id]
+		conferir(ResourceLoader.exists(str(spec["textura"])), "mobiliário: textura existe para " + id)
+		conferir(float(spec["escala"]) > 0.0 and spec["colisao"].x > 0.0 and spec["colisao"].y > 0.0,
+			"mobiliário: escala e colisão válidas para " + id)
+		var movel := CatalogoMobiliario.criar(id, Vector2(100, 120))
+		conferir(movel != null and movel.position == Vector2(100, 120) and movel.sprite != null,
+			"mobiliário: instancia peça " + id)
+		if movel != null:
+			movel.free()
+	conferir(CatalogoMobiliario.criar("inexistente", Vector2.ZERO) == null, "mobiliário: peça desconhecida devolve null")
+	for ambiente in ["taberna", "mina"]:
+		var itens := CatalogoMobiliario.layout(ambiente)
+		conferir(not itens.is_empty(), "mobiliário: layout declarado para " + ambiente)
+		conferir(itens.any(func(i: Dictionary) -> bool: return i.get("destaque", false)),
+			"mobiliário: destaque declarado para " + ambiente)
+	conferir(CatalogoMobiliario.ENTRADAS_BASE.size() == 3, "mobiliário: entradas físicas da base declaradas")
