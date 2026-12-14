@@ -240,7 +240,23 @@ func mostrar_configuracoes() -> void:
 		var indice := Configuracoes.PERFIS.find(configuracoes.perfil)
 		configuracoes.perfil = Configuracoes.PERFIS[(indice + 1) % Configuracoes.PERFIS.size()]
 		_guardar_configuracoes(5))
+	_botao(Configuracoes.localizar("Diagnóstico do ambiente"), mostrar_diagnostico)
 	_botao(Configuracoes.localizar("Voltar"), mostrar_principal)
+	_focar()
+
+
+func mostrar_diagnostico(resultado: Dictionary = {}) -> void:
+	var dados := resultado if not resultado.is_empty() else DiagnosticoAmbiente.executar()
+	_limpar()
+	_rotulo(Configuracoes.localizar("Diagnóstico do ambiente"))
+	_rotulo(str(dados.get("resumo", "")))
+	for linha: String in dados.get("detalhes", []):
+		_rotulo(linha)
+	var acao := str(dados.get("acao", ""))
+	if not acao.is_empty():
+		_rotulo(acao)
+	_botao(Configuracoes.localizar("Verificar novamente"), mostrar_diagnostico)
+	_botao(Configuracoes.localizar("Voltar"), mostrar_configuracoes)
 	_focar()
 
 

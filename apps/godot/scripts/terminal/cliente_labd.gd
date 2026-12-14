@@ -84,6 +84,10 @@ static func comando_descarte(sistema: String, caminho: String, distro: String, i
 	return _comando_labd(sistema, caminho, distro, PackedStringArray(["campanha", "remover", identidade]))
 
 
+static func comando_diagnostico(sistema: String, caminho: String, distro := "") -> PackedStringArray:
+	return _comando_labd(sistema, caminho, distro, PackedStringArray(["--diagnostico"]))
+
+
 static func _comando_labd(sistema: String, caminho: String, distro: String, argumentos: PackedStringArray) -> PackedStringArray:
 	if not pelo_wsl(sistema, caminho):
 		return PackedStringArray([caminho]) + argumentos
