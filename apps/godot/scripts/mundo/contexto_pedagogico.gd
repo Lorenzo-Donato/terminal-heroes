@@ -74,8 +74,10 @@ func _dica_no_indice(indice: int) -> String:
 	if missao == PrimeirosPassos.MISSAO:
 		return PrimeirosPassos.dica(primeiro_pendente(), indice)
 	var etapa := primeiro_pendente()
-	if indice == 0 and etapa > 0 and missao in Campanha.MISSOES:
-		return texto("pista_%d" % etapa)
+	if indice == 0 and etapa > 0:
+		var pista_etapa := texto("pista_%d" % etapa)
+		if not pista_etapa.is_empty():
+			return pista_etapa
 	if dicas.is_empty():
 		return ""
 	indice = mini(indice, dicas.size() - 1)
@@ -107,7 +109,7 @@ func primeiro_pendente() -> int:
 
 func orientacao_atual() -> String:
 	var etapa := primeiro_pendente()
-	if etapa < 0 or missao not in Campanha.MISSOES or Configuracoes.perfil_ativo == "Veterano":
+	if etapa < 0 or missao == PrimeirosPassos.MISSAO or Configuracoes.perfil_ativo == "Veterano":
 		return ""
 	return texto("passo_%d" % etapa)
 
@@ -123,11 +125,13 @@ func observar_validacao(estado: Dictionary) -> Array[int]:
 	var anterior := primeiro_pendente()
 	var novos := objetivos.atualizar(estado["objetivos"], estado.get("observados", []))
 	diagnosticos = DiagnosticoPedagogico.explicar(missao, estado, texto)
+	var etapa := primeiro_pendente()
 	if missao == PrimeirosPassos.MISSAO:
 		_reiniciar_dicas_da_etapa()
-	elif anterior != primeiro_pendente() and missao in Campanha.MISSOES:
+	elif anterior != etapa:
 		dica = ""
-		dicas_lidas = 0
+		if etapa >= 0:
+			dicas_lidas = 0
 	return novos
 
 

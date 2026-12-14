@@ -76,7 +76,7 @@ def checar_handbook(arquivos):
         }
         missoes = {
             arquivo.stem: json.loads(arquivo.read_text(encoding="utf-8"))
-            for arquivo in arquivos if arquivo.stem not in ("treino", "two-penguin-review")
+            for arquivo in arquivos if arquivo.stem != "treino"
         }
     except (OSError, ValueError) as erro:
         return [f"{caminho}: {erro}"]
