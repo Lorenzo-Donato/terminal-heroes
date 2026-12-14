@@ -13,6 +13,7 @@ var mundo: Estacao
 var relogio := 0.0
 var ceu := CanvasModulate.new()
 var mina: InteriorPolar
+var taberna: InteriorPolar
 var crt: Objeto
 var bases := {}
 var dupla := {}
@@ -65,6 +66,12 @@ func montar(elenco: Dictionary, distancia: int) -> Dictionary:
 		sala.montar(local == MINA)
 		if local == MINA:
 			mina = sala
+			mundo.interativos.append({"nome": "aquecedor-mina", "ponto": sala.position + sala.destaque.position,
+				"dica": Roteiro.fala("mina.manometro.dica")})
+		else:
+			taberna = sala
+			mundo.interativos.append({"nome": "quadro-taberna", "ponto": sala.position + sala.destaque.position,
+				"dica": Roteiro.fala("mina.quadro.dica")})
 	var info: Dictionary = mundo.mapa.objetos_da("crt").front().duplicate()
 	info.celula = Vector2i(10, 4)
 	crt = Objeto.criar(info)
@@ -225,12 +232,21 @@ func observar(sondas: Variant) -> void:
 		aquecedor.definir(EstadoEquipamento.Estado.INOPERANTE)
 
 
+func inspecionar_aquecedor() -> String:
+	var concluida := mundo.progresso.completa(Campanha.VIGIA)
+	if quente():
+		return Roteiro.fala("mina.manometro.quente_chaleira" if chaleira_na_mina() else "mina.manometro.quente")
+	if frio():
+		return Roteiro.fala("mina.manometro.frio_concluida" if concluida else "mina.manometro.frio")
+	return Roteiro.fala("mina.manometro.incerto_concluida" if concluida else "mina.manometro.incerto")
+
+
 func quente() -> bool:
-	return aquecedor.estado == EstadoEquipamento.Estado.OPERACIONAL
+	return aquecedor.operacional()
 
 
 func frio() -> bool:
-	return aquecedor.estado == EstadoEquipamento.Estado.INOPERANTE
+	return aquecedor.inoperante()
 
 
 func era_quente(estado: int) -> bool:
@@ -266,4 +282,7 @@ func _iluminar(_antes: int, _agora: int) -> void:
 	if mina == null:
 		return
 	_sincronizar_conforto()
-	crt.indicar(Color.GOLD if quente() else (Color.SALMON if frio() else Color.LIGHT_GRAY))
+	var cor := Color.GOLD if quente() else (Color.SALMON if frio() else Color.LIGHT_GRAY)
+	crt.indicar(cor)
+	if mina.destaque != null:
+		mina.destaque.indicar(aquecedor.cor())

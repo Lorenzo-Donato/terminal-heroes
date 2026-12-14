@@ -15,6 +15,8 @@ const CENAS := {
 	"mina.calor": [["Sol", "mina.calor"], ["Bruma", "mina.resposta"]],
 	"mina.queda": [["Sol", "mina.queda"], ["Bruma", "mina.queda.bruma"]],
 	"mina.cha": [["Bruma", "mina.cha"], ["Sol", "mina.obrigado"]],
+	"mina.quadro": [["Bruma", "mina.quadro"]],
+	"estacao.cofre": [["Mira", "estacao.cofre"]],
 	"mina.volta": [["Bruma", "mina.volta"]],
 	"night-watch": [["Kernel", "mina.fim"], ["Sol", "mina.futuro"]],
 	"escuta": [["Iris", "escuta.sinal"], ["Kernel", "escuta.turno"]],
@@ -133,6 +135,10 @@ static func diario(memoria: Dictionary, revisao: bool) -> String:
 		linhas.append(fala("kernel.caderno"))
 	if memoria.has("mina.cha"):
 		linhas.append(fala("mina.lembranca"))
+	if memoria.has("mina.quadro"):
+		linhas.append(fala("mina.quadro.diario"))
+	if memoria.has("estacao.cofre"):
+		linhas.append(fala("estacao.cofre.diario"))
 	for id in ELENCO.keys() + ["Aurora", "Clank", "Sol", "Bruma"]:
 		var pontos := memoria.values().count(id)
 		if pontos > 0:
