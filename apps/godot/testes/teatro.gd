@@ -210,6 +210,12 @@ func _turno(e: Estacao, t: Teatro, arquivo: String) -> void:
 	turno._conversar(2.0, true)
 	conferir(turno.dupla.Sol.nome.text == Roteiro.fala("mina.arrepio"), "Sol reage ao frio na mina")
 	e.abrir_terminal(Campanha.VIGIA, "pc-mina")
+	await _ciclo_aquecedor(e, t, pc, leitura)
+	await _noite_e_cha(e, t, inicio, arquivo)
+
+
+func _ciclo_aquecedor(e: Estacao, t: Teatro, pc: TerminalVivo, leitura: Dictionary) -> void:
+	var turno := t.rota.turno
 	leitura.sondas.aceso = true
 	pc.validacao.emit(leitura)
 	pc.validacao.emit(leitura)
@@ -247,6 +253,11 @@ func _turno(e: Estacao, t: Teatro, arquivo: String) -> void:
 	conferir(turno.dupla.Sol.nome.text == Roteiro.fala("mina.conforto"), "Sol responde ao conforto na mina")
 	conferir(turno.fala_atual("mina.fria") == Roteiro.fala("mina.sol.quente") and turno.fala_atual("mina.volta") == Roteiro.fala("mina.bruma.mina"), "falas reconhecem a mina aquecida")
 	conferir(e.interagir() == "pc-mina" and e.terminal == pc, "E retoma o processo sem abrir outra sessão")
+	await _queda_e_restauracao(e, t, pc, leitura)
+
+
+func _queda_e_restauracao(e: Estacao, t: Teatro, pc: TerminalVivo, leitura: Dictionary) -> void:
+	var turno := t.rota.turno
 	leitura.sondas.aceso = false
 	pc.validacao.emit(leitura)
 	conferir(turno.frio() and not turno.mina.chaleira and e.progresso.completa(Campanha.VIGIA) and t.fila.count("mina.queda") == 1, "queda apaga chaleira, conserva conquista e agenda reação única")
@@ -279,6 +290,10 @@ func _turno(e: Estacao, t: Teatro, arquivo: String) -> void:
 	conferir(turno.frio() and t.fila.is_empty(), "segunda queda não repete a cena")
 	t.invalidar(Campanha.VIGIA)
 	conferir(e.brain.objetivos(Campanha.VIGIA).is_empty() and not turno.frio() and turno.mina.temperatura == InteriorPolar.TEMPERATURA_INCERTA, "invalidação desliga a observação")
+
+
+func _noite_e_cha(e: Estacao, t: Teatro, inicio: Vector2, arquivo: String) -> void:
+	var turno := t.rota.turno
 	await t.rota.viajar(0)
 	conferir(inicio == e.jogador.position, "retorno exato à estação")
 	e.progresso.minutos = 1430

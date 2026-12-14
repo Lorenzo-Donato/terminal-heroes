@@ -75,15 +75,14 @@ func _barreira(area: Rect2) -> void:
 	add_child(parede)
 
 
+func _cor_luz() -> Color:
+	if not mina or temperatura == TEMPERATURA_QUENTE:
+		return Color("#ffbe66")
+	return Color("#68a2c4") if temperatura == TEMPERATURA_FRIA else Color("#95a3b0")
+
+
 func _draw() -> void:
-	var luz := Color("#ffbe66")
-	if mina:
-		if temperatura == TEMPERATURA_QUENTE:
-			luz = Color("#ffbe66")
-		elif temperatura == TEMPERATURA_FRIA:
-			luz = Color("#68a2c4")
-		else:
-			luz = Color("#95a3b0")
+	var luz := _cor_luz()
 	draw_rect(Rect2(0, 0, 704, 80), Color("#071623ac"))
 	draw_rect(Rect2(32, 64, 640, 320), Color("#130e1b66"))
 	for x in [128, 320, 512]:
@@ -96,33 +95,41 @@ func _draw() -> void:
 	for x in [160, 544]:
 		draw_rect(Rect2(x - 20, 269, 40, 10), Color("#17142980"))
 	if mina:
-		if temperatura == TEMPERATURA_QUENTE:
-			draw_rect(Rect2(246, 152, 212, 168), Color("#ffbe6622"))
-			draw_rect(Rect2(276, 172, 152, 118), Color("#ffbe6626"))
-		elif temperatura == TEMPERATURA_FRIA:
-			draw_rect(Rect2(246, 152, 212, 168), Color("#5fa8d324"))
-		for y in range(164, 352, 18):
-			draw_rect(Rect2(286, y, 128, 6), Color("#36272b"))
-		for x in [295, 401]:
-			draw_line(Vector2(x, 354), Vector2(x, 147), Color("#122033"), 6)
-			draw_line(Vector2(x, 354), Vector2(x, 147), luz, 2)
-		draw_rect(Rect2(332, 154, 40, 10), Color("#1d2330"))
-		draw_rect(Rect2(336, 157, 32, 4), luz)
-		if chaleira:
-			draw_rect(Rect2(232, 186, 20, 12), Color("#3d2b2e"))
-			draw_rect(Rect2(236, 182, 12, 10), Color("#4f8db5"))
-			draw_rect(Rect2(248, 184, 4, 5), Color("#4f8db5"))
-			draw_rect(Rect2(238, 180, 8, 2), Color("#d7e8f5"))
-			draw_line(Vector2(240, 178), Vector2(238, 172), Color("#f6e7cbcc"), 2)
-			draw_line(Vector2(244, 178), Vector2(246, 171), Color("#f6e7cbcc"), 2)
+		_desenhar_mina(luz)
 	else:
-		draw_rect(Rect2(248, 144, 208, 176), Color("#713345"))
-		draw_rect(Rect2(256, 152, 192, 160), luz, false, 2)
-		for x in range(264, 450, 16):
-			for y in [160, 304]:
-				draw_rect(Rect2(x, y, 6, 3), luz)
-		for raio in [16, 35, 54]:
-			var pontos := PackedVector2Array()
-			for eixo in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
-				pontos.append(Vector2(352, 232) + eixo * raio)
-			draw_polyline(pontos, Color("#cb8355"), 3)
+		_desenhar_taberna(luz)
+
+
+func _desenhar_mina(luz: Color) -> void:
+	if temperatura == TEMPERATURA_QUENTE:
+		draw_rect(Rect2(246, 152, 212, 168), Color("#ffbe6622"))
+		draw_rect(Rect2(276, 172, 152, 118), Color("#ffbe6626"))
+	elif temperatura == TEMPERATURA_FRIA:
+		draw_rect(Rect2(246, 152, 212, 168), Color("#5fa8d324"))
+	for y in range(164, 352, 18):
+		draw_rect(Rect2(286, y, 128, 6), Color("#36272b"))
+	for x in [295, 401]:
+		draw_line(Vector2(x, 354), Vector2(x, 147), Color("#122033"), 6)
+		draw_line(Vector2(x, 354), Vector2(x, 147), luz, 2)
+	draw_rect(Rect2(332, 154, 40, 10), Color("#1d2330"))
+	draw_rect(Rect2(336, 157, 32, 4), luz)
+	if chaleira:
+		draw_rect(Rect2(232, 186, 20, 12), Color("#3d2b2e"))
+		draw_rect(Rect2(236, 182, 12, 10), Color("#4f8db5"))
+		draw_rect(Rect2(248, 184, 4, 5), Color("#4f8db5"))
+		draw_rect(Rect2(238, 180, 8, 2), Color("#d7e8f5"))
+		draw_line(Vector2(240, 178), Vector2(238, 172), Color("#f6e7cbcc"), 2)
+		draw_line(Vector2(244, 178), Vector2(246, 171), Color("#f6e7cbcc"), 2)
+
+
+func _desenhar_taberna(luz: Color) -> void:
+	draw_rect(Rect2(248, 144, 208, 176), Color("#713345"))
+	draw_rect(Rect2(256, 152, 192, 160), luz, false, 2)
+	for x in range(264, 450, 16):
+		for y in [160, 304]:
+			draw_rect(Rect2(x, y, 6, 3), luz)
+	for raio in [16, 35, 54]:
+		var pontos := PackedVector2Array()
+		for eixo in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
+			pontos.append(Vector2(352, 232) + eixo * raio)
+		draw_polyline(pontos, Color("#cb8355"), 3)
