@@ -18,6 +18,7 @@ func executar(raiz: Window) -> int:
 	_testar_progresso()
 	_testar_eventos()
 	_testar_observador_radio()
+	_testar_ronda_logs()
 	return falhas
 
 
@@ -568,3 +569,34 @@ func _testar_observador_radio() -> void:
 func _leitura_radio(portadora: bool, nominal: bool) -> Dictionary:
 	return {"tipo": "validacao", "missao": ObservadorRadio.MISSAO, "sondas": {"portadora": portadora},
 		"objetivos": [false, false, false, nominal], "observados": [true, true, true, true]}
+
+
+func _testar_ronda_logs() -> void:
+	var estudo := ContextoPedagogico.new(Campanha.RONDA)
+	var texto := func(chave: String) -> String: return estudo.texto(chave)
+	for idioma in ["pt", "en"]:
+		Configuracoes.idioma_ativo = idioma
+		Configuracoes.perfil_ativo = "Explorador"
+		var ausentes := DiagnosticoPedagogico.explicar(Campanha.RONDA, {
+			"objetivos": [false, false, false],
+			"sondas": {"alertas-presente": false, "setores-presente": false, "script-presente": false},
+		}, texto)
+		conferir(ausentes.size() == 3 and str(ausentes[0]).contains("alertas.log") and str(ausentes[2]).contains("ronda.sh"),
+			"ronda (%s): arquivos ausentes diagnosticados" % idioma)
+		var sem_exec := DiagnosticoPedagogico.explicar(Campanha.RONDA, {
+			"objetivos": [true, true, false],
+			"sondas": {"alertas-presente": true, "setores-presente": true, "script-presente": true, "script-executavel": false},
+		}, texto)
+		conferir(str(sem_exec.get(2, "")).contains("chmod +x"), "ronda (%s): diagnostica script sem +x" % idioma)
+		var divergente := DiagnosticoPedagogico.explicar(Campanha.RONDA, {
+			"objetivos": [false, false, false],
+			"sondas": {"alertas-presente": true, "setores-presente": true, "script-presente": true, "script-executavel": true},
+		}, texto)
+		conferir(divergente.size() == 3 and str(divergente[2]).contains("$1"),
+			"ronda (%s): diagnostica script executável divergente" % idioma)
+		var descobertas: Array[String] = []
+		ColecaoHandbook.incluir_missao(descobertas, Campanha.RONDA)
+		for id in ["unicos", "script-bash", "execucao"]:
+			conferir(descobertas.has(id), "ronda (%s): handbook inclui %s" % [idioma, id])
+		conferir(ColecaoHandbook.leitura(descobertas).contains("chmod +x"), "ronda (%s): ficha legível" % idioma)
+	Configuracoes.idioma_ativo = "pt"

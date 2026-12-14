@@ -36,6 +36,8 @@ static func _mensagem(missao: String, i: int, sondas: Dictionary, cumpridos: Arr
 			return _por_indice(i, ["erros", "total", "antena"], texto)
 		Campanha.VIGIA:
 			return _vigia(i, sondas, texto)
+		Campanha.RONDA:
+			return _ronda(i, sondas, texto)
 		PrimeirosPassos.MISSAO:
 			return PrimeirosPassos.diagnostico(i, sondas) if i < PrimeirosPassos.ARQUIVOS.size() else ""
 		DiagnosticoTempestade.MISSAO:
@@ -61,6 +63,20 @@ static func _vigia(i: int, sondas: Dictionary, texto: Callable) -> String:
 		if not sondas.aceso:
 			return texto.call("sem_processo" if sondas.get("registro") == true else "apagado")
 		return texto.call("divergente" if sondas.get("registro") == true else "ativo")
+	return ""
+
+
+static func _ronda(i: int, sondas: Dictionary, texto: Callable) -> String:
+	if i == 0 and sondas.get("alertas-presente") is bool:
+		return texto.call("alertas_divergente" if sondas["alertas-presente"] else "alertas_ausente")
+	if i == 1 and sondas.get("setores-presente") is bool:
+		return texto.call("setores_divergente" if sondas["setores-presente"] else "setores_ausente")
+	if i == 2 and sondas.get("script-presente") is bool:
+		if not sondas["script-presente"]:
+			return texto.call("script_ausente")
+		if sondas.get("script-executavel") == false:
+			return texto.call("script_sem_execucao")
+		return texto.call("script_divergente")
 	return ""
 
 

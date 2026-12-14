@@ -500,6 +500,54 @@ void revisaoEmDupla(th::processo::ExecutorPosix& executor, th::processo::Abridor
     lab.remover();
 }
 
+void rondaDosLogs(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
+    const auto m = manifesto("log-watch");
+    conferir(th::missao::perfilTerminal(m, "pc-taberna").usuario == "penguin", "bancada da taberna");
+    LaboratorioPodman lab(executor, terminais, {m.laboratorio, imagem, {}, m.host});
+    lab.remover();
+    lab.criar();
+    const auto shell = [&lab](const std::string& linha) { return jogador(lab, {"bash", "-c", linha}); };
+    const auto validar = [&lab, &m] { return th::missao::validar(lab, m); };
+    try {
+        th::missao::preparar(lab, m);
+        conferir(!validar().completa && !validar().sondas.at("ronda-ativa"), "ronda começa pendente");
+        // Casos adversariais: incluir WARN, symlink para gabarito, setores duplicados, script sem +x ou fixo.
+        conferir(shell("grep -E 'ERROR|WARN' /srv/turnos/estacao.log > ~/alertas.log") == 0 && !validar().objetivos.at(0),
+                 "ronda: WARN não entra em alertas.log");
+        conferir(shell("ln -sf /srv/.gabarito-turnos/alertas.log ~/alertas.log") == 0 && !validar().objetivos.at(0),
+                 "ronda: symlink para gabarito é recusado");
+        conferir(shell("rm -f ~/alertas.log && grep 'ERROR' /srv/turnos/estacao.log > ~/alertas.log") == 0,
+                 "ronda: alertas filtrados");
+        conferir(shell("printf 'bomba\\ncaldeira\\nbomba\\nantena\\n' > ~/setores.txt") == 0 && !validar().objetivos.at(1),
+                 "ronda: setores duplicados ou fora de ordem falham");
+        conferir(shell("grep 'ERROR' /srv/turnos/estacao.log | awk '{print $3}' | sort -u > ~/setores.txt") == 0,
+                 "ronda: setores únicos ordenados");
+        conferir(shell("printf '#!/bin/bash\\ngrep -c ERROR \"$1\"\\n' > ~/ronda.sh") == 0, "script sem +x");
+        const auto semExec = validar();
+        conferir(!semExec.objetivos.at(2) && semExec.sondas.at("script-presente") && !semExec.sondas.at("script-executavel"),
+                 "ronda: script sem permissão de execução falha");
+        conferir(shell("printf '#!/bin/bash\\necho 4\\n' > ~/ronda.sh && chmod +x ~/ronda.sh") == 0, "script com saída fixa");
+        conferir(!validar().objetivos.at(2) && !validar().sondas.at("ronda-ativa"),
+                 "ronda: saída fixa falha na amostra");
+        conferir(shell("printf '#!/bin/bash\\ngrep -c ERROR \"${1:-/srv/turnos/estacao.log}\"\\n' > ~/ronda.sh && chmod +x ~/ronda.sh") == 0,
+                 "script bash canônico");
+        const auto ok = validar();
+        conferir(ok.completa && ok.sondas.at("ronda-ativa"), "ronda: solução canônica completa");
+        // Degradação e estratégia alternativa válida (cut + sort | uniq + wc -l em /bin/sh).
+        conferir(shell("chmod -x ~/ronda.sh") == 0 && !validar().completa && !validar().sondas.at("ronda-ativa"),
+                 "ronda: remover +x degrada a sonda");
+        conferir(shell("awk '$2 == \"ERROR\"' /srv/turnos/estacao.log > ~/alertas.log && "
+                       "cut -d' ' -f3 ~/alertas.log | sort | uniq > ~/setores.txt && "
+                       "printf '#!/bin/sh\\ngrep ERROR \"$1\" | wc -l\\n' > ~/ronda.sh && chmod u+x ~/ronda.sh") == 0,
+                 "ronda: estratégia alternativa");
+        conferir(validar().completa && validar().sondas.at("ronda-ativa"), "ronda: alternativa válida aceita");
+    } catch (...) {
+        lab.remover();
+        throw;
+    }
+    lab.remover();
+}
+
 void cenario(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& terminais) {
     const th::missao::Manifesto m = manifesto();
     LaboratorioPodman lab(executor, terminais, {m.laboratorio, imagem, {}, m.host});
@@ -535,7 +583,7 @@ int main(int argc, char** argv) {
         th::processo::AbridorPty terminais;
         th::teste::garantirImagem(executor);
         const std::map<std::string, decltype(&cenario)> atividades{
-            {"permission-gate", cenario}, {"night-watch", vigia}, {"linux-station", estacaoLinux}, {"first-boot", firstBoot}, {"signal-route", rotaDosSinais}, {"two-penguin-review", revisaoEmDupla}};
+            {"permission-gate", cenario}, {"night-watch", vigia}, {"log-watch", rondaDosLogs}, {"linux-station", estacaoLinux}, {"first-boot", firstBoot}, {"signal-route", rotaDosSinais}, {"two-penguin-review", revisaoEmDupla}};
         for (const auto& [nome, testar] : atividades) {
             if (so.empty() || so == nome) {
                 testar(executor, terminais);

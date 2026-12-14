@@ -136,7 +136,7 @@ func _ao_validar(estado: Dictionary, bancada: Bancada) -> void:
 
 func _verificar_checkpoint(estado: Dictionary, bancada: Bancada) -> void:
 	var missao := bancada.terminal.missao
-	var rastreada := missao in [Campanha.REVISAO, PrimeirosPassos.MISSAO, Campanha.SINAIS, Campanha.LINUX, Campanha.VIGIA] or missao in Campanha.MISSOES
+	var rastreada := missao in [Campanha.REVISAO, PrimeirosPassos.MISSAO, Campanha.SINAIS, Campanha.LINUX, Campanha.VIGIA, Campanha.RONDA] or missao in Campanha.MISSOES
 	if not rastreada or progresso.completa(missao):
 		return
 	if estado["completa"]:

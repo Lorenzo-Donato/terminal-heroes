@@ -1,0 +1,165 @@
+{
+  "versao": 1,
+  "nome": "log-watch",
+  "laboratorio": "th-log-watch",
+  "usuario": "penguin",
+  "host": "taberna",
+  "titulo": "A Ronda dos Logs",
+  "terminais": [
+    {"id": "pc-taberna", "usuario": "penguin", "papel": "Turnos"}
+  ],
+  "validacao_em_lote": true,
+  "preparacao": [
+    {
+      "como": "root",
+      "comando": ["install", "-d", "-m", "0755", "/srv/turnos"]
+    },
+    {
+      "como": "root",
+      "comando": ["tee", "/srv/turnos/estacao.log"],
+      "entrada": "06:10 INFO caldeira pressao estavel\n06:22 ERROR bomba valvula travada\n06:35 WARN antena vento forte\n06:41 ERROR caldeira sensor frio\n07:05 INFO gerador carga nominal\n07:12 ERROR bomba perda de fluxo\n07:30 WARN caldeira queda breve\n07:45 ERROR antena ruido alto\n08:00 INFO bomba fluxo normalizado\n"
+    },
+    {
+      "como": "root",
+      "comando": ["tee", "/srv/turnos/amostra.log"],
+      "entrada": "10:00 INFO gerador ok\n10:05 ERROR turbina vibracao\n10:12 WARN bomba filtro\n10:20 ERROR gerador tensao baixa\n"
+    },
+    {
+      "como": "root",
+      "comando": ["tee", "/srv/turnos/LEIA-ME.txt"],
+      "entrada": "Turnos da Taberna — Ronda dos Logs\n\n1. Filtre as linhas ERROR de\n   /srv/turnos/estacao.log para\n   ~/alertas.log.\n2. Liste os setores com ERROR em\n   ordem alfabetica, sem repetir,\n   em ~/setores.txt.\n3. Crie o script executavel\n   ~/ronda.sh que recebe um arquivo\n   de log em $1 e imprime quantas\n   linhas ERROR ele tem.\n"
+    },
+    {
+      "como": "root",
+      "comando": ["tee", "/srv/turnos/README-en.txt"],
+      "entrada": "Tavern Shifts - The Log Watch\n\n1. Filter ERROR lines from\n   /srv/turnos/estacao.log into\n   ~/alertas.log.\n2. List unique ERROR subsystems\n   in alphabetical order in\n   ~/setores.txt.\n3. Create an executable script\n   ~/ronda.sh that takes a log\n   file in $1 and prints how many\n   ERROR lines it contains.\n"
+    },
+    {
+      "como": "root",
+      "comando": [
+        "chmod",
+        "0644",
+        "/srv/turnos/estacao.log",
+        "/srv/turnos/amostra.log",
+        "/srv/turnos/LEIA-ME.txt",
+        "/srv/turnos/README-en.txt"
+      ]
+    },
+    {
+      "como": "root",
+      "comando": ["install", "-d", "-m", "0700", "/srv/.gabarito-turnos"]
+    },
+    {
+      "como": "root",
+      "comando": ["tee", "/srv/.gabarito-turnos/alertas.log"],
+      "entrada": "06:22 ERROR bomba valvula travada\n06:41 ERROR caldeira sensor frio\n07:12 ERROR bomba perda de fluxo\n07:45 ERROR antena ruido alto\n"
+    },
+    {
+      "como": "root",
+      "comando": ["tee", "/srv/.gabarito-turnos/setores.txt"],
+      "entrada": "antena\nbomba\ncaldeira\n"
+    }
+  ],
+  "objetivos": [
+    {
+      "texto": "Filtre as linhas ERROR de /srv/turnos/estacao.log e grave em ~/alertas.log",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "cmp",
+            "-s",
+            "/home/penguin/alertas.log",
+            "/srv/.gabarito-turnos/alertas.log"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Liste em ~/setores.txt os setores com ERROR em ordem alfabética e sem repetição",
+      "verificacoes": [
+        {
+          "como": "root",
+          "comando": [
+            "cmp",
+            "-s",
+            "/home/penguin/setores.txt",
+            "/srv/.gabarito-turnos/setores.txt"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    },
+    {
+      "texto": "Crie o script executável ~/ronda.sh (chmod +x) que recebe um log em $1 e imprime o total de linhas ERROR",
+      "verificacoes": [
+        {
+          "como": "penguin",
+          "comando": ["test", "-x", "/home/penguin/ronda.sh"],
+          "espera": "sucesso"
+        },
+        {
+          "como": "penguin",
+          "comando": [
+            "sh",
+            "-c",
+            "test -x /home/penguin/ronda.sh && out=$(/home/penguin/ronda.sh /srv/turnos/estacao.log 2>/dev/null) && [ \"$out\" = \"4\" ]"
+          ],
+          "espera": "sucesso"
+        },
+        {
+          "como": "penguin",
+          "comando": [
+            "sh",
+            "-c",
+            "test -x /home/penguin/ronda.sh && out=$(/home/penguin/ronda.sh /srv/turnos/amostra.log 2>/dev/null) && [ \"$out\" = \"2\" ]"
+          ],
+          "espera": "sucesso"
+        }
+      ]
+    }
+  ],
+  "sondas": [
+    {
+      "id": "alertas-presente",
+      "como": "penguin",
+      "comando": ["test", "-f", "/home/penguin/alertas.log"],
+      "espera": "sucesso"
+    },
+    {
+      "id": "setores-presente",
+      "como": "penguin",
+      "comando": ["test", "-f", "/home/penguin/setores.txt"],
+      "espera": "sucesso"
+    },
+    {
+      "id": "script-presente",
+      "como": "penguin",
+      "comando": ["test", "-f", "/home/penguin/ronda.sh"],
+      "espera": "sucesso"
+    },
+    {
+      "id": "script-executavel",
+      "como": "penguin",
+      "comando": ["test", "-x", "/home/penguin/ronda.sh"],
+      "espera": "sucesso"
+    },
+    {
+      "id": "ronda-ativa",
+      "como": "penguin",
+      "comando": [
+        "sh",
+        "-c",
+        "test -x /home/penguin/ronda.sh && out=$(/home/penguin/ronda.sh /srv/turnos/amostra.log 2>/dev/null) && [ \"$out\" = \"2\" ]"
+      ],
+      "espera": "sucesso"
+    }
+  ],
+  "dicas": [
+    "Veja o arquivo com cat /srv/turnos/estacao.log. Use grep 'ERROR' /srv/turnos/estacao.log > ~/alertas.log para salvar só os erros.",
+    "Encadeie pipes: grep 'ERROR' /srv/turnos/estacao.log | awk '{print $3}' | sort -u > ~/setores.txt (ou cut -d' ' -f3 | sort | uniq).",
+    "Um script Bash começa com #!/bin/bash na primeira linha. Dentro dele, \"$1\" representa o caminho do arquivo passado ao executar.",
+    "Crie ~/ronda.sh com #!/bin/bash e grep -c 'ERROR' \"${1:-/srv/turnos/estacao.log}\", depois rode chmod +x ~/ronda.sh e teste com ~/ronda.sh /srv/turnos/estacao.log."
+  ]
+}

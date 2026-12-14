@@ -9,12 +9,14 @@ const LARGURA := InteriorPolar.TAMANHO.x
 const ALTURA := InteriorPolar.TAMANHO.y
 const PORTA := Vector2(352, 360)
 var aquecedor := EstadoEquipamento.new(&"mina")
+var boletim := EstadoEquipamento.new(&"taberna")
 var mundo: Estacao
 var relogio := 0.0
 var ceu := CanvasModulate.new()
 var mina: InteriorPolar
 var taberna: InteriorPolar
 var crt: Objeto
+var crt_taberna: Objeto
 var bases := {}
 var dupla := {}
 var encontro := 0.0
@@ -25,6 +27,7 @@ func instalar(estacao: Estacao) -> void:
 	mundo = estacao
 	mundo.add_child(ceu)
 	aquecedor.mudou.connect(_iluminar)
+	boletim.mudou.connect(_iluminar_taberna)
 	_luz()
 
 
@@ -52,7 +55,8 @@ func legenda(local: int) -> String:
 		elif frio():
 			estado = "mina.apagado.concluida" if concluida else "mina.apagado"
 		return rota + "\n" + Roteiro.fala(estado)
-	return rota + "\nBruma + Sol  ♥ %d   ·   " % mundo.progresso.amizade_mina + Roteiro.fala("mina.horario")
+	var aviso := "ronda.hud.ativa" if boletim.operacional() else ("ronda.hud.inoperante" if boletim.inoperante() else "mina.horario")
+	return rota + "\nBruma + Sol  ♥ %d   ·   " % mundo.progresso.amizade_mina + Roteiro.fala(aviso)
 
 
 func montar(elenco: Dictionary, distancia: int) -> Dictionary:
@@ -72,13 +76,10 @@ func montar(elenco: Dictionary, distancia: int) -> Dictionary:
 			taberna = sala
 			mundo.interativos.append({"nome": "quadro-taberna", "ponto": sala.position + sala.destaque.position,
 				"dica": Roteiro.fala("mina.quadro.dica")})
-	var info: Dictionary = mundo.mapa.objetos_da("crt").front().duplicate()
-	info.celula = Vector2i(10, 4)
-	crt = Objeto.criar(info)
-	crt.position += mina.position
-	mundo.add_child(crt)
-	mundo.interativos.append({"nome": "pc-mina", "ponto": crt.position, "dica": Roteiro.fala("mina.usar")})
+	crt = _criar_crt(mina, Vector2i(10, 4), "pc-mina", Roteiro.fala("mina.usar"))
+	crt_taberna = _criar_crt(taberna, Vector2i(16, 4), "pc-taberna", Roteiro.fala("ronda.usar"))
 	_iluminar(0, aquecedor.estado)
+	_iluminar_taberna(0, boletim.estado)
 	for id in ["Sol", "Bruma"]:
 		var local := _destino(id)
 		var p := mundo._criar_pinguim("peng-001" if id == "Sol" else "peng-002", _posto(id, local), 0)
@@ -96,6 +97,16 @@ func montar(elenco: Dictionary, distancia: int) -> Dictionary:
 	return {TABERNA: bases[TABERNA] + Vector2(350, 255), MINA: crt.position + Vector2(0, 30)}
 
 
+func _criar_crt(sala: InteriorPolar, celula: Vector2i, id: String, dica: String) -> Objeto:
+	var info: Dictionary = mundo.mapa.objetos_da("crt").front().duplicate()
+	info.celula = celula
+	var terminal := Objeto.criar(info)
+	terminal.position += sala.position
+	mundo.add_child(terminal)
+	mundo.interativos.append({"nome": id, "ponto": terminal.position, "dica": dica})
+	return terminal
+
+
 func conversa(id: String) -> String:
 	if dupla.Sol.local == dupla.Bruma.local and mundo.progresso.ultimo_cha != mundo.progresso.minutos / 1440:
 		return "mina.cha"
@@ -107,6 +118,8 @@ func conversa(id: String) -> String:
 
 
 func fala_atual(cena: String) -> String:
+	if cena == "mina.quadro":
+		return inspecionar_quadro()
 	var concluida := mundo.progresso.completa(Campanha.VIGIA)
 	if cena == "mina.fria":
 		if quente():
@@ -232,6 +245,25 @@ func observar(sondas: Variant) -> void:
 		aquecedor.definir(EstadoEquipamento.Estado.INOPERANTE)
 
 
+func observar_ronda(sondas: Variant) -> void:
+	if not sondas is Dictionary or not sondas.get("ronda-ativa") is bool:
+		boletim.definir(EstadoEquipamento.Estado.DESCONHECIDO)
+	elif sondas["ronda-ativa"]:
+		boletim.definir(EstadoEquipamento.Estado.OPERACIONAL)
+	else:
+		boletim.definir(EstadoEquipamento.Estado.INOPERANTE)
+
+
+func inspecionar_quadro() -> String:
+	var concluida := mundo.progresso.completa(Campanha.RONDA)
+	var chave := "ronda.quadro.incerta_concluida" if concluida else "ronda.quadro.incerta"
+	if boletim.operacional():
+		chave = "ronda.quadro.ativa"
+	elif boletim.inoperante():
+		chave = "ronda.quadro.inoperante_concluida" if concluida else "ronda.quadro.inoperante"
+	return Roteiro.fala("mina.quadro") + "\n\n" + Roteiro.fala(chave)
+
+
 func inspecionar_aquecedor() -> String:
 	var concluida := mundo.progresso.completa(Campanha.VIGIA)
 	if quente():
@@ -286,3 +318,12 @@ func _iluminar(_antes: int, _agora: int) -> void:
 	crt.indicar(cor)
 	if mina.destaque != null:
 		mina.destaque.indicar(aquecedor.cor())
+
+
+func _iluminar_taberna(_antes: int, _agora: int) -> void:
+	if taberna == null or crt_taberna == null:
+		return
+	var cor := boletim.cor()
+	crt_taberna.indicar(cor)
+	if taberna.destaque != null:
+		taberna.destaque.indicar(cor)
