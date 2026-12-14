@@ -42,9 +42,8 @@ func instalar(teatro: Teatro) -> void:
 
 func _montar_entradas() -> void:
 	var origem := mundo.mapa.inicio
-	_placa_entrada("trilha-taberna", origem + Vector2i(-3, 0), "rota.trilha_taberna", "mina.taberna")
-	_placa_entrada("entrada-atlas", origem + Vector2i(3, 0), "rota.entrada_atlas", "atlas.nome")
-	_placa_entrada("doca-sinais", origem + Vector2i(-5, 0), "rota.doca_sinais", "rota.norte")
+	for entrada: Dictionary in TurnoPolar.entradas_base():
+		_placa_entrada(str(entrada["id"]), origem + entrada["deslocamento"], str(entrada["dica"]), str(entrada["rotulo"]))
 	turno.montar_gerador()
 	var arquivo := mundo.mapa.sala("arquivo")
 	if not arquivo.is_empty():
