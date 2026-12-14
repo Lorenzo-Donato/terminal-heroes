@@ -74,6 +74,8 @@ func _process(_delta: float) -> bool:
 		conferir(acao_perfil.text.begins_with("Perfil de assistência:"), "o perfil escolhido aparece nas configurações")
 		acao_perfil.pressed.emit()
 		conferir(Configuracoes.carregar(CONFIG).perfil == "Filhote", "alterar o perfil nas configurações persiste")
+		_menu.mostrar_diagnostico(DiagnosticoAmbiente.interpretar(0, "labd 0.3.0\n  podman: /usr/bin/podman\nBackend de contêiner disponível.\n", "Linux"))
+		conferir(_menu.opcoes() == PackedStringArray(["Verificar novamente", "Voltar"]), "tela de diagnóstico oferece reverificar e voltar")
 		_menu.mostrar_espacos(true)
 		_menu.escolher_espaco(2)
 		conferir(current_scene == _menu and _menu.opcoes()[1].begins_with("Apagar o espaço 2"), "espaço ocupado pede confirmação antes de apagar")

@@ -69,7 +69,7 @@ Primeira demonstração em [The Silent Radio](a-living-station.md), com diagnós
 - [ ] Português e inglês
 - [x] Tela inicial, jogos salvos e configurações (0.2.0)
 - [x] Instalador que se atualiza e executável do jogo (0.2.0)
-- [ ] Diagnóstico de primeira execução
+- [x] Diagnóstico de primeira execução (`DiagnosticoAmbiente` em Configurações, executando `labd --diagnostico` sem shell no Linux e no WSL)
 - [ ] CI/CD, dependências, análise de vulnerabilidades e releases
 
 ### Ciclo E — Beyond the Terminal (preparar, não implementar tudo)

@@ -43,6 +43,12 @@ func _testar_cliente() -> void:
 	var distro := ClienteLabd.comando("Windows", "/x/labd", "Debian")
 	conferir(distro.slice(0, 3) == PackedStringArray(["wsl.exe", "--distribution", "Debian"]), "a distribuição do WSL pode ser escolhida")
 	conferir(ClienteLabd.comando("Windows", "C:/x/labd.exe")[0] == "C:/x/labd.exe", "um .exe roda direto no Windows")
+	conferir(ClienteLabd.comando_diagnostico("Linux", "/x/labd") == PackedStringArray(["/x/labd", "--diagnostico"]),
+		"diagnóstico no Linux roda direto")
+	conferir(ClienteLabd.comando_diagnostico("Windows", ClienteLabd.LABD_NO_WSL, "Debian")
+		== PackedStringArray(["wsl.exe", "--distribution", "Debian", "--cd", "~", "--exec", ClienteLabd.LABD_NO_WSL, "--diagnostico"]),
+		"diagnóstico no Windows usa WSL sem shell")
+	_testar_diagnostico_ambiente()
 
 
 func _testar_revisoes_da_validacao() -> void:
@@ -61,6 +67,19 @@ func _testar_revisoes_da_validacao() -> void:
 	cliente._entregar(ProtocoloLabd.codificar(base.merged({"revisao": 1})))
 	conferir(recebidas == [0, 2, 3, 1], "outra conexão começa com uma nova sequência de validações")
 	cliente.free()
+
+
+func _testar_diagnostico_ambiente() -> void:
+	for idioma in ["pt", "en"]:
+		Configuracoes.idioma_ativo = idioma
+		var ok := DiagnosticoAmbiente.interpretar(0, "labd 0.3.0\n  podman: /usr/bin/podman\nBackend de contêiner disponível.\n", "Linux")
+		conferir(ok["pronto"] == true and str(ok["acao"]).is_empty(), "diagnóstico pronto (%s)" % idioma)
+		var sem_podman := DiagnosticoAmbiente.interpretar(0, "labd 0.3.0\n  podman: não encontrado\n", "Windows", "Ubuntu")
+		conferir(sem_podman["pronto"] == false and str(sem_podman["acao"]).contains("Podman")
+			and PackedStringArray(sem_podman["detalhes"])[0].contains("Ubuntu"), "diagnóstico sem podman no WSL (%s)" % idioma)
+		var sem_labd := DiagnosticoAmbiente.interpretar(127, "", "Windows", "")
+		conferir(sem_labd["pronto"] == false and not str(sem_labd["acao"]).is_empty(), "diagnóstico sem labd (%s)" % idioma)
+	Configuracoes.idioma_ativo = "pt"
 
 
 func _testar_teclas() -> void:
