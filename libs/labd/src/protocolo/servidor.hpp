@@ -77,6 +77,7 @@ private:
         std::string missao;
         std::string terminal;
         std::uint64_t revisaoEnviada = 0;
+        std::optional<nucleo::Grade> ultimaGrade;
         bool visivel = true;
     };
 

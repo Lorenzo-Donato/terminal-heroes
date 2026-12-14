@@ -31,8 +31,13 @@ func _rodar() -> void:
 		_terminal.draw.connect(func() -> void: _redesenhadas += LINHAS)
 	var cursor := await _medir_cursor()
 	var saida := await _medir_saida(grade)
+	var delta := {"tipo": "grade", "colunas": 80, "linhas": LINHAS,
+		"alteradas": [{"i": LINHAS - 1, "t": [{"c": 0, "t": "saída 000"}]}], "rolagem": {}}
 	print("Linhas reconstruídas em %d atualizações: cursor=%d saída de uma linha=%d" % [QUADROS, cursor, saida])
-	print("Bytes por grade JSONL: %d" % ProtocoloLabd.codificar(grade).to_utf8_buffer().size())
+	print("Bytes por grade JSONL: completa=%d incremental=%d" % [
+		ProtocoloLabd.codificar(grade).to_utf8_buffer().size(),
+		ProtocoloLabd.codificar(delta).to_utf8_buffer().size(),
+	])
 	var passou := saida > 0
 	if linhas is Array:
 		passou = cursor == 0 and saida == QUADROS

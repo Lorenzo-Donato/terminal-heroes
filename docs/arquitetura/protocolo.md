@@ -45,7 +45,7 @@ O frontend envia o nome da missão e, ao abrir um PC identificado, o ID físico 
 | labd → jogo | `validacao` | `missao`, `objetivos` (um booleano por objetivo), `completa`, `observados` (quando disponível), `sondas` (leituras nomeadas declaradas no manifesto), `revisao` (ordem de publicação na conexão) e `sessao` se informada no pedido. Durante a gravação da conclusão, `checkpoint_pendente` vale verdadeiro. Em caso de falha, `erro_checkpoint` traz o diagnóstico. Nos dois casos `completa` é falso, e as sondas continuam disponíveis. O labd descarta a resposta se a sessão tiver encerrado |
 | jogo → labd | `reiniciar` | `missao`. Fecha as sessões da missão (cada uma recebe `sessao_encerrada`) e volta o laboratório ao estado inicial do manifesto |
 | labd → jogo | `missao_reiniciada` | `missao` |
-| labd → jogo | `grade` | `sessao`, `revisao`, `colunas`, `linhas`, `cursor` (`coluna`, `linha`, `visivel`), `rolagem` (`total`, `deslocamento`, `visivel`), `conteudo`. `alternativa: true` indica a tela de um programa interativo, quando ativa |
+| labd → jogo | `grade` | `sessao`, `revisao`, `colunas`, `linhas`, `cursor` (`coluna`, `linha`, `visivel`), `rolagem` (`total`, `deslocamento`, `visivel`) e **ou** `conteudo` (grade completa) **ou** `alteradas` (lista incremental de `{"i", "t"}` com apenas as linhas modificadas). `alternativa: true` indica a tela de um programa interativo, quando ativa |
 | labd → jogo | `falha_autosave` | `motivo`. A gravação de trabalho parcial permanece na fila para nova tentativa |
 | labd → jogo | `sessao_encerrada` | `sessao`, `codigo` (código de saída do shell) |
 | labd → jogo | `erro` | `motivo` |
@@ -78,7 +78,7 @@ Texto digitado ou colado passa por um filtro: quebras de linha viram Enter e car
 
 A seleção e a cópia ficam na Godot, sobre a grade: o labd não guarda seleção. A Godot guarda a seleção em (coluna, linha do histórico), então ela acompanha o texto quando a tela rola, e copia as linhas que estão na vista.
 
-Células em branco sem cor de fundo não viram trecho. A `revisao` só cresce. Uma grade nova só é enviada quando ela muda e a sessão está visível.
+Células em branco sem cor de fundo não viram trecho. A `revisao` só cresce. Uma grade nova só é enviada quando ela muda e a sessão está visível. Na abertura, ao reexibir com `mostrar`, ao redimensionar ou quando metade ou mais das linhas mudam, o labd envia a grade completa em `conteudo`; nas demais atualizações com mesmas dimensões, envia apenas as linhas modificadas em `alteradas` (`[{"i": indice, "t": [...]}]`), reduzindo o tráfego de 1 linha em 80×24 de ~2 KiB para ~110 bytes.
 
 ## Exemplo
 
@@ -95,5 +95,4 @@ Células em branco sem cor de fundo não viram trecho. A `revisao` só cresce. U
 ## Próximos passos
 
 - Codificar teclas com o codificador da libghostty-vt, que conhece os modos do terminal (cursor de aplicação, protocolo de teclado Kitty).
-- Mandar só as linhas que mudaram, em vez da grade inteira.
 - Windows: named pipe ou o mesmo stdio (M6).

@@ -64,7 +64,7 @@ Primeira demonstração em [The Silent Radio](a-living-station.md), com diagnós
 
 ### Ciclo D — Smooth Penguin
 
-- [ ] Desempenho: latência de digitação, renderização, validação, comunicação e início dos laboratórios; verificações agrupadas; grade incremental
+- [x] Desempenho (fase inicial): verificações em lote por conta (`validacao_em_lote`, incluindo `root`), grade incremental no protocolo `labd` ↔ Godot (`alteradas`: 1.988 B → 109 B por linha alterada) e redesenho incremental por linha na Godot (`perfil_terminal.gd`)
 - [ ] ABNT2, AltGr, acentos, teclas mortas e Unicode; atalhos sem conflito com programas interativos
 - [ ] Português e inglês
 - [x] Tela inicial, jogos salvos e configurações (0.2.0)

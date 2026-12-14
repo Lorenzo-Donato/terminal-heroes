@@ -324,21 +324,52 @@ std::string mensagemMissaoReiniciada(std::string_view missao) {
     return json{{"tipo", "missao_reiniciada"}, {"missao", missao}}.dump();
 }
 
-std::string mensagemGrade(std::uint32_t sessao, std::uint64_t revisao, const nucleo::Grade& grade) {
-    json linhas = json::array();
-    for (const auto& linha : grade.linhas) {
-        linhas.push_back(trechosDaLinha(linha));
-    }
+namespace {
+
+json cabecalhoGrade(std::uint32_t sessao, std::uint64_t revisao, const nucleo::Grade& grade) {
     const json cursor{{"coluna", grade.cursor.coluna}, {"linha", grade.cursor.linha}, {"visivel", grade.cursor.visivel}};
     const json rolagem{{"total", grade.rolagem.total},
                        {"deslocamento", grade.rolagem.deslocamento},
                        {"visivel", grade.rolagem.visivel}};
     json mensagem{{"tipo", "grade"},  {"sessao", sessao},
-                        {"revisao", revisao}, {"colunas", grade.tamanho.colunas},
-                        {"linhas", grade.tamanho.linhas}, {"cursor", cursor},
-                        {"rolagem", rolagem}, {"conteudo", linhas}};
-    if (grade.alternativa) { mensagem["alternativa"] = true; }
+                  {"revisao", revisao}, {"colunas", grade.tamanho.colunas},
+                  {"linhas", grade.tamanho.linhas}, {"cursor", cursor},
+                  {"rolagem", rolagem}};
+    if (grade.alternativa) {
+        mensagem["alternativa"] = true;
+    }
+    return mensagem;
+}
+
+} // namespace
+
+std::string mensagemGrade(std::uint32_t sessao, std::uint64_t revisao, const nucleo::Grade& grade) {
+    json linhas = json::array();
+    for (const auto& linha : grade.linhas) {
+        linhas.push_back(trechosDaLinha(linha));
+    }
+    json mensagem = cabecalhoGrade(sessao, revisao, grade);
+    mensagem["conteudo"] = std::move(linhas);
     // UTF-8 inválido vindo do programa não derruba o labd: vira U+FFFD.
+    return mensagem.dump(-1, ' ', false, json::error_handler_t::replace);
+}
+
+std::string mensagemGradeIncremental(std::uint32_t sessao, std::uint64_t revisao, const nucleo::Grade& grade,
+                                     const std::optional<nucleo::Grade>& anterior) {
+    if (!anterior || anterior->tamanho != grade.tamanho || anterior->linhas.size() != grade.linhas.size()) {
+        return mensagemGrade(sessao, revisao, grade);
+    }
+    json alteradas = json::array();
+    for (std::size_t i = 0; i < grade.linhas.size(); ++i) {
+        if (grade.linhas[i] != anterior->linhas[i]) {
+            alteradas.push_back(json{{"i", i}, {"t", trechosDaLinha(grade.linhas[i])}});
+        }
+    }
+    if (!grade.linhas.empty() && alteradas.size() * 2 >= grade.linhas.size()) {
+        return mensagemGrade(sessao, revisao, grade);
+    }
+    json mensagem = cabecalhoGrade(sessao, revisao, grade);
+    mensagem["alteradas"] = std::move(alteradas);
     return mensagem.dump(-1, ' ', false, json::error_handler_t::replace);
 }
 
