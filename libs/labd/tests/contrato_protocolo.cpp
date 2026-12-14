@@ -60,11 +60,15 @@ void conferirHistorico(std::istream& entrada) {
 }
 
 void escreverRespostas(std::ostream& saida) {
-    const nucleo::Grade grade{{2, 2}, {{{"é", 1, 0, {}, {}}, {}}, {{}, {}}}, {1, 0, true}, {2, 0, 2}};
+    const nucleo::Grade grade{{2, 3}, {{{"é", 1, 0, {}, {}}, {}}, {{}, {}}, {{}, {}}}, {1, 0, true}, {3, 0, 3}};
+    nucleo::Grade gradeDelta = grade;
+    gradeDelta.linhas[2][0] = {"!", 1, 0, {}, {}};
+    gradeDelta.cursor = {1, 2, true};
     saida << mensagemOla("contrato") << '\n'
           << mensagemSessaoAberta(sessao, {"radio", "O rádio", {"Conferir"}, true, {"Dica"}, "pc-edicao", "penguin", "Edição"},
                                   {80, 24}, missao) << '\n'
           << mensagemGrade(sessao, 3, grade) << '\n'
+          << mensagemGradeIncremental(sessao, 4, gradeDelta, grade) << '\n'
           << mensagemValidacao(missao, {{true, false}, false, {true, false}, {{"portadora", true}}}, sessao, 11) << '\n'
           << mensagemBusca(sessao, "ação", {4, 2, 4, 1, 2}) << '\n'
           << mensagemTrecho(sessao, 4, {"ação", "sinal ativo"}) << '\n'

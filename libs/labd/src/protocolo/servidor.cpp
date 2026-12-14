@@ -11,8 +11,12 @@ namespace {
 
 constexpr int maximoLeiturasPorBombeada = 16;
 
-std::string gradeDe(std::uint32_t id, sessao::SessaoTerminal& s) {
-    return mensagemGrade(id, s.revisao(), s.grade());
+std::string gradeDe(std::uint32_t id, sessao::SessaoTerminal& s, std::optional<nucleo::Grade>& anterior, bool completa) {
+    nucleo::Grade atual = s.grade();
+    std::string resposta = completa ? mensagemGrade(id, s.revisao(), atual)
+                                    : mensagemGradeIncremental(id, s.revisao(), atual, anterior);
+    anterior = std::move(atual);
+    return resposta;
 }
 
 } // namespace
@@ -55,7 +59,7 @@ std::vector<std::string> Servidor::abrir(const Pedido& p) {
         e.missao = p.missao;
         e.terminal = p.terminal;
         e.revisaoEnviada = e.sessao->revisao();
-        return {mensagemSessaoAberta(id, contexto, p.tamanho, p.missao), gradeDe(id, *e.sessao)};
+        return {mensagemSessaoAberta(id, contexto, p.tamanho, p.missao), gradeDe(id, *e.sessao, e.ultimaGrade, true)};
     } catch (const std::invalid_argument& erro) {
         return {mensagemErro(erro.what(), 0, p.terminal)};
     } catch (const std::exception& erro) {
@@ -190,7 +194,7 @@ std::vector<std::string> Servidor::tratarSessao(const Pedido& p) {
     case TipoPedido::Mostrar:
         e.visivel = true;
         e.revisaoEnviada = e.sessao->revisao();
-        return {gradeDe(p.sessao, *e.sessao)};
+        return {gradeDe(p.sessao, *e.sessao, e.ultimaGrade, true)};
     case TipoPedido::Buscar: {
         // A vista vai até a ocorrência; a grade nova sai na próxima bombeada.
         const nucleo::ResultadoBusca o = e.sessao->buscar(p.texto, p.paraCima);
@@ -217,7 +221,7 @@ std::vector<std::string> Servidor::bombear(std::chrono::milliseconds espera) {
         }
         if (e.visivel && e.sessao->revisao() != e.revisaoEnviada) {
             e.revisaoEnviada = e.sessao->revisao();
-            saida.push_back(gradeDe(it->first, *e.sessao));
+            saida.push_back(gradeDe(it->first, *e.sessao, e.ultimaGrade, false));
         }
         if (!e.sessao->ativa()) {
             saida.push_back(mensagemSessaoEncerrada(it->first, e.sessao->encerrar()));

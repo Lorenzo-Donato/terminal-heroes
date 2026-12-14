@@ -65,7 +65,8 @@ func _conferir_respostas(caminho: String) -> void:
 		"sessao_aberta": {"sessao": SESSAO, "host": "radio", "titulo": "O rádio", "colunas": 80,
 			"missao": MISSAO, "terminal": "pc-edicao", "usuario": "penguin", "papel": "Edição",
 			"linhas": 24, "objetivos": ["Conferir"], "validavel": true, "dicas": ["Dica"]},
-		"grade": {"sessao": SESSAO, "revisao": 3, "colunas": 2, "linhas": 2},
+		"grade": {"sessao": SESSAO, "revisao": 3, "colunas": 2, "linhas": 3},
+		"grade_delta": {"sessao": SESSAO, "revisao": 4, "colunas": 2, "linhas": 3},
 		"validacao": {"missao": MISSAO, "sessao": SESSAO, "revisao": 11, "objetivos": [true, false],
 			"completa": false, "observados": [true, false], "sondas": {"portadora": true}},
 		"busca": {"sessao": SESSAO, "texto": "ação", "linha": 4, "coluna": 2, "comprimento": 4, "indice": 1, "total": 2},
@@ -74,25 +75,40 @@ func _conferir_respostas(caminho: String) -> void:
 		"missao_reiniciada": {"missao": MISSAO},
 		"erro": {"motivo": "sessão indisponível"},
 	}
+	var grade_atual := {}
 	while arquivo.get_position() < arquivo.get_length():
 		var resposta := ProtocoloLabd.decodificar(arquivo.get_line())
 		var tipo := str(resposta.get("tipo", ""))
-		if not expectativas.has(tipo):
-			_conferir(false, "resposta desconhecida ou duplicada: " + tipo)
+		var chave := "grade_delta" if tipo == "grade" and resposta.has("alteradas") else tipo
+		if not expectativas.has(chave):
+			_conferir(false, "resposta desconhecida ou duplicada: " + chave)
 			continue
-		_conferir_campos(tipo, resposta, expectativas[tipo])
-		expectativas.erase(tipo)
-		if tipo == "grade":
-			_conferir_grade(resposta)
+		_conferir_campos(chave, resposta, expectativas[chave])
+		expectativas.erase(chave)
+		if chave == "grade":
+			grade_atual = _conferir_grade(resposta)
+		elif chave == "grade_delta":
+			grade_atual = _conferir_grade_delta(grade_atual, resposta)
 	_conferir(expectativas.is_empty(), "faltaram respostas: %s" % str(expectativas.keys()))
 
 
-func _conferir_grade(resposta: Dictionary) -> void:
+func _conferir_grade(resposta: Dictionary) -> Dictionary:
 	_conferir_campos("cursor", resposta.get("cursor", {}), {"coluna": 1, "linha": 0, "visivel": true})
-	_conferir_campos("rolagem", resposta.get("rolagem", {}), {"total": 2, "deslocamento": 0, "visivel": 2})
+	_conferir_campos("rolagem", resposta.get("rolagem", {}), {"total": 3, "deslocamento": 0, "visivel": 3})
 	var linhas: Array = resposta.get("conteudo", [])
-	_conferir(linhas.size() == 2 and GradeTerminal.texto_da_linha(linhas[0]).strip_edges() == "é",
+	_conferir(linhas.size() == 3 and GradeTerminal.texto_da_linha(linhas[0]).strip_edges() == "é",
 		"conteúdo UTF-8 da grade")
+	return resposta
+
+
+func _conferir_grade_delta(anterior: Dictionary, resposta: Dictionary) -> Dictionary:
+	_conferir(resposta.has("alteradas") and not resposta.has("conteudo"), "delta envia apenas alteradas")
+	var aplicada := GradeTerminal.aplicar(anterior, resposta)
+	var linhas: Array = aplicada.get("conteudo", [])
+	_conferir(linhas.size() == 3 and GradeTerminal.texto_da_linha(linhas[0]).strip_edges() == "é"
+		and GradeTerminal.texto_da_linha(linhas[2]).strip_edges() == "!",
+		"grade incremental recompõe linha alterada preservando o restante")
+	return aplicada
 
 
 func _conferir_campos(tipo: String, resposta: Dictionary, campos: Dictionary) -> void:

@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -90,5 +91,9 @@ inline constexpr std::size_t maximoBusca = 256; // bytes do termo de busca
 // inicial ("c"), o texto ("t"), as cores ("f" e "b", "#rrggbb", ausentes = padrão do tema), os
 // bits de estilo ("e") e, para caracteres largos, a largura ("l": 2).
 [[nodiscard]] std::string mensagemGrade(std::uint32_t sessao, std::uint64_t revisao, const nucleo::Grade& grade);
+// Quando as dimensões coincidem e menos da metade das linhas mudou, envia apenas {"i", "t"} em "alteradas".
+[[nodiscard]] std::string mensagemGradeIncremental(std::uint32_t sessao, std::uint64_t revisao,
+                                                   const nucleo::Grade& grade,
+                                                   const std::optional<nucleo::Grade>& anterior);
 
 } // namespace th::protocolo

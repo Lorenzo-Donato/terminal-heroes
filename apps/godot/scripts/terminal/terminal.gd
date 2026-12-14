@@ -324,7 +324,7 @@ func _mensagem_da_sessao(tipo: String, mensagem: Dictionary) -> void:
 
 func _nova_grade(mensagem: Dictionary) -> void:
 	var anterior: Array = grade.get("conteudo", [])
-	grade = mensagem
+	grade = GradeTerminal.aplicar(grade, mensagem)
 	_atualizar_linhas(anterior)
 	var rolagem = grade.get("rolagem", {})
 	var total := int(rolagem.get("total", 0)) if rolagem is Dictionary else 0

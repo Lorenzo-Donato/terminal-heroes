@@ -99,6 +99,18 @@ func _testar_grade() -> void:
 	var largo := [{"c": 0, "t": "a"}, {"c": 2, "l": 2, "t": "🐧"}, {"c": 4, "t": "b"}]
 	conferir(GradeTerminal.texto_da_linha(largo) == "a 🐧b", "caractere largo ocupa duas colunas")
 	conferir(GradeTerminal.texto_da_linha([]) == "", "linha vazia")
+	var base := {"tipo": "grade", "colunas": 20, "linhas": 3, "cursor": {"linha": 0, "coluna": 0, "visivel": true},
+		"conteudo": [[{"c": 0, "t": "a"}], [{"c": 0, "t": "b"}], [{"c": 0, "t": "c"}]]}
+	var delta := {"tipo": "grade", "colunas": 20, "linhas": 3, "cursor": {"linha": 2, "coluna": 4, "visivel": true},
+		"alteradas": [{"i": 2, "t": [{"c": 0, "t": "novo"}]}]}
+	var aplicada := GradeTerminal.aplicar(base, delta)
+	conferir(aplicada["conteudo"].size() == 3 and GradeTerminal.texto_da_linha(aplicada["conteudo"][0]) == "a"
+		and GradeTerminal.texto_da_linha(aplicada["conteudo"][2]) == "novo" and not aplicada.has("alteradas"),
+		"grade incremental atualiza só as linhas alteradas")
+	var so_cursor := GradeTerminal.aplicar(aplicada, {"tipo": "grade", "colunas": 20, "linhas": 3,
+		"cursor": {"linha": 1, "coluna": 1, "visivel": true}, "alteradas": []})
+	conferir(GradeTerminal.texto_da_linha(so_cursor["conteudo"][2]) == "novo" and so_cursor["cursor"]["linha"] == 1,
+		"grade incremental vazia preserva conteúdo e atualiza cursor")
 
 
 func _testar_rolagem() -> void:

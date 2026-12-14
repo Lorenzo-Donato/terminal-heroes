@@ -123,6 +123,39 @@ void grade() {
     conferir(contem(th::protocolo::mensagemGrade(1, 1, invalida), "\xef\xbf\xbd"), "UTF-8 inválido vira U+FFFD");
 }
 
+void gradeIncremental() {
+    th::nucleo::Grade base;
+    base.tamanho = {20, 6};
+    base.linhas.assign(6, std::vector<th::nucleo::Celula>(20));
+    for (std::size_t i = 0; i < 6; ++i) {
+        base.linhas[i][0].texto = "L";
+        base.linhas[i][1].texto = std::to_string(i);
+    }
+    const std::string completa = th::protocolo::mensagemGrade(7, 1, base);
+    th::nucleo::Grade umaLinha = base;
+    umaLinha.linhas[5][2].texto = "!";
+    umaLinha.cursor = {3, 5, true};
+    const std::string delta = th::protocolo::mensagemGradeIncremental(7, 2, umaLinha, base);
+    conferir(contem(delta, R"("alteradas":[{"i":5)") && !contem(delta, R"("conteudo")"),
+             "uma linha alterada envia apenas alteradas");
+    conferir(delta.size() < completa.size(), "grade incremental é menor que a completa");
+    th::nucleo::Grade soCursor = umaLinha;
+    soCursor.cursor = {4, 5, true};
+    conferir(contem(th::protocolo::mensagemGradeIncremental(7, 3, soCursor, umaLinha), R"("alteradas":[])"),
+             "só cursor alterado envia alteradas vazio");
+    th::nucleo::Grade metade = base;
+    for (std::size_t i = 0; i < 3; ++i) {
+        metade.linhas[i][2].texto = "*";
+    }
+    conferir(contem(th::protocolo::mensagemGradeIncremental(7, 4, metade, base), R"("conteudo")"),
+             "metade ou mais das linhas alteradas cai para grade completa");
+    th::nucleo::Grade outroTamanho = base;
+    outroTamanho.tamanho = {20, 4};
+    outroTamanho.linhas.resize(4);
+    conferir(contem(th::protocolo::mensagemGradeIncremental(7, 5, outroTamanho, base), R"("conteudo")"),
+             "mudança de dimensão envia grade completa");
+}
+
 // --- servidor com sessões falsas ---
 
 struct Mundo {
@@ -499,6 +532,7 @@ int main() {
     teclas();
     pedidos();
     grade();
+    gradeIncremental();
     servidor();
     terminalIdentificado();
     validarEReiniciar();

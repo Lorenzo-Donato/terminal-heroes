@@ -3,6 +3,27 @@ extends RefCounted
 ## Leitura da grade em trechos (formato do labd): cada trecho tem coluna inicial "c" e texto "t".
 
 
+## Aplica uma grade completa ou incremental ("alteradas") sobre a grade anterior.
+static func aplicar(anterior: Dictionary, mensagem: Dictionary) -> Dictionary:
+	if mensagem.has("conteudo") or not mensagem.has("alteradas"):
+		return mensagem
+	var linhas := maxi(0, int(mensagem.get("linhas", 0)))
+	var conteudo: Array = anterior.get("conteudo", []).duplicate()
+	if conteudo.size() > linhas:
+		conteudo.resize(linhas)
+	while conteudo.size() < linhas:
+		conteudo.append([])
+	for item in mensagem["alteradas"]:
+		if item is Dictionary:
+			var indice := int(item.get("i", -1))
+			if indice >= 0 and indice < conteudo.size():
+				conteudo[indice] = item.get("t", [])
+	var resultado := mensagem.duplicate()
+	resultado.erase("alteradas")
+	resultado["conteudo"] = conteudo
+	return resultado
+
+
 ## Texto de uma linha, com espaços onde não há trecho, sem espaços à direita.
 static func texto_da_linha(trechos: Array) -> String:
 	var texto := ""
