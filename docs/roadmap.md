@@ -60,7 +60,7 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 - Bootstead e o prólogo opcional The First Boot, com dicas progressivas e manual.
 - Seis missões principais, de Who Am I? a The Permission Gate.
 - Atlas da Estação Linux, Revisão em Dupla e Rota dos Sinais.
-- Taberna das Duas Canecas, calendário e Vigília da Mina, com o aquecedor ligado ao estado do laboratório.
+- Taberna das Duas Canecas, calendário, Vigília da Mina (aquecedor ligado ao processo no Linux) e Ronda dos Logs (Terminal de Turnos com filtragem de logs, pipes, `uniq` e script Bash executável).
 
 ## Próximas etapas
 
@@ -68,7 +68,7 @@ As estimativas assumem cerca de 20 horas por semana e são ordens de grandeza.
 2. **Mundo reativo.** Implementado na Vigília da Mina (conforto visual, chaleira de Bruma, manômetro interativo, cena única de queda, entradas físicas e descobertas no diário) e no rádio; próximos passos ampliam consequências para novos equipamentos e serviços.
 3. **Sistema de mobiliário.** Unificação inicial implementada em `Objeto.criar_movel` e `InteriorPolar` (âncora nos pés, colisão na base e ordenação por Y); falta migrar futuros interiores e placas de entrada para um catálogo declarativo único.
 4. **Refatoração estrutural.** Concluída a rodada inicial: `GestorBancadas` reduziu `Estacao` de 30 para 25 dependências de saída (`LIMITES_CE["Estacao"] = 26`); `CatalogoIdiomas` (`Ce = 0`) reduziu `Configuracoes` de 22 para 3 consumidores diretos e os pares recíprocos diretos de 9 para 5; e `RenderTerminal` separou métricas e desenho da grade de `TerminalVivo` (`terminal.gd` de 783 para ~610 linhas).
-5. **Expansão do currículo.** Ampliar a prática de processos, serviços, logs, monitoramento, pipes, redirecionamento e scripts Bash.
+5. **Expansão do currículo.** Iniciada com **A Ronda dos Logs (`log-watch`)** na Taberna (logs, pipes, redirecionamento, `awk`/`cut`, `sort -u`/`uniq`, `chmod +x` e scripts Bash com `$1`, integrados ao quadro de turnos e ao Handbook); próximos passos ampliam serviços de longa duração, sinais, monitoramento contínuo e automação.
 
 A Rota dos Sinais usa TCP por loopback em um único laboratório. A infraestrutura multi-host e a virtualização com QEMU continuam no horizonte. Os checkpoints restauram arquivos. Na Vigília da Mina, o processo precisa ser iniciado novamente depois de restaurar.
 
