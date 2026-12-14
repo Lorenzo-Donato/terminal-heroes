@@ -316,9 +316,11 @@ void vigia(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& term
                  fabricada.sondas.at("shell-presente"),
                  "fabricação sem processo ativo é recusada");
         conferir(jogador(lab, {"bash", "-c", "rm -f ~/shell.txt ~/vigia.txt"}) == 0, "limpar tentativa");
+        const std::string esperarSleep =
+            "i=0; until pgrep -u penguin -fx 'sleep 600' >/dev/null || [ $i -ge 40 ]; do sleep 0.05; i=$((i+1)); done; ";
         conferir(jogador(lab, {"bash", "-c", "ps -p $$ -o comm= > ~/shell.txt; "
-                         "sleep 600 </dev/null >/dev/null 2>&1 & "
-                         "echo $! > ~/pid; ps -p $! -o args= > ~/vigia.txt"}) == 0, "registrar processos");
+                         "sleep 600 </dev/null >/dev/null 2>&1 & echo $! > ~/pid; " + esperarSleep +
+                         "ps -p $(cat ~/pid) -o args= > ~/vigia.txt"}) == 0, "registrar processos");
         const auto ligada = validar();
         conferir(ligada.completa && ligada.sondas.at("aceso"), "vigia ativo");
         conferir(jogador(lab, {"bash", "-c", "kill $(cat ~/pid)"}) == 0, "fim do turno");
@@ -328,7 +330,7 @@ void vigia(th::processo::ExecutorPosix& executor, th::processo::AbridorPty& term
         conferir(validar(false).completa, "checkpoint de arquivos continua válido sem o processo");
         // Estratégia alternativa válida (sem exigir comandos literais).
         conferir(jogador(lab, {"bash", "-c", "basename \"$SHELL\" > ~/shell.txt; "
-                         "sleep 600 </dev/null >/dev/null 2>&1 & echo $! > ~/pid; "
+                         "sleep 600 </dev/null >/dev/null 2>&1 & echo $! > ~/pid; " + esperarSleep +
                          "pgrep -a -u penguin -fx 'sleep 600' | cut -d' ' -f2- > ~/vigia.txt"}) == 0,
                  "estratégia alternativa");
         conferir(validar().completa && validar().sondas.at("aceso"), "aceita alternativa válida com processo ativo");
