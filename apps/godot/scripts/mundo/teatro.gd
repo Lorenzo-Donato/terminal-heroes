@@ -462,12 +462,16 @@ func _proxima() -> void:
 		tela_cheia = false
 
 
+func sinalizar_servico(operacional: bool) -> void:
+	_sons.tocar(SonsEstacao.Efeito.OPERACIONAL if operacional else SonsEstacao.Efeito.FALHA)
+
+
 func _iniciar(id: String) -> void:
 	cena = id
 	pagina = 0
 	escolha = 0
 	evento.emit(&"CutsceneStarted", cena, null)
-	if cena in ["queda", "before-the-storm"]:
+	if cena in ["queda", "before-the-storm", "mina.queda"]:
 		_sons.tocar(SonsEstacao.Efeito.FALHA)
 	elif cena not in ["Bootstead", Campanha.PORTA]:
 		_sons.tocar(SonsEstacao.Efeito.RECUPERACAO)
@@ -528,6 +532,9 @@ func _mostrar() -> void:
 	var linha: Array = Roteiro.CENAS[cena][pagina]
 	_ultima = linha[0]
 	var texto := Roteiro.fala(linha[1])
+	var fala_mina := rota.turno.fala_atual(cena)
+	if not fala_mina.is_empty():
+		texto = fala_mina
 	if cena == "Kernel" and mundo.progresso.completa(Campanha.VIGIA):
 		texto = Roteiro.fala("mina.kernel")
 	if cena == "Mira" and _indice_conferido() and not mundo.progresso.completa(Campanha.MANUAL):

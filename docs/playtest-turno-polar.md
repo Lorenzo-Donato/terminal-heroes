@@ -12,7 +12,7 @@ Use um slot novo e alterne entre PT e EN em duas partidas. No primeiro percurso,
    ps -p $! -o args= > ~/vigia.txt
    ```
 
-4. Aguarde o relatório, pressione F10 e observe a luz, os trilhos e a chegada de Bruma durante o dia. No mesmo shell, se o temporizador ainda for o último trabalho iniciado, use `kill $!`. Confira se o aquecedor apaga e a conquista continua. Ligue de novo com `sleep 600 &`.
-5. Às 18h, procure as duas na taberna, ouça a conversa e fale com Bruma. Tente repetir o presente. Salve pelo menu, recarregue e confira dia, amizade, diário e arquivos. A leitura do aquecedor depende de nova confirmação do laboratório. Ao virar o dia, o chá fica disponível de novo.
+4. Aguarde o relatório, pressione F10 e observe a luz, os trilhos, a chegada de Bruma com a chaleira durante o dia e a conversa ambiente. No mesmo shell, se o temporizador ainda for o último trabalho iniciado, use `kill $!`. Confira se a mina esfria, a chaleira some, Bruma volta à taberna, a reação de queda toca uma única vez e a conquista continua. Fale com Sol e confira que ela distingue o relatório salvo do vigia parado. Ligue de novo com `sleep 600 &` e confirme que a mina aquece sem repetir a cena de calor.
+5. Às 18h, procure as duas na taberna, ouça a conversa e fale com Bruma. Tente repetir o presente. Salve pelo menu, recarregue e confira dia, amizade, diário e arquivos. A leitura do aquecedor volta a desconhecida até nova confirmação do laboratório, sem repetir as cenas anteriores da mina. Ao virar o dia, o chá fica disponível de novo.
 
 O laboratório admite quatro sessões simultâneas. Use `exit` numa bancada ociosa para liberar uma vaga. F10 mantém a sessão aberta.

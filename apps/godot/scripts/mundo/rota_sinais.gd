@@ -25,6 +25,7 @@ func instalar(teatro: Teatro) -> void:
 	add_child(turno)
 	turno.instalar(mundo)
 	turno.hora_mudou.connect(palco._atualizar_hud)
+	turno.conforto_mudou.connect(palco._atualizar_hud)
 	turno.aquecedor.mudou.connect(_temperatura)
 	var camada := CanvasLayer.new()
 	camada.layer = 40
@@ -44,14 +45,21 @@ func no_refugio() -> bool:
 	return local in [TurnoPolar.TABERNA, TurnoPolar.MINA]
 
 
-func _temperatura(_anterior: int, _atual: int) -> void:
+func _temperatura(anterior: int, _atual: int) -> void:
 	palco.fila.erase("mina.calor")
+	palco.fila.erase("mina.queda")
 	if turno.quente():
 		palco.evento.emit(&"ServiceRestored", Campanha.VIGIA, null)
+		if turno.era_frio(anterior):
+			palco.sinalizar_servico(true)
 		if local == TurnoPolar.MINA:
 			palco._agendar("mina.calor")
 	elif turno.frio():
 		palco.evento.emit(&"ServiceUnavailable", Campanha.VIGIA, null)
+		if turno.era_quente(anterior):
+			palco.sinalizar_servico(false)
+			if local == TurnoPolar.MINA and palco.memoria.has("mina.calor"):
+				palco._agendar("mina.queda")
 	palco._atualizar_hud()
 
 
@@ -104,6 +112,8 @@ func viajar(proximo := -1) -> void:
 			palco._agendar(Campanha.VIGIA)
 		if turno.quente():
 			palco._agendar("mina.calor")
+		elif turno.frio() and palco.memoria.has("mina.calor"):
+			palco._agendar("mina.queda")
 	if local == 1:
 		palco._agendar("Clank")
 	palco._proxima()

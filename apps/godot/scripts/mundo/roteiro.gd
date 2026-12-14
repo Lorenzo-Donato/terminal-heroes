@@ -13,6 +13,7 @@ const CENAS := {
 	"mina.chegada": [["Sol", "mina.chegada"], ["Kernel", "mina.experimento"]],
 	"mina.fria": [["Sol", "mina.fria"]],
 	"mina.calor": [["Sol", "mina.calor"], ["Bruma", "mina.resposta"]],
+	"mina.queda": [["Sol", "mina.queda"], ["Bruma", "mina.queda.bruma"]],
 	"mina.cha": [["Bruma", "mina.cha"], ["Sol", "mina.obrigado"]],
 	"mina.volta": [["Bruma", "mina.volta"]],
 	"night-watch": [["Kernel", "mina.fim"], ["Sol", "mina.futuro"]],

@@ -2,6 +2,7 @@ class_name TurnoPolar
 extends Node
 ## O calendário avança só em exploração. A vida útil do processo segue o relógio do Linux.
 signal hora_mudou
+signal conforto_mudou
 const TABERNA := 4
 const MINA := 5
 const LARGURA := InteriorPolar.TAMANHO.x
@@ -16,6 +17,7 @@ var crt: Objeto
 var bases := {}
 var dupla := {}
 var encontro := 0.0
+var desconforto := 0.0
 
 
 func instalar(estacao: Estacao) -> void:
@@ -42,11 +44,12 @@ func seguinte(local: int) -> int:
 func legenda(local: int) -> String:
 	var rota := Roteiro.fala(nome(local)) + "   ·   T → " + Roteiro.fala(nome(seguinte(local)))
 	if local == MINA:
-		var estado := "mina.incerto"
+		var concluida := mundo.progresso.completa(Campanha.VIGIA)
+		var estado := "mina.incerto.concluida" if concluida else "mina.incerto"
 		if quente():
-			estado = "mina.aceso"
+			estado = "mina.aceso.chaleira" if chaleira_na_mina() else "mina.aceso"
 		elif frio():
-			estado = "mina.apagado"
+			estado = "mina.apagado.concluida" if concluida else "mina.apagado"
 		return rota + "\n" + Roteiro.fala(estado)
 	return rota + "\nBruma + Sol  ♥ %d   ·   " % mundo.progresso.amizade_mina + Roteiro.fala("mina.horario")
 
@@ -91,7 +94,30 @@ func conversa(id: String) -> String:
 		return "mina.cha"
 	if id == "Bruma":
 		return "mina.volta"
-	return "mina.calor" if quente() else "mina.fria"
+	if quente() and dupla.Sol.local == MINA and not mundo.progresso.historia.has("mina.calor"):
+		return "mina.calor"
+	return "mina.fria"
+
+
+func fala_atual(cena: String) -> String:
+	var concluida := mundo.progresso.completa(Campanha.VIGIA)
+	if cena == "mina.fria":
+		if quente():
+			return Roteiro.fala("mina.sol.taberna" if dupla.has("Sol") and dupla.Sol.local == TABERNA else "mina.sol.quente")
+		if frio():
+			return Roteiro.fala("mina.sol.reacender" if concluida else "mina.fria")
+		return Roteiro.fala("mina.sol.incerta_concluida" if concluida else "mina.sol.incerta")
+	if cena == "mina.volta":
+		if quente():
+			if dupla.has("Bruma") and dupla.Bruma.local == MINA:
+				return Roteiro.fala("mina.bruma.mina")
+			return Roteiro.fala("mina.bruma.caminho" if _destino("Bruma") == MINA else "mina.bruma.noite")
+		if frio():
+			if mundo.progresso.historia.has("mina.queda") or concluida:
+				return Roteiro.fala("mina.bruma.fria")
+			return Roteiro.fala("mina.volta")
+		return Roteiro.fala("mina.bruma.incerta_concluida" if concluida else "mina.bruma.incerta")
+	return ""
 
 
 func _destino(id: String) -> int:
@@ -141,21 +167,33 @@ func _conversar(delta: float, livre: bool) -> void:
 		if not pessoa.ator.entrada.is_zero_approx():
 			juntos = false
 	encontro = encontro + delta if juntos and livre else 0.0
-	for id in dupla:
+	var sol_fria: bool = not juntos and frio() and dupla.Sol.local == MINA and dupla.Sol.ator.entrada.is_zero_approx()
+	desconforto = desconforto + delta if sol_fria and livre else 0.0
+	var na_mina: bool = juntos and dupla.Sol.local == MINA
+	for id: String in dupla:
 		var inicio := 1 if id == "Bruma" else 5
-		var nome_ator: Label = dupla[id].nome
-		var fala := encontro >= inicio and encontro < inicio + 4
-		var frase := Roteiro.fala("mina." + id) if fala else str(id)
-		if nome_ator.text != frase:
-			nome_ator.text = frase
-			nome_ator.reset_size()
-			nome_ator.position.x = -nome_ator.size.x * 0.5
+		var frase := id
+		if juntos and encontro >= inicio and encontro < inicio + 4:
+			var chave := ("mina.chaleira" if id == "Bruma" else "mina.conforto") if na_mina else "mina." + id
+			frase = Roteiro.fala(chave)
+		elif id == "Sol" and sol_fria and desconforto >= 1.0 and desconforto < 5.0:
+			frase = Roteiro.fala("mina.arrepio")
+		_rotular(id, frase)
+
+
+func _rotular(id: String, frase: String) -> void:
+	var nome_ator: Label = dupla[id].nome
+	if nome_ator.text != frase:
+		nome_ator.text = frase
+		nome_ator.reset_size()
+		nome_ator.position.x = -nome_ator.size.x * 0.5
 
 
 func _physics_process(delta: float) -> void:
 	var livre := mundo.roteador.movimento_livre() and not mundo.teatro.rota.viajando
 	for id in dupla:
 		_andar(id, delta, livre)
+	_sincronizar_conforto()
 	_conversar(delta, livre)
 	if livre:
 		relogio += delta
@@ -195,9 +233,37 @@ func frio() -> bool:
 	return aquecedor.estado == EstadoEquipamento.Estado.INOPERANTE
 
 
-func _iluminar(_antes: int, _agora: int) -> void:
+func era_quente(estado: int) -> bool:
+	return estado == EstadoEquipamento.Estado.OPERACIONAL
+
+
+func era_frio(estado: int) -> bool:
+	return estado == EstadoEquipamento.Estado.INOPERANTE
+
+
+func chaleira_na_mina() -> bool:
+	if not quente() or not dupla.has("Bruma"):
+		return false
+	var bruma: Dictionary = dupla.Bruma
+	return bruma.local == MINA and bruma.ator.position.distance_to(_posto("Bruma", MINA)) <= 2.0
+
+
+func _sincronizar_conforto() -> void:
 	if mina == null:
 		return
-	mina.calor = quente()
-	mina.queue_redraw()
+	var temp := InteriorPolar.TEMPERATURA_INCERTA
+	if quente():
+		temp = InteriorPolar.TEMPERATURA_QUENTE
+	elif frio():
+		temp = InteriorPolar.TEMPERATURA_FRIA
+	if mina.definir_conforto(temp, chaleira_na_mina()):
+		conforto_mudou.emit()
+
+
+func _iluminar(_antes: int, _agora: int) -> void:
+	encontro = 0.0
+	desconforto = 0.0
+	if mina == null:
+		return
+	_sincronizar_conforto()
 	crt.indicar(Color.GOLD if quente() else (Color.SALMON if frio() else Color.LIGHT_GRAY))
