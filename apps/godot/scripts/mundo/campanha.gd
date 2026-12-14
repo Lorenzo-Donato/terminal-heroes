@@ -52,11 +52,11 @@ const PARABENS := {
 
 
 static func apresentacao(missao: String) -> String:
-	return Configuracoes.localizar(str(APRESENTACAO.get(missao, "")), "apresentacao", missao)
+	return CatalogoIdiomas.localizar(str(APRESENTACAO.get(missao, "")), "apresentacao", missao)
 
 
 static func parabens(missao: String) -> String:
-	return Configuracoes.localizar(str(PARABENS.get(missao, "")), "parabens", missao)
+	return CatalogoIdiomas.localizar(str(PARABENS.get(missao, "")), "parabens", missao)
 
 
 static func resultado(missao: String) -> String:
@@ -65,7 +65,7 @@ static func resultado(missao: String) -> String:
 	if missao == ObservadorRadio.MISSAO:
 		return GuiaRadio.conclusao()
 	if missao == REVISAO:
-		return Configuracoes.localizar("Relatório entregue a Aurora.")
+		return CatalogoIdiomas.localizar("Relatório entregue a Aurora.")
 	return parabens(missao)
 
 

@@ -49,14 +49,14 @@ func instalar_interface(rotulo: Aviso) -> void:
 func consultar() -> String:
 	match observador.equipamento.estado:
 		ESTADO.INOPERANTE:
-			return Configuracoes.localizar("Rádio da estação: sem sinal. Confira a frequência.")
+			return CatalogoIdiomas.localizar("Rádio da estação: sem sinal. Confira a frequência.")
 		ESTADO.DEGRADADO:
-			return Configuracoes.localizar("Rádio da estação: sinal fraco. Confira o restante de radio.conf.")
+			return CatalogoIdiomas.localizar("Rádio da estação: sinal fraco. Confira o restante de radio.conf.")
 		ESTADO.EM_RECUPERACAO:
-			return Configuracoes.localizar("Rádio da estação: recuperando o sinal. Aguardando nova leitura.")
+			return CatalogoIdiomas.localizar("Rádio da estação: recuperando o sinal. Aguardando nova leitura.")
 		ESTADO.OPERACIONAL:
-			return Configuracoes.localizar("Rádio da estação: operacional em 147.30 MHz.")
-	return Configuracoes.localizar("Rádio da estação: estado desconhecido. Aguardando uma leitura.")
+			return CatalogoIdiomas.localizar("Rádio da estação: operacional em 147.30 MHz.")
+	return CatalogoIdiomas.localizar("Rádio da estação: estado desconhecido. Aguardando uma leitura.")
 
 
 func orientar(concluida: bool, atual: String) -> String:

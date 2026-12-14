@@ -34,12 +34,8 @@ def medir(g):
 
 # Pares diretos legados. Reduzir a lista ao remover o último caminho de volta.
 PARES = {
-    ("AtalhosTerminal", "Configuracoes"),
     ("Campanha", "ContextoPedagogico"),
     ("Campanha", "Progresso"),
-    ("ClienteLabd", "Configuracoes"),
-    ("Configuracoes", "Saves"),
-    ("Configuracoes", "TerminalVivo"),
     ("DescarteCampanhas", "Saves"),
     ("Estacao", "Teatro"),
     ("RotaSinais", "Teatro"),

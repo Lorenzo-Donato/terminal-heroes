@@ -133,7 +133,7 @@ func conectar(caminho: String = ClienteLabd.caminho_padrao()) -> void:
 		return
 	_abrindo = true
 	_falhou = false
-	_mostrar_aviso(Configuracoes.localizar("Abrindo terminal…"))
+	_mostrar_aviso(CatalogoIdiomas.localizar("Abrindo terminal…"))
 	if cliente.conectado() or cliente.iniciar(caminho):
 		var t := tamanho_em_celulas()
 		_tamanho_enviado = t
@@ -753,11 +753,11 @@ func _desenhar_avisos(cores: Dictionary) -> void:
 	if not _aviso.is_empty():
 		etiqueta = "labd: " + _aviso
 	elif modo.ativo:
-		etiqueta = Configuracoes.localizar("SELEÇÃO  setas/hjkl movem · v marca · y copia · Esc sai")
+		etiqueta = CatalogoIdiomas.localizar("SELEÇÃO  setas/hjkl movem · v marca · y copia · Esc sai")
 	elif nova_saida:
-		etiqueta = Configuracoes.localizar("↓ nova saída abaixo · Shift+End volta ao fim")
+		etiqueta = CatalogoIdiomas.localizar("↓ nova saída abaixo · Shift+End volta ao fim")
 	elif not GradeTerminal.no_fim(grade):
-		etiqueta = Configuracoes.localizar("histórico · Shift+End volta ao fim")
+		etiqueta = CatalogoIdiomas.localizar("histórico · Shift+End volta ao fim")
 	if not etiqueta.is_empty():
 		var topo := size.y - ALTURA_STATUS
 		draw_rect(Rect2(0, topo, size.x, ALTURA_STATUS), cores["fundo"])
@@ -774,7 +774,7 @@ func _desenhar_referencia(cores: Dictionary) -> void:
 	draw_rect(caixa, cores["fundo"])
 	draw_rect(caixa, cores["cursor"], false, 1.0)
 	var y := caixa.position.y + 4.0 + _fonte.get_ascent(tamanho)
-	draw_string(_fonte_negrito, Vector2(caixa.position.x + 8, y), Configuracoes.localizar("Atalhos do terminal (qualquer tecla fecha)"),
+	draw_string(_fonte_negrito, Vector2(caixa.position.x + 8, y), CatalogoIdiomas.localizar("Atalhos do terminal (qualquer tecla fecha)"),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, cores["cursor"])
 	var coluna := caixa.position.x + minf(caixa.size.x * 0.42, 230.0)
 	for item in itens:

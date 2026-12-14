@@ -55,7 +55,7 @@ func _ready() -> void:
 	_opcoes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_opcoes.hide()
 	_coluna.add_child(_opcoes)
-	_continuar.text = Configuracoes.localizar("E / Enter · Continuar    ↑/↓ · Ler    Esc · Fechar")
+	_continuar.text = CatalogoIdiomas.localizar("E / Enter · Continuar    ↑/↓ · Ler    Esc · Fechar")
 	_continuar.add_theme_font_size_override("font_size", 9)
 	_continuar.focus_mode = Control.FOCUS_NONE
 	_continuar.pressed.connect(avancar)

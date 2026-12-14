@@ -31,9 +31,9 @@ static func leitura(descobertas: Array[String]) -> String:
 	var entradas := PackedStringArray()
 	for id in descobertas:
 		var base: Array = CatalogoIdiomas.buscar("pt", "handbook", id, [])
-		var ficha: Array = CatalogoIdiomas.buscar(Configuracoes.idioma_ativo, "handbook", id, base)
+		var ficha: Array = CatalogoIdiomas.buscar(CatalogoIdiomas.idioma_ativo, "handbook", id, base)
 		if ficha.size() == 4:
-			entradas.append("%s\n%s" % [ficha[0], Configuracoes.localizar("Sintaxe: %s\nExemplo: %s\n%s") % [ficha[1], ficha[2], ficha[3]]])
+			entradas.append("%s\n%s" % [ficha[0], CatalogoIdiomas.localizar("Sintaxe: %s\nExemplo: %s\n%s") % [ficha[1], ficha[2], ficha[3]]])
 	if entradas.is_empty():
-		return Configuracoes.localizar("Cumpra um objetivo da campanha ou de Primeiros Passos para descobrir seu primeiro conceito.")
+		return CatalogoIdiomas.localizar("Cumpra um objetivo da campanha ou de Primeiros Passos para descobrir seu primeiro conceito.")
 	return "\n\n".join(entradas)

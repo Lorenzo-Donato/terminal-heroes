@@ -5,7 +5,11 @@ extends RefCounted
 ## purista, Ctrl+C copiando a seleção e linhas de histórico).
 
 const ARQUIVO_PADRAO := "user://configuracoes.cfg"
-static var idioma_ativo := "pt"
+static var idioma_ativo: String:
+	get:
+		return CatalogoIdiomas.idioma_ativo
+	set(valor):
+		CatalogoIdiomas.idioma_ativo = valor
 static var sons_ativos := true
 const PERFIS := ["Filhote", "Explorador", "Veterano"]
 static var perfil_ativo := "Explorador"
@@ -92,9 +96,7 @@ func aplicar() -> void:
 
 
 static func localizar(padrao: String, grupo := "interface", chave := "") -> String:
-	var id := padrao if chave.is_empty() else chave
-	var fonte := CatalogoIdiomas.texto(CatalogoIdiomas.PADRAO, grupo, id, padrao)
-	return CatalogoIdiomas.texto(idioma_ativo, grupo, id, fonte)
+	return CatalogoIdiomas.localizar(padrao, grupo, chave)
 
 
 ## Guarda só o modo purista (Ctrl+Shift+P no jogo), sem mexer no resto do arquivo.

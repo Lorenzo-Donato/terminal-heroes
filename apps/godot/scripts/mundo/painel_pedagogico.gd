@@ -20,7 +20,7 @@ var _proxima_anunciada := ""
 
 
 func _ready() -> void:
-	$Coluna/Atalhos.text = Configuracoes.localizar("Ler painel: Ctrl+Shift+PgUp/PgDn")
+	$Coluna/Atalhos.text = CatalogoIdiomas.localizar("Ler painel: Ctrl+Shift+PgUp/PgDn")
 	resized.connect(_encaixar_leitura)
 	coluna.minimum_size_changed.connect(func() -> void: _encaixar_leitura.call_deferred())
 
@@ -47,10 +47,10 @@ func apresentar(estudo: ContextoPedagogico, contexto: Dictionary, progresso: Pro
 		leitura.set_deferred("scroll_vertical", 0)
 	dica.visible = not handbook_aberto and not dica.text.is_empty()
 	passos.visible = identidade == "crt" and not tutorial and not handbook_aberto
-	passos.text = Configuracoes.localizar("Primeiros Passos")
+	passos.text = CatalogoIdiomas.localizar("Primeiros Passos")
 	passos.tooltip_text = "Ctrl+Shift+B"
 	handbook.visible = not identidade.is_empty()
-	handbook.text = Configuracoes.localizar("Fechar Handbook" if handbook_aberto else "Handbook")
+	handbook.text = CatalogoIdiomas.localizar("Fechar Handbook" if handbook_aberto else "Handbook")
 	handbook.tooltip_text = "Ctrl+Shift+J"
 	proxima.visible = not proxima_missao.is_empty() and not handbook_aberto
 	var rotulo_proxima := "Próxima atividade"
@@ -58,10 +58,10 @@ func apresentar(estudo: ContextoPedagogico, contexto: Dictionary, progresso: Pro
 		rotulo_proxima = "Voltar à campanha"
 		if proxima_missao == Campanha.MISSOES[0]:
 			rotulo_proxima = "Abrir Who Am I?" if completa else "Pular para Who Am I?"
-	proxima.text = Configuracoes.localizar(rotulo_proxima) + " · Ctrl+Shift+N"
+	proxima.text = CatalogoIdiomas.localizar(rotulo_proxima) + " · Ctrl+Shift+N"
 	if completa and not handbook_aberto and not proxima_missao.is_empty():
 		var destino := TraducoesMissao.titulo(proxima_missao, str(Campanha.TITULOS.get(proxima_missao, "")))
-		atual.text += "\n" + Configuracoes.localizar("A seguir no CRT: %s") % destino
+		atual.text += "\n" + CatalogoIdiomas.localizar("A seguir no CRT: %s") % destino
 		if proxima_missao != _proxima_anunciada:
 			leitura.set_deferred("scroll_vertical", 0)
 	_proxima_anunciada = proxima_missao
@@ -87,7 +87,7 @@ func _contextualizar(estudo: ContextoPedagogico, progresso: Progresso, identidad
 
 func _orientar(estudo: ContextoPedagogico, progresso: Progresso, completa: bool) -> void:
 	var etapa := estudo.primeiro_pendente()
-	if not completa and etapa >= 0 and etapa < 5 and Configuracoes.perfil_ativo != "Veterano":
+	if not completa and etapa >= 0 and etapa < 5 and estudo.mostra_orientacao():
 		atual.text += "\n" + Roteiro.fala("kernel.passo%d" % etapa)
 	if not progresso.historia.has("kernel.lume") and (etapa >= 3 or completa or progresso.historia.has("kernel.disco")):
 		var chave := "kernel.rotulo" if estudo.sondas.get("disquete") == false else "kernel.arquivo"
@@ -101,7 +101,7 @@ func _titulo(estudo: ContextoPedagogico, contexto: Dictionary, identidade: Strin
 	if missao == Campanha.SINAIS:
 		papel = identidade
 	if missao == Campanha.REVISAO and not identidade.is_empty():
-		papel = Configuracoes.localizar(papel, "estacao", "bancada." + identidade)
+		papel = CatalogoIdiomas.localizar(papel, "estacao", "bancada." + identidade)
 	if texto.is_empty():
 		texto = TraducoesMissao.titulo(missao, str(Campanha.TITULOS.get(missao, estudo.texto("titulo"))))
 	if papel.is_empty() or missao in [Campanha.LINUX, Campanha.VIGIA]:
@@ -139,16 +139,16 @@ func _preencher_leitura(estudo: ContextoPedagogico, completa: bool) -> void:
 
 func _passo_atual(estudo: ContextoPedagogico, completa: bool) -> String:
 	if not estudo.validavel:
-		return Configuracoes.localizar("Prática livre")
+		return CatalogoIdiomas.localizar("Prática livre")
 	if completa:
 		if estudo.missao == Campanha.VIGIA:
-			return Configuracoes.localizar("Missão concluída") + "\n" + estudo.texto("conclusao")
-		return Configuracoes.localizar("Missão concluída")
+			return CatalogoIdiomas.localizar("Missão concluída") + "\n" + estudo.texto("conclusao")
+		return CatalogoIdiomas.localizar("Missão concluída")
 	var total := estudo.enunciados.size()
 	if total == 0:
 		return estudo.texto("entrada")
 	var tarefa := estudo.objetivo_atual()
-	var texto := Configuracoes.localizar("Objetivos verificados") if tarefa.is_empty() else Configuracoes.localizar("Agora: %s") % tarefa
+	var texto := CatalogoIdiomas.localizar("Objetivos verificados") if tarefa.is_empty() else CatalogoIdiomas.localizar("Agora: %s") % tarefa
 	var etapa := estudo.primeiro_pendente()
 	var orientacao := estudo.orientacao_atual()
 	if not orientacao.is_empty():

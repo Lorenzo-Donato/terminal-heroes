@@ -29,4 +29,4 @@ static func aplicar(missao: String, contexto: Dictionary) -> Dictionary:
 
 
 static func _traducao(missao: String) -> Dictionary:
-	return CatalogoIdiomas.buscar(Configuracoes.idioma_ativo, "missoes", missao, {})
+	return CatalogoIdiomas.buscar(CatalogoIdiomas.idioma_ativo, "missoes", missao, {})

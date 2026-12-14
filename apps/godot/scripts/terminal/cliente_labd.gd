@@ -98,20 +98,20 @@ static func _comando_labd(sistema: String, caminho: String, distro: String, argu
 func iniciar(caminho: String = caminho_padrao()) -> bool:
 	encerrar()
 	if progresso_da_campanha != null and not progresso_da_campanha.ainda_no_slot():
-		desconectado.emit(Configuracoes.localizar("O save foi substituído ou apagado. Volte ao menu."))
+		desconectado.emit(CatalogoIdiomas.localizar("O save foi substituído ou apagado. Volte ao menu."))
 		return false
 	_respondeu = false
 	_no_wsl = pelo_wsl(OS.get_name(), caminho)
 	if not _no_wsl and not FileAccess.file_exists(caminho):
-		desconectado.emit(Configuracoes.localizar(INSTALAR) + Configuracoes.localizar(" (procurei em %s)") % caminho)
+		desconectado.emit(CatalogoIdiomas.localizar(INSTALAR) + CatalogoIdiomas.localizar(" (procurei em %s)") % caminho)
 		return false
 	if _no_wsl:
 		OS.set_environment("WSL_UTF8", "1") # os erros do wsl.exe vêm em UTF-16 sem isto
 	var partes := comando(OS.get_name(), caminho, distro_do_wsl(), historico, campanha)
 	var processo := OS.execute_with_pipe(partes[0], partes.slice(1), false)
 	if processo.is_empty():
-		desconectado.emit((Configuracoes.localizar(PREPARAR_WSL) if _no_wsl else
-			Configuracoes.localizar("não foi possível iniciar o labd")))
+		desconectado.emit((CatalogoIdiomas.localizar(PREPARAR_WSL) if _no_wsl else
+			CatalogoIdiomas.localizar("não foi possível iniciar o labd")))
 		return false
 	_canal = processo["stdio"]
 	_erros = processo["stderr"]
@@ -142,7 +142,7 @@ func _process(_delta: float) -> void:
 		if not erro.is_empty():
 			motivo += ": " + erro
 		if _no_wsl and not _respondeu:
-			motivo = Configuracoes.localizar(PREPARAR_WSL) + (" (" + erro + ")" if not erro.is_empty() else "")
+			motivo = CatalogoIdiomas.localizar(PREPARAR_WSL) + (" (" + erro + ")" if not erro.is_empty() else "")
 		_encerrar(motivo)
 
 

@@ -170,9 +170,9 @@ func reiniciar() -> void:
 
 func fala(concluida: bool) -> String:
 	if concluida:
-		return Configuracoes.localizar("", "estacao", "aurora.entregue")
+		return CatalogoIdiomas.localizar("", "estacao", "aurora.entregue")
 	var chave: String = ["inicio", "andando", "aguardando", "testando", "testando", "amostra", "revisar", "indisponivel"][estado]
-	return Configuracoes.localizar("", "estacao", "aurora." + chave)
+	return CatalogoIdiomas.localizar("", "estacao", "aurora." + chave)
 
 
 func orientacao(identidade: String) -> String:
@@ -183,4 +183,4 @@ func orientacao(identidade: String) -> String:
 		chave = "testando"
 	elif identidade == "pc-edicao" and estado == Estado.AMOSTRA:
 		chave = "amostra"
-	return Configuracoes.localizar("", "estacao", "aurora.painel." + chave)
+	return CatalogoIdiomas.localizar("", "estacao", "aurora.painel." + chave)

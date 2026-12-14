@@ -28,9 +28,9 @@ static func resumo(espaco: int, pasta := PASTA) -> Dictionary:
 static func texto(espaco: int, pasta := PASTA) -> String:
 	var r := resumo(espaco, pasta)
 	if not r["existe"]:
-		return Configuracoes.localizar("Espaço %d — vazio") % espaco
+		return CatalogoIdiomas.localizar("Espaço %d — vazio") % espaco
 	var quando := str(r["atualizado"]).replace("T", " ").left(16)
-	return Configuracoes.localizar("Espaço %d — %d de %d missões%s") % [
+	return CatalogoIdiomas.localizar("Espaço %d — %d de %d missões%s") % [
 		espaco, r["concluidas"], r["total"], ("  ·  " + quando) if not quando.is_empty() else ""]
 
 

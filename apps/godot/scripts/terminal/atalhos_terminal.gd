@@ -56,8 +56,8 @@ static func referencia() -> Array:
 	var itens := REFERENCIA_TEXTO.duplicate(true)
 	itens[8][0] = Controles.rotulo_funcoes()
 	for item in itens:
-		item[0] = Configuracoes.localizar(item[0])
-		item[1] = Configuracoes.localizar(item[1])
+		item[0] = CatalogoIdiomas.localizar(item[0])
+		item[1] = CatalogoIdiomas.localizar(item[1])
 	return itens
 
 

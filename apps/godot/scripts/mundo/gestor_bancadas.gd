@@ -85,7 +85,7 @@ func abrir(missao: String, identidade: String, rolagem_atual: int) -> Dictionary
 		return {"ok": false}
 	if progresso.reinicios_pendentes.has(missao):
 		enviar_reinicio(missao)
-		aviso.emit(Configuracoes.localizar("Concluindo o reset pendente. Tente abrir a bancada novamente."), false)
+		aviso.emit(CatalogoIdiomas.localizar("Concluindo o reset pendente. Tente abrir a bancada novamente."), false)
 		return {"ok": false}
 	if ativa != null:
 		ativa.estudo.rolagem = rolagem_atual
@@ -144,9 +144,9 @@ func _verificar_checkpoint(estado: Dictionary, bancada: Bancada) -> void:
 		missao_concluida.emit(missao)
 	elif estado.get("checkpoint_pendente") == true:
 		bancada.validar_em = 1.0
-		aviso.emit(Configuracoes.localizar("Guardando os arquivos da missão…"), true)
+		aviso.emit(CatalogoIdiomas.localizar("Guardando os arquivos da missão…"), true)
 	elif estado.has("erro_checkpoint"):
-		aviso.emit(Configuracoes.localizar("Objetivos cumpridos. Falhou ao guardar os arquivos do laboratório. Confira o espaço e valide novamente."), true)
+		aviso.emit(CatalogoIdiomas.localizar("Objetivos cumpridos. Falhou ao guardar os arquivos do laboratório. Confira o espaço e valide novamente."), true)
 
 
 func _ao_encerrar_sessao(_codigo: int, bancada: Bancada) -> void:
@@ -178,7 +178,7 @@ func reiniciar() -> void:
 		_repor_progresso(missao)
 		return
 	if not progresso.solicitar_reinicio(missao):
-		aviso.emit(Configuracoes.localizar("Não foi possível registrar o reset no save."), true)
+		aviso.emit(CatalogoIdiomas.localizar("Não foi possível registrar o reset no save."), true)
 		return
 	enviar_reinicio(missao)
 
@@ -207,7 +207,7 @@ func ao_receber_labd(mensagem: Dictionary) -> void:
 		"ola":
 			reconciliar_reinicios()
 		"falha_autosave":
-			aviso.emit(Configuracoes.localizar("Falhou ao guardar o trabalho. O jogo vai tentar novamente."), false)
+			aviso.emit(CatalogoIdiomas.localizar("Falhou ao guardar o trabalho. O jogo vai tentar novamente."), false)
 		"missao_reiniciada":
 			if not reiniciando.is_empty() and mensagem.get("missao", "") == reiniciando:
 				var missao := reiniciando
@@ -233,7 +233,7 @@ func ao_desconectar() -> void:
 func _repor_progresso(missao: String) -> bool:
 	var confirmado := progresso.confirmar_reinicio(missao)
 	if not confirmado:
-		aviso.emit(Configuracoes.localizar("Não foi possível gravar o progresso após o reset."), true)
+		aviso.emit(CatalogoIdiomas.localizar("Não foi possível gravar o progresso após o reset."), true)
 	else:
 		brain.estudo(missao).limpar()
 	reinicio_finalizado.emit(missao, confirmado)
