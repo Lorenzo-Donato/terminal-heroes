@@ -2,6 +2,7 @@
 #include "app/diagnostico.hpp"
 #include "app/missoes.hpp"
 #include "laboratorio/laboratorio_podman.hpp"
+#include "processo/ambiente.hpp"
 #include "processo/executor_posix.hpp"
 #include "processo/checkpoints.hpp"
 #include "processo/linhas_stdio.hpp"
@@ -210,6 +211,7 @@ int despachar(const app::Comando& comando) {
 } // namespace
 
 int main(int argc, char** argv) {
+    th::processo::limparPathDoWindows(); // antes de qualquer thread ou podman: ver ambiente.hpp
     try {
         return despachar(app::interpretar(std::vector<std::string>(argv + 1, argv + argc)));
     } catch (const std::invalid_argument& erro) {

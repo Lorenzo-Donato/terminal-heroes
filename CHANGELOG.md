@@ -2,6 +2,10 @@
 
 ## [Não lançado]
 
+### Desempenho
+
+- **Terminal abre bem mais rápido no Windows:** o labd tira do PATH as pastas dos discos do Windows (`/mnt/c/...`) que o WSL acrescenta. Cada `podman` procura vários runtimes OCI ausentes em todas as pastas do PATH, e no WSL cada busca em `/mnt/<disco>` atravessa o 9p: uma chamada custava ~0,83 s e passa a ~0,05 s. Medido no PC de desenvolvimento com Before the Storm: abrir missão nova de 22 s para 6,2 s, reabrir de 6,9 s para 1,0 s, conferir objetivos de 9,5 s para 2 s.
+
 ### The Station Comes Alive
 
 - **Vigília da Mina (validação real de processo + mundo reativo):** o manifesto agora suporta verificações `"ao_vivo": true` exigidas no laboratório ativo e ignoradas na conferência de checkpoint (que restaura apenas arquivos). Fabricar `~/shell.txt` e `~/vigia.txt` sem um `sleep 600` ativo não conclui mais a missão; estratégias alternativas equivalentes (como `basename "$SHELL"` e `pgrep`) continuam aceitas. A mina distingue visualmente estado desconhecido, frio e aquecido, exibe a chaleira de Bruma quando ela chega à mina quente, toca a reação única `mina.queda` na queda e diferencia conquista histórica de processo parado em falas, HUD e no manômetro interativo.
