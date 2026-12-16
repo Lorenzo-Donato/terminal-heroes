@@ -1,4 +1,5 @@
 // Testes do adaptador POSIX contra processos reais do sistema operacional.
+#include "processo/ambiente.hpp"
 #include "processo/executor_posix.hpp"
 #include "processo/trava_campanha.hpp"
 #include "verificacao.hpp"
@@ -69,6 +70,17 @@ void pedidoInvalido() {
 
 } // namespace
 
+void pathSemWindows() {
+    using th::processo::pathSemDiscosDoWindows;
+    conferir(pathSemDiscosDoWindows("/usr/bin:/mnt/c/Windows/system32:/bin:/mnt/d:/mnt/c/Program Files/Git/cmd") ==
+                 "/usr/bin:/bin",
+             "tira as pastas dos discos do Windows, com ou sem espaço");
+    conferir(pathSemDiscosDoWindows("/mnt/dados/bin:/mnt/c2/bin:/usr/bin") == "/mnt/dados/bin:/mnt/c2/bin:/usr/bin",
+             "mantém pastas do Linux em /mnt que não são disco do Windows");
+    conferir(pathSemDiscosDoWindows("/usr/local/bin:/usr/bin") == "/usr/local/bin:/usr/bin", "PATH só do Linux fica igual");
+    conferir(pathSemDiscosDoWindows("") == "", "PATH vazio fica vazio");
+}
+
 int main() {
     const std::string campanha(32, 'e');
     {
@@ -86,5 +98,6 @@ int main() {
     prazo();
     limiteDeSaida();
     pedidoInvalido();
+    pathSemWindows();
     return th::teste::encerrar("executor_posix");
 }
